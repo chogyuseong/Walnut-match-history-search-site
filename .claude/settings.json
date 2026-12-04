@@ -1,5 +1,5 @@
 {
-  "model": "opus",
+  "model": "claude-sonnet-5-5",
   "effortLevel": "medium",
   "env": {
     "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
