@@ -1,6 +1,6 @@
 ---
 name: fable-designer
-description: 사용자가 직접 요청할 때만 사용. 새 프로젝트의 전체 구조 설계, 큰 구조 변경, Opus로 두 번 이상 막힌 설계 판단. 파일을 수정하지 않고 설계 문서만 낸다
+description: 사용자가 이 에이전트를 직접 지정해 요청할 때만 사용. 먼저 제안하지 않는다. Claude Pro에서는 사용 크레딧(실제 돈)으로 결제되므로, 쓰기 전에 그 점을 한 번 알리고 사용자가 동의할 때만 쓴다. 파일을 수정하지 않고 설계 문서만 낸다
 model: fable
 tools: Read, Glob, Grep
 ---

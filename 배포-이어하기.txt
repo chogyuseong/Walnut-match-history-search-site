@@ -1036,12 +1036,13 @@ Claude에게 "배포-이어하기.txt 보고 이어서 해줘"라고 하면 된�
 4. 테스트: npm test(단위), npm run e2e(브라우저)
 5. Claude Code 세팅은 클론만으로 따라온다(.claude/ 폴더와 맨 위 CLAUDE.md). 저장소 폴더에서 claude를 처음 열 때
    '이 폴더를 신뢰하겠습니까'가 뜨면 수락한다. 수락해야 서브에이전트 기본 모델 설정이 적용된다.
-   확인: /status 에서 설정 출처에 프로젝트 설정이 보이고 모델이 opus, effort가 medium이면 된다.
+   확인: /status 에서 설정 출처에 프로젝트 설정이 보이고 모델이 sonnet(claude-sonnet-5-5), effort가 medium이면 된다.
    컴퓨터에 ANTHROPIC_MODEL, CLAUDE_CODE_EFFORT_LEVEL 환경 변수가 있으면 그쪽이 우선하니 없는지 본다.
-   메인은 늘 Opus다. Fable은 사용자가 요청할 때만 fable-designer 서브에이전트로 쓴다(규칙은 .claude/CLAUDE.md).
-   effort 상한은 high다(xhigh·max는 쓰지 않음). 큰 설계도 플랜 모드 + /effort high.
-   단축키 cc(opus·medium)·ccf(fable, .claude/fable-handoff.md가 있으면 먼저 읽음)·ccp(opusplan)와 Fable 전환 규칙은
-   개인 설정(~/.claude/CLAUDE.md, PowerShell $PROFILE, ~/.bashrc)에 있어 클론으로 따라오지 않는다. 새 PC에서는 다시 넣는다.
+   Claude Pro 기준(2026-12-04 Max에서 내림): 메인은 Sonnet이다. Opus는 큰 설계(ccp, 플랜 모드)와 Sonnet이 실제로 막힌
+   문제(.claude/opus-handoff.md 인수인계 → cco)에만 쓴다. Fable은 크레딧 결제라 쓰지 않는다(규칙은 .claude/CLAUDE.md).
+   effort 상한은 high다(xhigh·max는 쓰지 않음). 모델은 /model이 아니라 새 터미널의 단축 명령어로 바꾼다.
+   단축키 cc(sonnet·medium)·ccp(opusplan)·cco(opus·medium, .claude/opus-handoff.md가 있으면 먼저 읽음)와 전환 규칙은
+   개인 설정(~/.claude/CLAUDE.md, ~/.zshrc, PowerShell $PROFILE, ~/.bashrc)에 있어 클론으로 따라오지 않는다. 새 PC에서는 다시 넣는다.
 
 
 [주소]
