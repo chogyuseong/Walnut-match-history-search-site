@@ -76,8 +76,12 @@ test("올랜덤 → 블루팀·레드팀 → 진영 바꾸기·진영 랜덤 →
   await expect(teamB.getByRole("heading")).toHaveText("■ 레드팀");
   await expect(teamA).toHaveClass(/side-blue/);
   await expect(teamB).toHaveClass(/side-red/);
-  const border = (box: Locator) => box.evaluate((el) => getComputedStyle(el).borderTopColor);
-  expect(await border(teamA)).not.toBe(await border(teamB));
+  // 진영 색은 팀 이름과 사람 칸(옅은 진영 바탕)에 있다. 팀 바깥 상자는 2026-12-13 편성판부터 없다.
+  const seatBackground = (box: Locator) =>
+    box.getByRole("button").first().evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await seatBackground(teamA)).not.toBe(await seatBackground(teamB));
+  const headColor = (box: Locator) => box.getByRole("heading").evaluate((el) => getComputedStyle(el).color);
+  expect(await headColor(teamA)).not.toBe(await headColor(teamB));
   const a = (await teamA.boundingBox())!;
   const b = (await teamB.boundingBox())!;
   expect(a.x).toBeLessThan(b.x);

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { historyOf, isCompleteDraft, type DraftPerson } from "../../shared/draft";
-import { draftForecast } from "../../shared/forecast";
+import { draftForecast, forecastBluePercent, FULL_PERCENT, type DraftForecast } from "../../shared/forecast";
 import type { NightDraft } from "../../shared/nightPool";
 import { draftDelta, type DeltaLine } from "../../shared/prepDelta";
 import { draftBalance, draftSplitRanks, mmrSplits, splitIndexOf } from "../../shared/prepTools";
@@ -333,19 +333,28 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
           섞은 결과 줄(DeltaNote·DrawSummary)은 두 경우 모두 쉬는 사람보다 앞에 둔다.
           섞기 기준(티어·기피 라인·서포터 횟수·도움말)은 한 단에서는 쉬는 사람 뒤로 뺀다. 섞기 구역에 붙여 두었을 때
           쉬는 사람이 약 500px 밀려 팀 ↔ 쉬는 사람 바꾸기에 스크롤이 필요했다. 두 단에서는 섞기 바로 아래다. */}
+      {forecast && splitRanks?.mmr && splits.length > 1 && (
+        <BalanceLine
+          rank={splitRanks.mmr}
+          forecast={forecast}
+          onStep={(step) => {
+            const at = splitIndexOf(splits, draft.slots);
+            // 손으로 바꾼 편성(at = -1)이면 어느 쪽을 눌러도 1위부터 다시 시작한다.
+            const next = at < 0 ? 0 : (at + step + splits.length) % splits.length;
+            edit.applySplit(splits[next]!);
+          }}
+        />
+      )}
       <div className="prep-layout">
         <div className="prep-boards">
-          {forecast && splitRanks?.mmr && splits.length > 1 && (
-            <BalanceLine
-              rank={splitRanks.mmr}
-              averages={[forecast.teams.A.average, forecast.teams.B.average]}
-              onNext={() => {
-                const at = splitIndexOf(splits, draft.slots);
-                edit.applySplit(splits[(at + 1) % splits.length]!);
-              }}
-            />
-          )}
-          <TeamBoards draft={draft} ctx={ctx} edit={edit} combos={combos} laneRivals={laneRivalPicks} />
+          <TeamBoards
+            draft={draft}
+            ctx={ctx}
+            edit={edit}
+            combos={combos}
+            laneRivals={laneRivalPicks}
+            lanes={forecast?.lanes}
+          />
           <SelectionBar draft={draft} edit={edit} canReplace={others.length > 0} />
           {!twoColumns && shuffle}
           <DeltaNote lines={delta} onUndo={() => edit.stepHistory("undo")} />
@@ -437,24 +446,68 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
 }
 
 /**
- * 두 팀 상자 바로 위의 편성 결과 한 줄: "팀 평균 MMR 1612 : 1608 · 126가지 나누기 중 MMR 차 1위 · 다음 추천".
- * 예상 승률 판(오른쪽·아래)까지 내려가지 않고 지금 편성이 얼마나 고른지 먼저 보게 한다.
- * %를 쓰지 않는 것은 예상 승률이 지난 경기 검증에서 동전보다 낫지 않았기 때문이다(ForecastSection 순위 줄과 같은 말).
- * "다음 추천"은 MMR 순서에서 지금 다음 나누기로 넘기고, 끝이면 1위로 돌아간다. 손으로 바꾼 편성이면 1위부터.
+ * 편성판 위 두 팀 요약 판(2026-12-13, docs/design-mockup/prep-walnut.html): 양 끝에 팀 평균 MMR, 가운데 "126가지 나누기 중
+ * MMR 차 1위"와 이전·다음 추천 단추, 아래 예상 승률 막대. 예상 승률 판(오른쪽·아래)까지 내려가지 않고 지금 편성이
+ * 얼마나 고른지 먼저 보게 한다. 예전에는 숫자 한 줄(BalanceLine)이었고 %를 쓰지 않았다. 막대를 올리면서도 기록이 적어
+ * 보정 전인 예상(forecast.reliable 아님)은 막대를 빼고 숫자만 둔다. 예상이 동전보다 낫지 않던 때의 판단을 그대로 둔다.
+ * 단추는 MMR 차 순서로 나누기 전체를 넘기고, 끝에서 처음으로 돌아간다. 화면 읽기 이름은 "이전 추천"·"다음 추천".
+ * 폰 폭에서는 CSS(.balance-line)가 "126가지 나누기 중"과 팀 이름 줄을 줄여 편성판이 첫 화면에 더 들어오게 한다.
  */
-function BalanceLine(props: { rank: SplitRank; averages: [number, number]; onNext: () => void }) {
-  const { rank, averages } = props;
+function BalanceLine(props: { rank: SplitRank; forecast: DraftForecast; onStep: (step: 1 | -1) => void }) {
+  const { rank, forecast } = props;
   const ties = rank.ties > 1 ? `(공동 ${rank.ties}개)` : "";
+  const blue = forecastBluePercent(forecast);
+  const red = FULL_PERCENT - blue;
   return (
-    <p className="note balance-line" role="status">
-      <span className="balance-figures">
-        팀 평균 MMR {shownRating(averages[0])} : {shownRating(averages[1])} · {rank.total}가지 나누기 중 MMR 차{" "}
-        {rank.rank}위{ties}
-      </span>{" "}
-      <button type="button" className="link" onClick={props.onNext}>
-        다음 추천
-      </button>
-    </p>
+    <section className="balance-line" aria-label="두 팀 요약">
+      <div className="bl-row">
+        <p className="bl-team side-A">
+          <span className="bl-label">● 블루팀</span>
+          <span className="bl-avg">
+            {shownRating(forecast.teams.A.average)}
+            <span className="bl-unit"> 평균 MMR</span>
+          </span>
+        </p>
+        <div className="bl-step">
+          <button type="button" className="secondary bl-arrow" aria-label="이전 추천" onClick={() => props.onStep(-1)}>
+            <ArrowIcon direction="left" />
+          </button>
+          <p className="bl-rank" role="status">
+            <span className="bl-total">{rank.total}가지 나누기 중</span> MMR 차 {rank.rank}위{ties}
+          </p>
+          <button type="button" className="secondary bl-arrow" aria-label="다음 추천" onClick={() => props.onStep(1)}>
+            <ArrowIcon direction="right" />
+          </button>
+        </div>
+        <p className="bl-team side-B">
+          <span className="bl-label">레드팀 ■</span>
+          <span className="bl-avg">
+            <span className="bl-unit">평균 MMR </span>
+            {shownRating(forecast.teams.B.average)}
+          </span>
+        </p>
+      </div>
+      {forecast.reliable && (
+        <div className="bl-forecast">
+          <span className="bl-pct side-A">블루 {blue}%</span>
+          <span className="bl-bar" role="img" aria-label={`예상 승률 블루 ${blue}% : 레드 ${red}%`}>
+            <span className="bl-fill side-A" style={{ flexGrow: blue }} />
+            <span className="bl-fill side-B" style={{ flexGrow: red }} />
+            <span className="bl-half" />
+          </span>
+          <span className="bl-pct side-B">{red}% 레드</span>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** 요약 판 단추의 화살표(16px, 선 1.5px). 글자 ◀▶는 기기에 따라 그림 문자로 그려져 쓰지 않는다. */
+function ArrowIcon(props: { direction: "left" | "right" }) {
+  return (
+    <svg className="bl-arrow-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path d={props.direction === "left" ? "M10 3 5 8l5 5" : "M6 3l5 5-5 5"} />
+    </svg>
   );
 }
 

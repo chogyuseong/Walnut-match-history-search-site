@@ -1,12 +1,15 @@
-import { useLayoutEffect, useRef } from "react";
+import { Fragment, useLayoutEffect, useRef } from "react";
+import "../../styles/13-prep-board.css";
 import type { Draft } from "../../../shared/draft";
 import { avoids } from "../../../shared/avoid";
 import type { Combo } from "../../../shared/bestCombos";
 import { ComboBadge, laneRivalTitle, RivalBadge } from "../../rankBadges";
 import { drawStatus, supportCountOf, type RotationContext } from "../../../shared/rotation";
 import { POSITIONS, TEAMS } from "../../../shared/types";
-import { TEAM_MARK, teamBoxClass } from "../../format";
-import { PosLabel } from "../../roleIcon";
+import { POSITION_LABEL, TEAM_MARK, teamBoxClass } from "../../format";
+import { PosLabel, RoleIcon } from "../../roleIcon";
+import { shownRating } from "../../../shared/rating";
+import type { LaneForecast } from "../../../shared/forecast";
 import { comboMarks } from "./comboMarks";
 import type { HardestLaneRivals } from "../../../shared/headToHead";
 import { rivalMarks } from "./rivalMarks";
@@ -15,9 +18,13 @@ import type { PrepEditing } from "./usePrepEditing";
 
 /**
  * 두 팀 명단(왼쪽 블루팀·오른쪽 레드팀). 사람을 누르면 고르기·자리 바꾸기·조건 걸기(usePrepEditing.onTapPerson).
+ * 화면에서는 같은 라인끼리 마주 보고, 가운데 칸에 라인 이름과 그 라인 두 사람의 MMR 차가 있다(2026-12-13,
+ * docs/design-mockup/prep-walnut.html). DOM은 예전처럼 팀마다 section > ul이고, 줄 맞춤은 CSS subgrid(.prep-teams)가 한다.
+ * 팀 구역·목록 구조를 유지해야 화면 읽기(팀 단위로 읽힘)와 E2E의 "블루팀/레드팀" 구역 찾기가 그대로 돈다.
  * 손으로 배치를 고치는 두 가지 길(2026-11-08):
  * - 끌어다 놓기: 사람을 끌어 다른 사람 자리에 놓으면 둘이 바뀐다(대기자와도). PC 마우스용. 터치에서는 누르기 방식을 쓴다.
- * - 두 사람 차례로 누르기: 첫 사람을 고르면 나머지 자리에 "바꾸기" 표시가 뜬다.
+ * - 두 사람 차례로 누르기: 첫 사람을 고르면 나머지 자리 테두리가 강조색이 된다. 예전 "바꾸기" 꼬리표는 칸 높이를
+ *   바꿔 편성판이 출렁여서 뺐다. 무엇을 누르면 되는지는 아래 SelectionBar 안내 줄과 각 자리의 title이 말한다.
  */
 /**
  * "바뀜" 표시를 붙이는 최대 인원(10명의 절반). 다 섞기·라인 섞기·진영 바꾸기처럼 대부분이 움직이면 모든 줄에 붙어
@@ -44,6 +51,8 @@ export function TeamBoards(props: {
   combos: ReadonlyMap<string, Combo> | null;
   /** hardestLaneRivals(누적). 스냅숏이 없으면 null. */
   laneRivals: HardestLaneRivals | null;
+  /** 라인별 두 사람 MMR 차(forecast.lanes). 스냅숏이 없으면(로그인 전) undefined라 가운데 칸에 라인 이름만 둔다. */
+  lanes?: readonly LaneForecast[];
 }) {
   const { draft, ctx, edit } = props;
   const { selectedKey, nameOf, dragKey, setDragKey, dropPerson } = edit;
@@ -67,11 +76,13 @@ export function TeamBoards(props: {
       .filter(Boolean)
       .join(" ");
   return (
-    <div className="teams">
-      {TEAMS.map((team) => {
+    <div className="teams prep-teams">
+      {TEAMS.map((team, teamIndex) => {
         const status = drawStatus(draft, team, ctx);
         return (
-          <section key={team} className={teamBoxClass(team, "blue")} aria-label={prepTeamName(team)}>
+          <Fragment key={team}>
+          {teamIndex === 1 && <LaneColumn lanes={props.lanes} />}
+          <section className={teamBoxClass(team, "blue")} aria-label={prepTeamName(team)}>
             <h3>
               <span aria-hidden="true">{TEAM_MARK[team]}</span> {prepTeamName(team)}
             </h3>
@@ -134,6 +145,7 @@ export function TeamBoards(props: {
                       <span className="name" title={nameOf(slot.key)}>
                         {nameOf(slot.key)}
                       </span>
+                      <span className="seat-tags">
                       {paired.has(slot.key) && (
                         <ComboBadge short title={paired.get(slot.key)!.title} hue={paired.get(slot.key)!.hue} />
                       )}
@@ -147,11 +159,7 @@ export function TeamBoards(props: {
                         </span>
                       )}
                       {supportCount > 0 && <span className="tag">서폿 {supportCount}회</span>}
-                      {selectedKey && selectedKey !== slot.key && !dragKey && (
-                        <span className="tag swap-hint" aria-hidden="true">
-                          바꾸기
-                        </span>
-                      )}
+                      </span>
                     </button>
                   </li>
                 );
@@ -160,6 +168,40 @@ export function TeamBoards(props: {
             {status === "stale" && <p className="hint warn-text">서포터 바꾸기 다시 확인 필요</p>}
             {status === "applied" && <p className="hint">서포터 바꾸기 적용됨</p>}
           </section>
+          </Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * 두 팀 사이 가운데 칸: 라인 아이콘·이름과 두 사람 MMR 차. 차는 높은 쪽으로 화살표를 둔다("◀ 80"이면 블루가 80 높다).
+ * LANE_EDGE_MIN(25) 미만(예상 승률 판의 "비슷")이면 숫자를 두지 않는다. 기록이 없는 모임은 다섯 줄 모두 "0"이라 잡음이었다.
+ * 화면 읽기에는 숨긴다: 같은 라인·차가 예상 승률 판의 "라인별 우위" 목록에 글로 있고, 여기까지 읽으면 팀 구역 사이에
+ * 라인 다섯 개가 끼어 두 팀 명단이 끊긴다.
+ */
+function LaneColumn(props: { lanes?: readonly LaneForecast[] }) {
+  return (
+    <div className="lane-col" aria-hidden="true">
+      {POSITIONS.map((position) => {
+        const lane = props.lanes?.find((l) => l.position === position);
+        const edge = lane?.edge ?? null;
+        return (
+          <div key={position} className="lane-cell">
+            {/* PosLabel과 같은 모양이되 이름을 span으로 감싸 작은 폰에서 이름만 숨길 수 있게 한다. */}
+            <span className="pos" data-pos={position}>
+              <RoleIcon position={position} />
+              <span className="lane-name">{POSITION_LABEL[position]}</span>
+            </span>
+            {edge !== null && lane!.edgeTeam && (
+              <span className={`lane-diff to-${lane!.edgeTeam}`}>
+                {lane!.edgeTeam === "A" && "◀ "}
+                {shownRating(Math.abs(edge))}
+                {lane!.edgeTeam === "B" && " ▶"}
+              </span>
+            )}
+          </div>
         );
       })}
     </div>

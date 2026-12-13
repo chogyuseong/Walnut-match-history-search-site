@@ -239,11 +239,11 @@ test.describe("좁은 화면과 긴 이름 (39)", () => {
       await expect(page.getByRole("heading", { name: "다음 경기 준비" })).toBeVisible();
       await noHorizontalOverflow(page);
 
-      // 360px 미만에서는 두 팀을 위아래로 쌓는다.
+      // 두 팀은 어느 폭에서나 라인끼리 마주 본다(2026-12-13 편성판). 긴 이름은 칸 안에서 말줄임된다.
       const a = await page.getByRole("region", { name: "블루팀" }).boundingBox();
       const b = await page.getByRole("region", { name: "레드팀" }).boundingBox();
-      if (width < 360) expect(b!.y).toBeGreaterThan(a!.y + a!.height - 1);
-      else expect(Math.abs(b!.y - a!.y)).toBeLessThan(2);
+      expect(Math.abs(b!.y - a!.y)).toBeLessThan(2);
+      expect(b!.x).toBeGreaterThan(a!.x + a!.width - 1);
 
       // 주요 버튼이 하단 탭에 가려지지 않는다.
       const start = await page.getByRole("button", { name: "이 팀으로 시작" }).boundingBox();
