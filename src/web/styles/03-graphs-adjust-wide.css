@@ -170,13 +170,6 @@
 .rate[class*="rate-hue-"] {
   color: var(--rate-hue);
 }
-/* MMR 랭킹 막대: 시작값보다 위는 채운 막대, 아래는 속 빈 테두리 막대 모양은 그대로 두고 색만 승률 칸을 따른다. */
-.mmr-start-fill.up[class*="rate-hue-"] {
-  background: var(--rate-hue);
-}
-.mmr-start-fill.down[class*="rate-hue-"] {
-  border-color: var(--rate-hue);
-}
 .ring-fill[class*="rate-hue-"] {
   stroke: var(--rate-hue);
 }

@@ -134,7 +134,6 @@ test("MMR 시작 점수를 바꾸면 랭킹 숫자와 티어가 다시 계산된
   expect((await snapshotOf(request, group.id)).group.settings.ratingStart).toBe(1500);
 
   await page.goto("/#/ranking");
-  await expect(page.getByText("시작 1500", { exact: false }).first()).toBeVisible();
   await expect(rows.first()).toContainText("1590");
   await expect(rows.first().locator(".mmr-tier")).toHaveText("MMR 티어 B");
   await expect(rows.last()).toContainText("1410");

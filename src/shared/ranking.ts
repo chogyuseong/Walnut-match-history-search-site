@@ -22,7 +22,7 @@ import type { MatchView } from "./types";
 
 /** 누적 50경기 이상 묶음(insights.RANKING_VETERAN_GAMES). 요약 타일 후보는 이 묶음뿐이다. */
 const VETERANS: RankingGroup = 0;
-/** 배치 진행 중 묶음. MMR이 아직 크게 흔들려(배치 중 K) 막대 눈금·티어 분포에서 뺀다. */
+/** 배치 진행 중 묶음. MMR이 아직 크게 흔들려(배치 중 K) 티어 분포·순위 변동에서 뺀다. */
 const STILL_PLACING: RankingGroup = 2;
 
 /** 모임 전체 누적 MMR 순위. 순위 숫자는 검색 전 기준이라 검색해도 바뀌지 않는다. */
@@ -88,50 +88,6 @@ export const PODIUM_PLACES = 3;
  */
 export function podiumOf(ranked: readonly RankedRow[], placement: ReadonlyMap<string, Placement>): RankedRow[] {
   return ranked.filter((row) => row.rank <= PODIUM_PLACES && rankingGroup(placement, row.participantId) === 0);
-}
-
-/** 시작값 기준 막대의 눈금: 왼쪽 끝 lo · 오른쪽 끝 hi · 기준선 start. */
-export interface MmrScale {
-  lo: number;
-  hi: number;
-  start: number;
-}
-
-/**
- * 순위표 막대의 눈금. 배치 완료자의 최저·최고 MMR로 잡되 시작값이 늘 범위 안에 들게 넓힌다(모두 시작값보다
- * 높아도 기준선이 왼쪽 끝에 보여야 "얼마나 올랐나"가 읽힌다). 배치 진행 중은 막대를 그리지 않으므로 빼고,
- * 검색으로 줄이 줄어도 눈금이 흔들리지 않게 검색 전 전체 순위표(ranked)로 계산한다. 배치 완료자가 없으면 null.
- */
-export function mmrScale(
-  ranked: readonly RankedRow[],
-  table: RatingTable,
-  placement: ReadonlyMap<string, Placement>,
-  start: number,
-): MmrScale | null {
-  let lo = Infinity;
-  let hi = -Infinity;
-  for (const row of ranked) {
-    const rating = table.get(row.participantId)?.rating;
-    if (rating === undefined || rankingGroup(placement, row.participantId) === STILL_PLACING) continue;
-    lo = Math.min(lo, rating);
-    hi = Math.max(hi, rating);
-  }
-  if (lo === Infinity) return null;
-  return { lo: Math.min(lo, start), hi: Math.max(hi, start), start };
-}
-
-/**
- * 한 사람의 막대 위치(0~1 비율). 시작값보다 높으면 기준선에서 오른쪽으로, 낮으면 왼쪽으로 뻗는다.
- * 모두 시작값 그대로라 눈금 폭이 0이면 길이 0(기준선만 보인다).
- */
-export function divergingBar(rating: number, scale: MmrScale): { left: number; width: number; up: boolean } {
-  const span = scale.hi - scale.lo;
-  if (span === 0) return { left: 0, width: 0, up: true };
-  const at = (value: number) => (value - scale.lo) / span;
-  const up = rating >= scale.start;
-  return up
-    ? { left: at(scale.start), width: at(rating) - at(scale.start), up }
-    : { left: at(rating), width: at(scale.start) - at(rating), up };
 }
 
 /** 묶음별 인원(묶음 머리글에 적는다). 검색 전 전체 순위표 기준이다. */

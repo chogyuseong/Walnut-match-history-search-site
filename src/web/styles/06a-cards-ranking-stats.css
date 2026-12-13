@@ -874,8 +874,8 @@ main:focus {
   border-top: 0;
 }
 
-/* MMR 티어 이름표(RatingTierBadge): 색 없이 보조 면 바탕 + 본문 글자. 티어는 이름 글자(브론즈~다이아몬드)로 읽고,
-   칭호(.title-chip, 바탕 없이 테두리만)와는 채움·테두리 모양으로 갈린다. 티어마다 색을 주지 않는다(CLAUDE.md 5절). */
+/* MMR 티어 이름표(RatingTierBadge): 보조 면 바탕 + 본문 글자(MMR 랭킹 순위표만 15-rank-table-extras.css가 티어 색으로 덮는다). 티어는 이름 글자(브론즈~다이아몬드)로 읽고,
+   칭호(.title-chip, 바탕 없이 테두리만)와는 채움·테두리 모양으로 갈린다. 그 밖의 화면에서는 티어마다 색을 주지 않는다(CLAUDE.md 5절). */
 .mmr-tier {
   display: inline-block;
   padding: 0 var(--space-2);
@@ -934,57 +934,6 @@ main:focus {
 .mmr-ranking .tile-label,
 .mmr-ranking .rank-group {
   font-size: var(--text-label);
-}
-
-/* 시작값 기준 막대(Ranking.tsx StartBar): 막대 높이 그대로의 옅은 바탕 칸(보조 면) 안에서 기준선(시작 MMR)부터 오른쪽(올랐다,
-   채움)·왼쪽(내렸다, 속 빈 테두리)으로 뻗는다. 색은 03-graphs-adjust-wide.css가 승률 칸 색으로 덮는다. 위치는 0~1 비율
-   CSS 변수(--at·--left·--width)로 받는다. 시작값 그대로인 사람도 막대가 사라지지 않게 최소 2px.
-   예전에는 2px 가는 선 위에 막대를 얹고 기준선을 보조 글자 색(다크에서 거의 흰색)으로 그어, 선이 튀고 속 빈 막대가 떠 보였다.
-   바탕 칸을 막대 높이로 채워 한 덩어리 계기처럼 보이게 하고 기준선은 컨트롤 경계 회색으로 낮췄다. */
-.mmr-start-bar {
-  grid-area: bar;
-  display: block;
-  min-width: 0;
-  padding: var(--space-1) 0;
-}
-.mmr-start-track {
-  position: relative;
-  display: block;
-  height: 14px;
-}
-.mmr-start-track::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 4px;
-  background: var(--ih-subtle);
-}
-.mmr-start-fill {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(var(--left) * 100%);
-  width: max(2px, calc(var(--width) * 100%));
-}
-.mmr-start-fill.up {
-  background: var(--ih-text);
-}
-.mmr-start-fill.down {
-  border: 1px solid var(--ih-text-secondary);
-}
-/* 기준선은 바탕 칸 위아래로 조금 나와 칸 밖(줄 바탕) 위에서도 보이게 한다(다크 #64748B/#0F172A 4.0:1). */
-.mmr-start-line {
-  position: absolute;
-  top: -4px;
-  bottom: -4px;
-  left: calc(var(--at) * 100%);
-  width: 1px;
-  background: var(--ih-control-border);
-}
-@media (min-width: 768px) {
-  .mmr-start-track {
-    height: 16px;
-  }
 }
 
 /* 홈 요약 */

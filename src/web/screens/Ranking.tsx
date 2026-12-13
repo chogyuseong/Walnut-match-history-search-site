@@ -1,4 +1,4 @@
-import { Fragment, useDeferredValue, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useDeferredValue, useMemo, useState, type ReactNode } from "react";
 import { championName } from "../../shared/champions";
 import {
   personForms,
@@ -9,15 +9,12 @@ import {
   type RankedRow,
 } from "../../shared/insights";
 import {
-  divergingBar,
   mmrRanking,
-  mmrScale,
   playStyles,
   rankingGroupSizes,
   rankingHighlights,
   rankShiftsSinceLastDay,
   ratingTierCounts,
-  type MmrScale,
   type PlayStyle,
   type RankShift,
   type RankShifts,
@@ -29,6 +26,7 @@ import {
   RATING_PRIOR_GAMES,
   RATING_RECENT_GAMES,
   RATING_TIER_HELP,
+  ratingTierOf,
   ratingTrend,
   shownRating,
   signedDelta,
@@ -40,10 +38,10 @@ import {
 } from "../../shared/rating";
 import type { Snapshot } from "../../shared/types";
 import { ChampionPortrait } from "../championPortrait";
-import { formatDate, nameMap, POSITION_LABEL, rankClass, rateHueClass, rateHueText, rateText, standingsOf } from "../format";
+import { formatDate, nameMap, POSITION_LABEL, rankClass, rateHueText, rateText, standingsOf } from "../format";
 import { ALL_TIME_SCOPE, ScopeBasis } from "../routeScope";
 import { FilterBar, Glue, Help, InfoTip, ScreenHead, SortHead, StatCard, type SortState } from "../screenKit";
-import { FormDots, Meter, WinLossCount } from "../rateMeters";
+import { FormDots, WinLossCount } from "../rateMeters";
 import { RatingTierBadge, TitleBadge } from "../rankBadges";
 import { RoleIcon } from "../roleIcon";
 import { RatingTrendLine } from "../trendLines";
@@ -173,10 +171,6 @@ export function Ranking(props: {
   );
   const highlights = useMemo(() => rankingHighlights(ranking.ranked, table, placement), [ranking, table, placement]);
   const groupSizes = useMemo(() => rankingGroupSizes(ranking.ranked, placement), [ranking, placement]);
-  const scale = useMemo(
-    () => mmrScale(ranking.ranked, table, placement, ratingOptions.start),
-    [ranking, table, placement, ratingOptions.start],
-  );
   const tierCounts = useMemo(() => ratingTierCounts(ranking.ranked, table, placement), [ranking, table, placement]);
   const rows = useMemo(() => {
     if (sort.key === "rating") return ranking.shown;
@@ -309,7 +303,6 @@ export function Ranking(props: {
               cells={[
                 { cls: "c-rank", label: "#" },
                 { cls: "c-who", label: "이름" },
-                { cls: "c-bar keep", label: scale ? <ScaleAxis scale={scale} /> : "" },
                 { cls: "c-mmr", label: "MMR", sort: "rating", num: true },
                 { cls: "c-tier", label: "티어" },
                 { cls: "c-delta", label: "최근 변동", sort: "delta", num: true },
@@ -358,22 +351,16 @@ export function Ranking(props: {
                           {style?.main && <MainLaneMark main={style.main} />}
                           {standing?.title && <TitleBadge name={standing.title} grade={standing.grade} compact />}
                         </span>
-                        {placing ? (
-                          <span className="c-bar mmr-placing-cell">
-                            <span className="mmr-placing">
-                              배치 {row.games}/{placementGames}
-                            </span>
-                            <Meter value={row.games / placementGames} tone="share" small />
-                          </span>
-                        ) : (
-                          <span className="c-bar">
-                            {rating && scale && <StartBar rating={rating.rating} scale={scale} step={rateHueClass(row.wins, row.games)} />}
-                          </span>
-                        )}
                         {/* MMR·티어·변동: 넓은 화면에서는 칸 셋, 좁은 화면에서는 한 덩어리(display: contents ↔ flex). */}
                         <span className="mmr-score">
                           <span className="c-mmr num">
-                            {!placing && rating ? <strong className="mmr-value">{shownRating(rating.rating)}</strong> : <span className="hint">–</span>}
+                            {!placing && rating ? (
+                              <strong className={`mmr-value ${tierTone(rating.rating)}`}>{shownRating(rating.rating)}</strong>
+                            ) : (
+                              <span className="mmr-placing">
+                                배치 {row.games}/{placementGames}
+                              </span>
+                            )}
                           </span>
                           <span className="c-tier">{!placing && rating && <RatingTierBadge rating={rating.rating} placed />}</span>
                           <span className="c-delta num">{!placing && rating && <DeltaChip delta={rating.delta10} />}</span>
@@ -424,12 +411,12 @@ export function Ranking(props: {
             {tierCounts.map(({ tier, count }) => `${tier.short} ${count}`).join(" · ")}
           </p>
         )}
-        <Help label="순서와 막대 읽는 법">
+        <Help label="순서와 색 읽는 법">
           순서는{" "}
           {RANKING_GROUP_LABEL[0]} → 배치 완료 → 배치 진행 중이고, 묶음 안에서는 MMR → 승률 → 경기 수 → 이름이에요.
           MMR·최근 변동·경기·승률 머리를 누르면 묶음은 그대로 둔 채 묶음 안에서 그 열의 큰 값부터 다시 세워요(순위 숫자는 MMR 순위 그대로).
-          맨 위 요약 카드 셋(1위·최고 상승·최고 MMR)은 {RANKING_GROUP_LABEL[0]}인 사람 중에서만 뽑고, 그런 사람이 아직 없으면 비워 둬요. 막대는 시작 {ratingOptions.start}을 세로 기준선으로 두고
-          오른쪽은 그보다 오른 만큼, 왼쪽은 내린 만큼이며 양 끝은 순위표의 가장 낮은·높은 MMR이에요. 배치 진행 중({placementGames}경기 미만)은 점수가 크게 흔들려 MMR 대신 배치 판수를 보여 주고
+          맨 위 요약 카드 셋(1위·최고 상승·최고 MMR)은 {RANKING_GROUP_LABEL[0]}인 사람 중에서만 뽑고, 그런 사람이 아직 없으면 비워 둬요. MMR 숫자는 바로 옆 티어 글자와 같은 색이에요(시작은 {ratingOptions.start}).
+          배치 진행 중({placementGames}경기 미만)은 점수가 크게 흔들려 MMR 대신 배치 판수를 보여 주고
           요약 카드·강조에서도 빼요. 이름을 검색해도 순위 숫자는 그대로예요. ▾를 누르면 그 사람의 MMR 추이가 펼쳐져요.
           순위 옆 ▲▼는 가장 최근 모임 날의 경기를 빼고 MMR을 다시 계산한 그때 순위와 비교한 칸 수예요(바로 옆 "최근 변동"은
           최근 {RATING_RECENT_GAMES}경기 동안의 점수 변화라 기준이 달라요). NEW는 그때 배치를 마친 순위에 없던 사람이고, 배치 진행 중인
@@ -505,42 +492,9 @@ function DeltaChip(props: { delta: number }) {
 }
 
 /**
- * 머리 줄의 막대 칸 눈금: 왼쪽 끝 · 시작값 · 오른쪽 끝 MMR. 머리 줄과 줄이 같은 칸 배치를 써서 막대 바로 위에 선다.
- * 숫자는 막대마다 붙인 대체 글자(StartBar)가 이미 읽어 주므로 읽지 않는다. 시작값이 끝에 가까우면 끝 숫자와 겹쳐 끝 숫자를 뺀다.
+ * MMR 숫자 색 클래스(티어별, RatingTierBadge의 .mmr-tier-* 색과 같다). 숫자와 바로 옆 티어 글자가 늘 함께 보여 색만으로 읽히지 않는다.
+ * 배치 중에는 숫자 대신 "배치 n/m"을 쓰므로 여기 오지 않는다.
  */
-function ScaleAxis(props: { scale: MmrScale }) {
-  const { scale } = props;
-  const at = divergingBar(scale.start, scale).left;
-  return (
-    <span className="mmr-axis-scale" style={{ "--at": at } as CSSProperties} aria-hidden="true">
-      {at > 0.2 && <span className="mmr-axis-lo">{shownRating(scale.lo)}</span>}
-      <span className="mmr-axis-start">시작 {shownRating(scale.start)}</span>
-      {at < 0.8 && <span className="mmr-axis-hi">{shownRating(scale.hi)}</span>}
-    </span>
-  );
-}
-
-/** 시작값 기준 막대. 위치·길이는 CSS 변수(--at 기준선, --left·--width 막대, 모두 0~1)로 넘긴다. */
-/** step: 승률 여섯 색 클래스(rateHueClass, 그래프 분석 개인별 승률과 같다). 막대 모양(위는 채움·아래는 속 빈 테두리)은 MMR, 색은 그 사람 승률을 따른다. */
-function StartBar(props: { rating: number; scale: MmrScale; step: string }) {
-  const { scale } = props;
-  const bar = divergingBar(props.rating, scale);
-  const diff = shownRating(props.rating) - shownRating(scale.start);
-  const style = {
-    "--at": divergingBar(scale.start, scale).left,
-    "--left": bar.left,
-    "--width": bar.width,
-  } as CSSProperties;
-  const tone = bar.up ? "up" : "down";
-  return (
-    <span className="mmr-start-bar">
-      <span className="sr-only">
-        시작 {shownRating(scale.start)}보다 {diff === 0 ? "그대로" : signedDelta(diff)}
-      </span>
-      <span className="mmr-start-track" style={style} aria-hidden="true">
-        <span className={`mmr-start-fill ${tone} ${props.step}`.trim()} />
-        <span className="mmr-start-line" />
-      </span>
-    </span>
-  );
+function tierTone(rating: number): string {
+  return `mmr-tier-tone-${ratingTierOf(rating, true)!.key}`;
 }

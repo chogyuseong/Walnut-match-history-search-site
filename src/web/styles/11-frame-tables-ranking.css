@@ -610,7 +610,6 @@ input[type="search"].filter-search {
   grid-template-columns: 2rem minmax(0, 1fr) auto 44px;
   grid-template-areas:
     "rank who score toggle"
-    "rank bar bar toggle"
     "rank meta meta toggle";
   align-items: center;
   gap: 0 var(--space-2);
@@ -627,10 +626,6 @@ input[type="search"].filter-search {
 }
 .mmr-row > .c-who {
   grid-area: who;
-}
-.mmr-row > .c-bar {
-  grid-area: bar;
-  min-width: 0;
 }
 .mmr-row > .mmr-score {
   grid-area: score;
@@ -656,13 +651,6 @@ input[type="search"].filter-search {
 .mmr-row > .c-champs {
   display: none;
 }
-.mmr-head .c-bar {
-  flex: 1 1 100%;
-  /* 폰: 정렬 칩 줄 아래에 둔다(머리 칸 순서상 칩보다 앞에 있다). */
-  order: 1;
-  /* 폰: 머리 칸 눈금을 줄의 막대 칸(순위 칸 2rem + 틈 8px 뒤, 펼치기 44px + 틈 앞)에 맞춘다. */
-  margin: 0 calc(44px + var(--space-2)) 0 calc(2rem + var(--space-2));
-}
 .mmr-who {
   display: flex;
   flex-wrap: wrap;
@@ -687,18 +675,10 @@ input[type="search"].filter-search {
   font-size: var(--text-body);
   line-height: 1.1;
 }
-.mmr-placing-cell {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
 .mmr-placing {
   color: var(--ih-text-secondary);
   font-size: var(--text-label);
   white-space: nowrap;
-}
-.mmr-placing-cell .meter {
-  width: 4.5rem;
 }
 .mmr-toggle,
 .mmr-toggle:not(:disabled):hover,
@@ -714,40 +694,13 @@ input[type="search"].filter-search {
 .mmr-trend {
   padding: var(--space-1) var(--space-3) var(--space-2);
 }
-.mmr-axis-scale {
-  position: relative;
-  display: block;
-  height: 1.4rem;
-  color: var(--ih-text-secondary);
-  font-size: var(--text-label);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.mmr-axis-scale > span {
-  position: absolute;
-  top: 0;
-}
-.mmr-axis-lo {
-  left: 0;
-}
-.mmr-axis-hi {
-  right: 0;
-}
-/* 시작값 글자는 기준선 위치에 두되 끝에 가까우면 글자 끝이 기준선에 닿게 밀어(translateX(-at)) 칸 밖으로 넘치지 않는다. */
-.mmr-axis-start {
-  left: calc(var(--at) * 100%);
-  transform: translateX(calc(var(--at) * -100%));
-  color: var(--ih-text);
-  font-weight: 600;
-}
 @media (min-width: 768px) {
   .mmr-grid {
-    grid-template-columns: 2.5rem minmax(6rem, 1.2fr) minmax(5rem, 1fr) 4rem 4.25rem 7rem 3.5rem var(--control-height);
+    grid-template-columns: 2.5rem minmax(6rem, 1fr) 4rem 3rem 4.25rem 7rem 3.5rem var(--control-height);
     grid-template-areas: none;
     gap: 0 var(--space-2);
   }
-  .mmr-row > :is(.c-rank, .c-who, .c-bar, .c-toggle),
+  .mmr-row > :is(.c-rank, .c-who, .c-toggle),
   .mmr-row :is(.c-mmr, .c-tier, .c-delta, .c-games, .c-rate, .c-form) {
     grid-area: auto;
   }
@@ -758,14 +711,8 @@ input[type="search"].filter-search {
     align-self: center;
     padding-top: 0;
   }
-  .mmr-head .c-bar {
-    order: 0;
-    margin: 0;
-  }
-  .mmr-grid > .c-tier,
   .mmr-grid > .c-form,
   .mmr-grid > .c-champs,
-  .mmr-row .c-tier,
   .mmr-row .c-form {
     display: none;
   }
@@ -785,15 +732,13 @@ input[type="search"].filter-search {
    글자 크기나 경기 수(10)를 바꾸면 이 폭도 같이 고친다. 줄바꿈을 막아 열째 글자가 아랫줄로 떨어지지 않게 한다. */
 @media (min-width: 1200px) {
   .mmr-grid {
-    grid-template-columns: 2.5rem minmax(7rem, 1.2fr) minmax(7rem, 1fr) 4rem 4.5rem 4.25rem 7rem 3.5rem 9rem 5rem 36px;
+    grid-template-columns: 2.5rem minmax(7rem, 1fr) 4rem 4.5rem 4.25rem 7rem 3.5rem 9rem 5rem 36px;
   }
   .mmr-row .c-form .form-dots {
     flex-wrap: nowrap;
   }
-  .mmr-grid > .c-tier,
   .mmr-grid > .c-form,
   .mmr-grid > .c-champs,
-  .mmr-row .c-tier,
   .mmr-row .c-form,
   .mmr-row > .c-champs {
     display: block;
