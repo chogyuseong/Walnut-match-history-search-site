@@ -20,7 +20,7 @@ Claude에게 "배포-이어하기.txt 보고 이어서 해줘"라고 하면 된�
 
 [지금 상태와 다음 할 일 (2026-11-26)]
 
-- 12-13 밤(15): staging 210edb0a = main 3fae02e, 운영 배포 전. MMR 랭킹 막대 삭제, MMR 숫자·티어 글자를 티어 색(S 분홍·A 연보라·B 청록·C 연두·D 본문)으로. 남은 일: npm run deploy:production.
+- 12-13 밤(15): 운영 cf66df97 = staging 210edb0a = main 3fae02e. MMR 랭킹 막대 삭제, MMR 숫자·티어 글자를 티어 색(S 분홍·A 연보라·B 청록·C 연두·D 본문)으로. /api/health 200.
 - 12-13 밤(14): 운영 608317b0 = staging 46df6f9f = main c69d794. MMR 랭킹 막대 바탕을 막대 높이 칸으로, 시작 1200 기준선 흰색→회색. /api/health 200.
 - 12-13 밤(13): 운영 83474b85 = staging 21e6ac9b = main 68da31b. 승패 막대 가운데 50% 기준선(흰 선) 제거. /api/health 200.
 - 12-13 밤(12): 운영 3d587c8d = staging c0b5cd79 = main 398ede8. /api/health 200, 운영 Ranking 조각에 변동 문구·15-rank-table-extras CSS 확인. deeplol 랭킹 표 참고: MMR 랭킹 순위 아래 지난 모임 날 대비 ▲▼·–·NEW,
