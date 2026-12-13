@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import {
   championTiers,
   latestMatchWithoutChampions,
+  mainLaneOf,
   sortChampionRows,
   TIER_CUTS,
   TIER_MIN_GAMES,
@@ -20,11 +21,12 @@ import { ChampionPortrait } from "../championPortrait";
 import { formatDate, nameMap, POSITION_LABEL, rateHueText, rateText } from "../format";
 import { DataTable, type TableColumn } from "../dataTable";
 import { FilterBar, Help, ScreenHead, StatCard, useMediaQuery, type SortState } from "../screenKit";
-import { Meter } from "../rateMeters";
-import { PosLabel } from "../roleIcon";
+import { Meter, WinLossCount } from "../rateMeters";
+import { PosLabel, RoleIcon } from "../roleIcon";
 import { ScopePicker } from "../routeScope";
 import { scrollBehavior, useSearchJump } from "../ui";
 import { go } from "../useApp";
+import "../styles/15-rank-table-extras.css";
 
 /**
  * 챔피언 티어(#/champions, 모임 링크·예시 모임은 …/champions). 계산은 src/shared/championTier.ts.
@@ -32,6 +34,7 @@ import { go } from "../useApp";
  * 기록만 있으므로 머리에 입력률("챔피언 기록 34 / 111경기")을 늘 보여 주고 운영자에게는 빠진 경기로 가는 길을 둔다.
  * 틀: 화면 머리 → 필터 줄(범위·라인·검색) → 요약 카드 → [왼쪽 격자 | 오른쪽 표 + 기록 부족 표].
  * 1200px 미만은 한 단이고 격자는 접어 둔다(검색 칸이 같은 일을 한다). 두 단 기준은 styles.css .ct-body와 같이 바꾼다.
+ * 해외 전적 사이트(deeplol) 표를 참고해 이름 옆 주 라인 아이콘, "판" 열의 승·패 수 막대, 라인 탭의 라인 비율을 더했다(2026-12-13).
  */
 
 const LANES: readonly { value: LaneFilter; label: string }[] = [
@@ -170,7 +173,11 @@ export function ChampionTier(props: {
           }}
         >
           <ChampionPortrait championKey={row.key} size={32} />
-          <span>{championName(row.key)}</span>
+          {/* 아이콘을 이름 글자와 한 덩어리로 둔다: 480px 이하에서 초상화 아래로 내린 이름 뒤에 그대로 붙는다. */}
+          <span>
+            {championName(row.key)}
+            <ChampionLaneMark row={row} />
+          </span>
         </button>
       ),
     },
@@ -183,7 +190,13 @@ export function ChampionTier(props: {
       cell: (row) => <span className={rateHueText(row.wins, row.games)}>{rateText(row.wins, row.games)}</span>,
     },
     { key: "pick", label: "픽률", num: true, sortable: true, cell: (row) => percent(row.pickRate) },
-    { key: "games", label: "판", num: true, sortable: true, cell: (row) => row.games },
+    {
+      key: "games",
+      label: "판",
+      num: true,
+      sortable: true,
+      cell: (row) => <WinLossCount wins={row.wins} losses={row.games - row.wins} />,
+    },
     {
       key: "players",
       label: "주로 쓴 사람",
@@ -252,7 +265,12 @@ export function ChampionTier(props: {
         <ScopePicker snapshot={snapshot} scope={scope} onChange={setScope} />
         <div className="segmented ct-lanes" role="group" aria-label="라인">
           {LANES.map((item) => (
-            <button key={item.value} type="button" aria-pressed={lane === item.value} onClick={() => setLane(item.value)}>
+            <button
+              key={item.value}
+              type="button"
+              aria-pressed={lane === item.value}
+              onClick={() => setLane(item.value)}
+            >
               {item.label}
             </button>
           ))}
@@ -347,6 +365,19 @@ export function ChampionTier(props: {
         </section>
       </div>
     </div>
+  );
+}
+
+/** 이름 옆 주 라인 아이콘(가장 많이 쓰인 라인). 뜻은 낭독 글자와 마우스 설명이 전한다. 라인 기록이 없으면 비운다. */
+function ChampionLaneMark(props: { row: ChampionTierRow }) {
+  const main = mainLaneOf(props.row);
+  if (!main) return null;
+  const laneGames = props.row.lanes.reduce((sum, l) => sum + l.games, 0);
+  return (
+    <span className="ct-lane-mark" data-tip={`주로 ${POSITION_LABEL[main.position]} · ${main.games}/${laneGames}판`}>
+      <RoleIcon position={main.position} />
+      <span className="sr-only">주로 {POSITION_LABEL[main.position]}</span>
+    </span>
   );
 }
 

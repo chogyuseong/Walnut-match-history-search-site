@@ -132,6 +132,16 @@ describe("테마 색 대비", () => {
         atLeast("--ih-on-loss", "--ih-loss-accent", 4.5);
       });
 
+      // 승·패 수 막대(.wl-count-*, MMR 랭킹 "경기"·챔피언 티어 "판"): 채운 칸 안의 승·패 수는 --ih-on-win·--ih-on-loss 글자다.
+      // 다크는 #0f172a(흰 글자는 승 채움 위 3.4:1이라 안 된다), 라이트는 흰색. 막대는 표 칸(패널·화면 배경) 위의 그래픽이라 3:1.
+      it("승·패 수 막대: 채움 위 숫자 4.5:1, 채움 vs 패널·화면 배경 3:1", () => {
+        atLeast("--ih-on-win", "--ih-win-accent", 4.5);
+        atLeast("--ih-on-loss", "--ih-loss-accent", 4.5);
+        for (const fill of ["--ih-win-accent", "--ih-loss-accent"])
+          for (const bg of ["--ih-panel", "--ih-bg"]) atLeast(fill, bg, 3);
+        expect(get("--ih-on-win")).toBe(name === "dark" ? "#0f172a" : "#ffffff");
+      });
+
       it("라인 색 글자 vs 바탕·패널 4.5:1", () => {
         for (const pos of ["top", "jungle", "mid", "adc", "support"])
           for (const bg of ["--ih-bg", "--ih-panel"]) atLeast(`--pos-${pos}`, bg, 4.5);

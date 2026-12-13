@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   championTiers,
   latestMatchWithoutChampions,
+  mainLaneOf,
   sortChampionRows,
   tierOf,
   tierScore,
@@ -141,6 +142,19 @@ describe("챔피언 티어 계산", () => {
       { position: "jungle", games: 3 },
     ]);
     expect(championTiers(snap(matches), { scope: { kind: "all" }, lane: "support" }).rows).toEqual([]);
+  });
+
+  it("주 라인: 라인 필터와 상관없이 범위 안 전체에서, 라인 없는 칸은 빼고 센다", () => {
+    const matches = [
+      game(1, ["Gragas", "Gragas"]),
+      game(2, [undefined, "Gragas", "Ahri"]),
+      game(3, [undefined, "Gragas"], { winner: "B" }),
+    ];
+    const jungle = championTiers(snap(matches), { scope: { kind: "all" }, lane: "jungle" });
+    expect(mainLaneOf(jungle.rows[0]!)).toEqual({ position: "jungle", games: 3 });
+    // 같은 판 수면 라인 순서가 앞인 쪽.
+    expect(mainLaneOf({ lanes: [{ position: "top", games: 2 }, { position: "mid", games: 2 }] })?.position).toBe("top");
+    expect(mainLaneOf({ lanes: [] })).toBeNull();
   });
 
   it("범위 필터: 시즌·연도 밖 경기는 빠진다", () => {

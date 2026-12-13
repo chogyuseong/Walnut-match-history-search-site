@@ -1,4 +1,5 @@
-import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useDeferredValue, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { championName } from "../../shared/champions";
 import {
   personForms,
   RANKING_GROUP_LABEL,
@@ -11,10 +12,15 @@ import {
   divergingBar,
   mmrRanking,
   mmrScale,
+  playStyles,
   rankingGroupSizes,
   rankingHighlights,
+  rankShiftsSinceLastDay,
   ratingTierCounts,
   type MmrScale,
+  type PlayStyle,
+  type RankShift,
+  type RankShifts,
 } from "../../shared/ranking";
 import {
   computeRatings,
@@ -33,23 +39,39 @@ import {
   type RatingOptions,
 } from "../../shared/rating";
 import type { Snapshot } from "../../shared/types";
-import { nameMap, rankClass, rateHueClass, rateHueText, rateText, standingsOf } from "../format";
+import { ChampionPortrait } from "../championPortrait";
+import { formatDate, nameMap, POSITION_LABEL, rankClass, rateHueClass, rateHueText, rateText, standingsOf } from "../format";
 import { ALL_TIME_SCOPE, ScopeBasis } from "../routeScope";
 import { FilterBar, Glue, Help, InfoTip, ScreenHead, SortHead, StatCard, type SortState } from "../screenKit";
-import { FormDots, Meter } from "../rateMeters";
+import { FormDots, Meter, WinLossCount } from "../rateMeters";
 import { RatingTierBadge, TitleBadge } from "../rankBadges";
+import { RoleIcon } from "../roleIcon";
 import { RatingTrendLine } from "../trendLines";
 import { useSearchJump } from "../ui";
+import "../styles/15-rank-table-extras.css";
 
 /**
  * MMR 랭킹 화면(#/ranking, 모임 링크·예시 모임은 …/ranking). 결과 기반 MMR(rating.ts) 순위표.
  * 틀(2026-11-10 구조 정리): 화면 머리 → 필터 줄(이름 검색) → 요약 카드 줄(1위 · 최근 상승 · 최고 기록 · 티어 분포) → 순위표.
  * 순위표는 머리 줄이 있는 표 모양 목록이다. 줄은 listitem이라 묶음 소제목(.rank-group)과 펼친 추이가 줄 사이에 낄 수 있다.
- * 열: 순위 | 이름·칭호 | 시작값 기준 막대 | MMR | 티어 | 최근 변동 | 경기 | 승률 | 최근 10경기 | 펼치기.
+ * 열: 순위(+지난 모임 날 대비 변동) | 이름·주 라인·칭호 | 시작값 기준 막대 | MMR | 티어 | 최근 변동 | 경기(승·패 수 막대) | 승률 |
+ * 최근 10경기 | 모스트 챔피언 | 펼치기. 해외 전적 사이트(deeplol) 순위표를 참고해 순위 변동·주 라인·승패 막대·모스트 챔피언을 더했다(2026-12-13).
  * MMR·최근 변동·경기·승률 머리를 누르면 그 열로 줄을 다시 세운다. 묶음(누적 50경기 이상 → 배치 완료 → 배치 진행 중)은 정렬해도
  * 그대로라, 몇 판 안 한 사람이 승률 100%로 맨 위에 오지 않는다. 순위 숫자는 MMR 순위 그대로다(검색할 때와 같은 규칙).
  * 데이터는 스냅숏의 경기에서 기기가 매번 계산한다(computeRatings · standingsOf · personForms). 범위 없이 모임 전체 누적이다.
  */
+
+/**
+ * 순위 변동(rankShiftsSinceLastDay)을 그 스냅숏 하나만으로 계산한다. 화면이 지연 값(useDeferredValue)으로 부르므로
+ * 지금 그린 순위표와 다른 스냅숏일 수 있어, 순위·배치도 그 스냅숏에서 다시 낸다(MMR 표는 캐시라 다시 맞추지 않는다).
+ */
+function rankShiftsOf(snapshot: Snapshot): RankShifts | null {
+  const options = ratingOptionsOf(snapshot.group.settings);
+  const nameOf = nameMap(snapshot);
+  const placement = standingsOf(snapshot);
+  const { ranked } = mmrRanking(snapshot.matches, computeRatings(snapshot.matches, options), placement, nameOf, "");
+  return rankShiftsSinceLastDay(snapshot.matches, ranked, placement, options, snapshot.group.timezone, nameOf);
+}
 
 /** 설명에 예시로 드는 팀 평균 MMR 차이(점). 차이가 예상 승률로 얼마인지 감을 주려는 값이라 바꿔도 계산과 무관하다. */
 const EXAMPLE_GAPS = [100, 200];
@@ -140,6 +162,11 @@ export function Ranking(props: {
   const placement = useMemo(() => standingsOf(snapshot), [snapshot]);
   const table = useMemo(() => computeRatings(snapshot.matches, ratingOptionsOf(snapshot.group.settings)), [snapshot]);
   const forms = useMemo(() => personForms(snapshot.matches), [snapshot]);
+  const styles = useMemo(() => playStyles(snapshot.matches), [snapshot]);
+  // 순위 변동은 MMR을 한 번 더 맞춰야 해서 처음 열 때 1000경기 모임이면 0.25초쯤 걸린다(2026-12-13 측정, 이후 스냅숏은 몇 ms).
+  // 순위표를 먼저 그리고 뒤이어 채운다: 첫 그리기에서는 null이라 변동 칸이 비어 있다.
+  const shiftSource = useDeferredValue<Snapshot | null>(snapshot, null);
+  const shifts = useMemo(() => (shiftSource ? rankShiftsOf(shiftSource) : null), [shiftSource]);
   const ranking = useMemo(
     () => mmrRanking(snapshot.matches, table, placement, nameOf, query),
     [snapshot, table, placement, nameOf, query],
@@ -265,6 +292,11 @@ export function Ranking(props: {
 
       <section ref={rankJump.results} tabIndex={-1} className="search-results" aria-label="MMR 순위표">
         <h2 className="sr-only">순위표</h2>
+        {shifts && (
+          <p className="hint mmr-shift-note">
+            순위 옆 ▲▼는 {formatDate(shifts.dayDate, snapshot.group.timezone)} 모임 전 순위와 비교한 변화예요.
+          </p>
+        )}
         {rows.length === 0 ? (
           <p className="hint">일치하는 이름이 없어요.</p>
         ) : (
@@ -284,6 +316,7 @@ export function Ranking(props: {
                 { cls: "c-games", label: "경기", sort: "games", num: true },
                 { cls: "c-rate", label: "승률", sort: "rate", num: true },
                 { cls: "c-form", label: `최근 ${RATING_RECENT_GAMES}경기` },
+                { cls: "c-champs", label: "모스트" },
                 { cls: "c-toggle", label: "" },
               ]}
             />
@@ -296,6 +329,7 @@ export function Ranking(props: {
                 const placing = !standing?.done;
                 const open = openTrend === row.participantId;
                 const trendId = `mmr-trend-${row.participantId}`;
+                const style = styles.get(row.participantId);
                 return (
                   <Fragment key={row.participantId}>
                     {groupHeads && group !== prev && (
@@ -313,11 +347,15 @@ export function Ranking(props: {
                     <li className="mmr-item">
                       <div className="list-row static mmr-grid mmr-row">
                         {/* 배치 진행 중은 순위가 높아 보여도 강조하지 않는다(점수가 아직 흔들린다). */}
-                        <span className={`c-rank ${rankClass(row.rank, placing)}`}>{row.rank}</span>
+                        <span className={`c-rank mmr-rank ${rankClass(row.rank, placing)}`}>
+                          {row.rank}
+                          <RankShiftMark shift={shifts?.byPerson.get(row.participantId)} />
+                        </span>
                         <span className="c-who mmr-who">
                           <button type="button" className="link name-link mmr-name" onClick={() => props.openPerson(row.participantId)}>
                             {row.name}
                           </button>
+                          {style?.main && <MainLaneMark main={style.main} />}
                           {standing?.title && <TitleBadge name={standing.title} grade={standing.grade} compact />}
                         </span>
                         {placing ? (
@@ -342,8 +380,8 @@ export function Ranking(props: {
                         </span>
                         <span className="mmr-meta">
                           <span className="c-games num">
-                            {row.games}
-                            <Glue>경기 · </Glue>
+                            <WinLossCount wins={row.wins} losses={row.losses} />
+                            <Glue> · </Glue>
                           </span>
                           <span className="c-rate num">
                             <span className={rateHueText(row.wins, row.games)}>{rateText(row.wins, row.games)}</span>
@@ -355,6 +393,7 @@ export function Ranking(props: {
                             />
                           </span>
                         </span>
+                        <span className="c-champs">{style && <MostChampions champions={style.champions} />}</span>
                         <button
                           type="button"
                           className="c-toggle mmr-toggle"
@@ -392,9 +431,64 @@ export function Ranking(props: {
           맨 위 요약 카드 셋(1위·최고 상승·최고 MMR)은 {RANKING_GROUP_LABEL[0]}인 사람 중에서만 뽑고, 그런 사람이 아직 없으면 비워 둬요. 막대는 시작 {ratingOptions.start}을 세로 기준선으로 두고
           오른쪽은 그보다 오른 만큼, 왼쪽은 내린 만큼이며 양 끝은 순위표의 가장 낮은·높은 MMR이에요. 배치 진행 중({placementGames}경기 미만)은 점수가 크게 흔들려 MMR 대신 배치 판수를 보여 주고
           요약 카드·강조에서도 빼요. 이름을 검색해도 순위 숫자는 그대로예요. ▾를 누르면 그 사람의 MMR 추이가 펼쳐져요.
+          순위 옆 ▲▼는 가장 최근 모임 날의 경기를 빼고 MMR을 다시 계산한 그때 순위와 비교한 칸 수예요(바로 옆 "최근 변동"은
+          최근 {RATING_RECENT_GAMES}경기 동안의 점수 변화라 기준이 달라요). NEW는 그때 배치를 마친 순위에 없던 사람이고, 배치 진행 중인
+          사람은 변동을 보여 주지 않아요. 이름 옆 아이콘은 가장 많이 뛴 라인, 넓은 화면의 "모스트"는 가장 많이 쓴 챔피언 셋이에요.
         </Help>
       </section>
     </div>
+  );
+}
+
+/**
+ * 순위 숫자 아래 작은 변동: "▲3"·"▼2"·"–"·"NEW". 색 규칙은 옆 "최근 변동"(DeltaChip)과 같다: 오르면 본문 글자, 내리면·그대로면
+ * 보조 글자(새 색 없음, 오르내림은 화살표가 전한다). 변동이 없는 사람(배치 진행 중, 첫 그리기)은 아무것도 두지 않는다.
+ */
+function RankShiftMark(props: { shift: RankShift | undefined }) {
+  const { shift } = props;
+  if (!shift) return null;
+  const [shown, spoken, tone] =
+    shift.kind === "new"
+      ? ["NEW", "지난 모임 뒤 새로 순위에 듦", "up"]
+      : shift.kind === "same"
+        ? ["–", "지난 모임 전과 같은 순위", ""]
+        : shift.kind === "up"
+          ? [`▲${shift.by}`, `지난 모임 전보다 ${shift.by}계단 오름`, "up"]
+          : [`▼${shift.by}`, `지난 모임 전보다 ${shift.by}계단 내림`, "down"];
+  return (
+    <span className={`delta-chip rank-shift ${tone}`.trim()}>
+      <span className="sr-only">{spoken}</span>
+      <span aria-hidden="true">{shown}</span>
+    </span>
+  );
+}
+
+/** 이름 옆 주 라인 아이콘(가장 많이 뛴 라인). 뜻은 낭독 글자와 마우스 설명(data-tip)이 전한다. */
+function MainLaneMark(props: { main: NonNullable<PlayStyle["main"]> }) {
+  const { position, tally } = props.main;
+  const label = `주 라인 ${POSITION_LABEL[position]}`;
+  return (
+    <span className="mmr-lane" data-tip={`${label} · ${tally.games}판`}>
+      <RoleIcon position={position} />
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
+/** 모스트 챔피언 초상화(1200px 이상 열). 초상화는 이름 글자가 없으므로 이름·판 수는 낭독 글자와 마우스 설명으로 둔다. */
+function MostChampions(props: { champions: PlayStyle["champions"] }) {
+  if (props.champions.length === 0) return null;
+  return (
+    <span className="mmr-champs">
+      <span className="sr-only">
+        많이 쓴 챔피언 {props.champions.map((c) => `${championName(c.key)} ${c.games}판`).join(", ")}
+      </span>
+      {props.champions.map((c) => (
+        <span key={c.key} className="mmr-champ" data-tip={`${championName(c.key)} · ${c.games}판`} aria-hidden="true">
+          <ChampionPortrait championKey={c.key} size={24} />
+        </span>
+      ))}
+    </span>
   );
 }
 

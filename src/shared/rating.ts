@@ -196,8 +196,13 @@ interface FitState {
   histories: RatingPoint[][];
 }
 
-/** 시작값별 마지막 중간 상태. 모임을 바꾸거나 옛 경기를 고치면 열쇠가 어긋나 새로 맞추며 덮어쓴다. */
-const lastFit = new Map<number, FitState>();
+/**
+ * 시작값별로 기억해 두는 중간 상태 수. MMR 랭킹은 지금 경기와 "지난 모임 날 전" 경기(ranking.ts rankShiftsSinceLastDay)를
+ * 번갈아 계산한다. 하나만 두면 두 계산이 서로의 상태를 지워 스냅숏이 올 때마다 둘 다 처음부터 맞춘다.
+ */
+const FIT_SLOTS = 2;
+/** 시작값별 중간 상태(최근에 쓴 것이 앞). 모임을 바꾸거나 옛 경기를 고치면 이어 넣을 상태가 없어 새로 맞추며 가장 오래된 것을 버린다. */
+const lastFits = new Map<number, FitState[]>();
 
 function matchKey(match: MatchView): string {
   return `${match.id}|${match.winnerTeam}|${match.roster.map((r) => `${r.participantId}:${r.team}`).join(",")}`;
@@ -232,11 +237,15 @@ function fitRatings(matches: readonly MatchView[], start: number): RatingTable {
     (m) => m.roster.some((r) => r.team === "A") && m.roster.some((r) => r.team === "B"),
   );
   const keys = timeline.map(matchKey);
-  let st = lastFit.get(start);
-  if (!st || st.keys.length > keys.length || st.keys.some((key, j) => key !== keys[j])) {
-    st = emptyFit();
-    lastFit.set(start, st);
+  const slots = lastFits.get(start) ?? [];
+  // 이어 넣을 수 있는 상태(앞부분이 같은 것) 중 가장 많이 넣어 둔 것을 고른다.
+  let st: FitState | undefined;
+  for (const slot of slots) {
+    if (slot.keys.length > keys.length || slot.keys.some((key, j) => key !== keys[j])) continue;
+    if (!st || slot.keys.length > st.keys.length) st = slot;
   }
+  st ??= emptyFit();
+  lastFits.set(start, [st, ...slots.filter((slot) => slot !== st)].slice(0, FIT_SLOTS));
   const { people, indexOf, offsets, who, gameOf, coef, streakWeight, runs, aWon, seatsOf, streaks } = st;
   const { theta, lin, from, to, slot, histories } = st;
   const firstNew = st.keys.length;

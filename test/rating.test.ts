@@ -357,9 +357,10 @@ describe("이어서 계산", () => {
   // 이어 넣은 결과는 처음부터 계산한 것과 숫자 하나까지 같아야 한다.
   const all = buildDemoSnapshot({ matches: 240 }).matches;
   const table = (t: Map<string, unknown>) => [...t.entries()];
-  /** 다른 모임 기록을 한 번 계산해 이어 넣을 상태를 비운 뒤 계산한다(처음부터 계산한 값). */
+  /** 다른 모임 기록을 계산해 기억해 둔 중간 상태(시작값마다 둘)를 모두 밀어낸 뒤 계산한다(처음부터 계산한 값). */
   const fresh = (matches: readonly MatchView[]) => {
-    computeRatings([...all.slice(0, 3)].reverse().map((m, i) => ({ ...m, id: `other-${i}` })));
+    for (const other of ["other-a", "other-b"])
+      computeRatings([...all.slice(0, 3)].reverse().map((m, i) => ({ ...m, id: `${other}-${i}` })));
     return table(computeRatings([...matches]));
   };
 
@@ -367,6 +368,17 @@ describe("이어서 계산", () => {
     const expected = fresh(all);
     computeRatings(all.slice(0, 1));
     for (let n = 2; n < all.length; n += 7) computeRatings(all.slice(0, n));
+    expect(table(computeRatings([...all]))).toEqual(expected);
+  });
+
+  it("지난 모임 날 전 경기(랭킹 순위 변동)와 번갈아 계산해도 각각 처음부터 계산한 것과 같다", () => {
+    const earlier = all.slice(0, 150);
+    const expectedEarlier = fresh(earlier);
+    const expected = fresh(all);
+    for (let n = 160; n < all.length; n += 20) {
+      computeRatings(all.slice(0, n));
+      expect(table(computeRatings([...earlier]))).toEqual(expectedEarlier);
+    }
     expect(table(computeRatings([...all]))).toEqual(expected);
   });
 

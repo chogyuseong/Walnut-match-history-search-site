@@ -528,9 +528,10 @@ input[type="search"].filter-search {
 }
 
 /* ---------- MMR 랭킹(Ranking.tsx) 순위표 칸 배치 ----------
-   PC(1200px~): 순위 | 이름·칭호 | 막대 | MMR | 티어 | 최근 변동 | 경기 | 승률 | 최근 10경기 | 펼치기 — 한 줄.
-   태블릿(768~1199px): 티어·최근 10경기를 뺀다(768px 창의 본문 720px에 막대 칸이 남게).
-   폰: 순위 | 이름 | MMR·티어·변동 | 펼치기 / 막대 / 경기·승률·최근 10경기 — 세 줄.
+   PC(1200px~): 순위 | 이름·칭호 | 막대 | MMR | 티어 | 최근 변동 | 경기 | 승률 | 최근 10경기 | 모스트 | 펼치기 — 한 줄.
+   태블릿(768~1199px): 티어·최근 10경기·모스트를 뺀다(768px 창의 본문 720px에 막대 칸이 남게).
+   폰: 순위 | 이름 | MMR·티어·변동 | 펼치기 / 막대 / 승패·승률·최근 10경기 — 세 줄. 모스트는 1200px 미만에서 숨긴다.
+   순위 칸은 숫자 아래에 지난 모임 날 대비 변동(.rank-shift)을 작게 둔다. 경기 칸은 768px부터 승·패 수 막대(7rem, .wl-count-body).
    .mmr-score·.mmr-meta는 폰에서만 묶음이고 넓은 화면에서는 display: contents로 풀려 칸 하나하나가 grid 칸이 된다. */
 .mmr-cards {
   margin-bottom: var(--space-1);
@@ -617,8 +618,10 @@ input[type="search"].filter-search {
 .mmr-row > .c-rank {
   grid-area: rank;
   align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   padding-top: var(--space-3);
-  text-align: center;
   font-size: var(--text-body);
   font-variant-numeric: tabular-nums;
 }
@@ -648,6 +651,10 @@ input[type="search"].filter-search {
 }
 .mmr-row > .c-toggle {
   grid-area: toggle;
+}
+/* 모스트 챔피언은 1200px 이상에서만(아래 미디어 쿼리). 폰 칸 배치(grid-template-areas)에 자리가 없어 숨겨야 줄이 늘지 않는다. */
+.mmr-row > .c-champs {
+  display: none;
 }
 .mmr-head .c-bar {
   flex: 1 1 100%;
@@ -736,7 +743,7 @@ input[type="search"].filter-search {
 }
 @media (min-width: 768px) {
   .mmr-grid {
-    grid-template-columns: 2.5rem minmax(6rem, 1.2fr) minmax(5rem, 1fr) 4rem 4.25rem 3.25rem 3.5rem var(--control-height);
+    grid-template-columns: 2.5rem minmax(6rem, 1.2fr) minmax(5rem, 1fr) 4rem 4.25rem 7rem 3.5rem var(--control-height);
     grid-template-areas: none;
     gap: 0 var(--space-2);
   }
@@ -757,6 +764,7 @@ input[type="search"].filter-search {
   }
   .mmr-grid > .c-tier,
   .mmr-grid > .c-form,
+  .mmr-grid > .c-champs,
   .mmr-row .c-tier,
   .mmr-row .c-form {
     display: none;
@@ -777,15 +785,17 @@ input[type="search"].filter-search {
    글자 크기나 경기 수(10)를 바꾸면 이 폭도 같이 고친다. 줄바꿈을 막아 열째 글자가 아랫줄로 떨어지지 않게 한다. */
 @media (min-width: 1200px) {
   .mmr-grid {
-    grid-template-columns: 2.5rem minmax(7rem, 1.2fr) minmax(7rem, 1fr) 4rem 4.5rem 4.25rem 3.25rem 3.5rem 9rem 36px;
+    grid-template-columns: 2.5rem minmax(7rem, 1.2fr) minmax(7rem, 1fr) 4rem 4.5rem 4.25rem 7rem 3.5rem 9rem 5rem 36px;
   }
   .mmr-row .c-form .form-dots {
     flex-wrap: nowrap;
   }
   .mmr-grid > .c-tier,
   .mmr-grid > .c-form,
+  .mmr-grid > .c-champs,
   .mmr-row .c-tier,
-  .mmr-row .c-form {
+  .mmr-row .c-form,
+  .mmr-row > .c-champs {
     display: block;
   }
 }

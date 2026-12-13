@@ -1,5 +1,5 @@
-// 승패를 보여 주는 작은 그림: 최근 승패 글자(FormDots), 가로 막대(Meter·RateBar·WinLossBar), 승률 고리(RateRing).
-// 요약·랭킹·검색·개인 통계·비교·그래프가 쓴다.
+// 승패를 보여 주는 작은 그림: 최근 승패 글자(FormDots), 가로 막대(Meter·RateBar·WinLossBar), 승·패 수 막대(WinLossCount),
+// 승률 고리(RateRing). 요약·랭킹·챔피언 티어·검색·개인 통계·비교·그래프가 쓴다.
 import { ratePercent, SMALL_SAMPLE } from "../shared/stats";
 import { heatClass, rateHueClass, rateTier } from "./format";
 
@@ -90,6 +90,64 @@ export function WinLossBar(props: { wins: number; losses: number }) {
       <span className="wl-win" style={{ flexGrow: wins }} />
       <span className="wl-loss" style={{ flexGrow: losses }} />
       <span className="meter-mid" />
+    </span>
+  );
+}
+
+/**
+ * 승·패 수 막대의 폭(rem). 숫자가 칸 안에 들어가는지 가늠하는 데만 쓴다. CSS .wl-count-body의 width(7rem)와 같이 바꾼다.
+ * 글자와 폭이 모두 rem이라 사용자가 글자를 키워도 비율은 그대로다.
+ */
+const COUNT_BAR_REM = 7;
+/** 14px 숫자 한 자리 폭(rem, 고정폭 숫자 약 0.55em)과 칸 안 좌우 여백·여유의 합(rem). 넉넉하게 잡아야 숫자가 잘리지 않는다. */
+const COUNT_DIGIT_REM = 0.5;
+const COUNT_PAD_REM = 0.75;
+
+/** 칸(승 또는 패) 안에 숫자를 쓸 만큼 넓은지. 0판이면 칸이 없으므로 밖에 쓴다. */
+function countFitsInside(count: number, total: number): boolean {
+  return count > 0 && (count / total) * COUNT_BAR_REM >= String(count).length * COUNT_DIGIT_REM + COUNT_PAD_REM;
+}
+
+/**
+ * 승·패 수 막대(MMR 랭킹 "경기" 열, 챔피언 티어 "판" 열). 768px 이상에서는 승(승리 색)·패(패배 색)를 승패 비율로 나눈 막대에
+ * 승 수·패 수를 넣고, 768px 미만에서는 막대 없이 "12승 8패" 글자다(CSS .wl-count-*가 바꾼다).
+ * 판이 적어 한쪽 칸이 숫자보다 좁으면 그 숫자는 막대 바깥에 "1승"·"0패"처럼 글자로 둔다(색만으로 읽히지 않게).
+ * 칸 안 숫자 색은 --ih-on-win·--ih-on-loss: 다크는 #0f172a(흰 글자는 3.4:1이라 안 됨), 라이트는 흰색이다(theme-contrast.test.ts).
+ * 승률 숫자는 옆 열이 따로 보여 주므로 여기서는 수만 다룬다.
+ * 모양은 styles/15-rank-table-extras.css에 있고 그 CSS는 쓰는 두 화면(Ranking·ChampionTier)이 불러온다. 다른 화면에 쓰려면 그 화면도 불러야 한다.
+ */
+export function WinLossCount(props: { wins: number; losses: number }) {
+  const { wins, losses } = props;
+  const total = wins + losses;
+  const winInside = countFitsInside(wins, total);
+  const lossInside = countFitsInside(losses, total);
+  return (
+    <span className="wl-count">
+      <span className="wl-count-text">
+        <span>{wins}승</span> <span>{losses}패</span>
+      </span>
+      <span className="wl-count-graphic">
+        <span className="sr-only">
+          {wins}승 {losses}패
+        </span>
+        <span className="wl-count-body" aria-hidden="true">
+          {!winInside && <span className="form-dot win">{wins}승</span>}
+          <span className="wl-count-bar">
+            {wins > 0 && (
+              <span className="wl-count-win" style={{ flexGrow: wins }}>
+                {winInside && <span className="wl-count-num">{wins}</span>}
+              </span>
+            )}
+            {losses > 0 && (
+              <span className="wl-count-loss" style={{ flexGrow: losses }}>
+                {lossInside && <span className="wl-count-num">{losses}</span>}
+              </span>
+            )}
+            <span className="meter-mid" />
+          </span>
+          {!lossInside && <span className="form-dot loss">{losses}패</span>}
+        </span>
+      </span>
     </span>
   );
 }

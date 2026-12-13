@@ -47,13 +47,18 @@ export interface AttendanceReport {
   avgAttendees: number;
 }
 
+/** 경기가 속한 모임 날의 열쇠(MeetingDay.key). MMR 랭킹의 "지난 모임 날 대비" 순위 변동(ranking.ts)도 같은 묶음을 쓴다. */
+export function meetingDayKey(match: MatchView, timeZone: string): string {
+  return match.sessionId ?? `date:${localDate(match.playedAt, timeZone)}`;
+}
+
 /** 경기를 모임 날로 묶는다(오래된 날부터). 취소 경기는 뺀다. */
 export function meetingDays(matches: readonly MatchView[], timeZone: string): MeetingDay[] {
   const byKey = new Map<string, MeetingDay>();
   for (const match of [...matches].sort(byPlayedAt)) {
     if (match.state === "canceled") continue;
     const date = localDate(match.playedAt, timeZone);
-    const key = match.sessionId ?? `date:${date}`;
+    const key = meetingDayKey(match, timeZone);
     let day = byKey.get(key);
     if (!day) {
       // 경기 시각 순으로 돌므로 처음 만난 경기가 그날 첫 경기다.

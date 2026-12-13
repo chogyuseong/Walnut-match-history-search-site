@@ -205,6 +205,16 @@ export function championTiers(
   return { rows, few, countedMatches: counted.length, recordedMatches, pickBase };
 }
 
+/**
+ * 챔피언이 가장 많이 쓰인 라인(표의 이름 옆 아이콘). 같으면 라인 순서(탑~서폿)가 앞인 것. 라인 기록이 없으면 null.
+ * lanes는 라인 필터와 상관없는 분포라, 미드 탭에서 보아도 주로 탑에서 쓰인 챔피언이면 탑이 나온다.
+ */
+export function mainLaneOf(row: Pick<ChampionTierRow, "lanes">): { position: Position; games: number } | null {
+  let top: { position: Position; games: number } | null = null;
+  for (const lane of row.lanes) if (!top || lane.games > top.games) top = lane;
+  return top;
+}
+
 function byName(a: ChampionTierRow, b: ChampionTierRow): number {
   return championName(a.key).localeCompare(championName(b.key), "ko") || a.key.localeCompare(b.key);
 }

@@ -1,12 +1,23 @@
-import { rankAndSearch, rankingGroup, type RankedRow, type RankingGroup } from "./insights";
-import { RATING_TIERS, ratingTierOf, ratingValues, type PersonRating, type RatingTable, type RatingTier } from "./rating";
-import { personRecords, type Placement } from "./stats";
+import { meetingDayKey } from "./attendance";
+import { countedChronological, mainLine, rankAndSearch, rankingGroup, type MainLine, type RankedRow, type RankingGroup } from "./insights";
+import {
+  computeRatings,
+  RATING_TIERS,
+  ratingTierOf,
+  ratingValues,
+  type PersonRating,
+  type RatingOptions,
+  type RatingTable,
+  type RatingTier,
+} from "./rating";
+import { isCounted, localDate, personRecords, type Placement, type Tally } from "./stats";
 import type { MatchView } from "./types";
 
 /**
  * MMR 랭킹 화면(src/web/screens/Ranking.tsx)의 계산. 순위와 묶음은 기록 화면 "플레이어 랭킹"의 MMR 순과 같은
  * 규칙(insights.rankAndSearch)을 그대로 쓰고, 여기서는 그 위에 얹는 요약 타일과 묶음 인원만 뽑는다.
  * MMR 자체가 모임 전체 누적이라 범위(오늘·시즌·연도)를 두지 않는다. 배치와 MMR 모두 유효 확정 경기만 센다.
+ * 순위 옆 변동(rankShiftsSinceLastDay)과 주 라인·모스트 챔피언(playStyles)도 여기서 낸다.
  */
 
 /** 누적 50경기 이상 묶음(insights.RANKING_VETERAN_GAMES). 요약 타일 후보는 이 묶음뿐이다. */
@@ -146,4 +157,112 @@ export function ratingTierCounts(
     if (tier) counts.set(tier, (counts.get(tier) ?? 0) + 1);
   }
   return RATING_TIERS.filter((tier) => counts.has(tier)).map((tier) => ({ tier, count: counts.get(tier)! }));
+}
+
+/**
+ * 순위 변동 한 칸. up·down의 by는 올라간·내려간 순위 칸 수(1 이상). new는 지난 모임 날 전에는 배치를 마친 순위에 없던 사람
+ * (처음 온 사람, 그때는 아직 배치 중이던 사람)이다. 배치 중일 때의 순위는 점수가 흔들려 비교하면 큰 가짜 상승이 나와 NEW로 둔다.
+ */
+export type RankShift = { kind: "up" | "down"; by: number } | { kind: "same" } | { kind: "new" };
+
+export interface RankShifts {
+  /** 비교 기준인 가장 최근 모임 날(그날 첫 경기의 모임 시간대 날짜, YYYY-MM-DD). 그날 경기 전과 비교한다. */
+  dayDate: string;
+  /** 사람별 변동. 지금 배치 진행 중인 사람은 넣지 않는다(화면에 표시하지 않음). */
+  byPerson: Map<string, RankShift>;
+}
+
+/**
+ * 지난 모임 날 대비 순위 변동. 가장 최근 경기가 있는 모임 날(attendance.meetingDayKey: 세션 하나, 세션 없는 경기는 날짜)의
+ * 경기를 모두 빼고 MMR을 처음부터 다시 맞춰 그때의 순위표를 만든 뒤 지금 순위(ranked의 rank)와 비교한다.
+ * 주의: 경기 기록(history)의 after로 옛 순위를 만들면 안 된다. 지금 MMR은 끝에 모두를 함께 다시 맞춘 값이라 after와 기준이 달라
+ * 아무도 안 움직여도 순위가 바뀐 것처럼 보인다. 그때의 묶음(50경기 이상·배치 완료)과 정렬도 지금과 같은 규칙(mmrRanking)이다.
+ * 계산량은 MMR 한 번 더 맞추는 만큼이다. rating.ts가 이 계산의 중간 상태를 따로 기억해 두어 같은 날 새 경기가 들어와도
+ * 처음부터 다시 맞추지 않는다. 모임 날이 하루뿐이거나 경기가 없으면 비교할 것이 없어 null.
+ */
+export function rankShiftsSinceLastDay(
+  matches: readonly MatchView[],
+  ranked: readonly RankedRow[],
+  placement: ReadonlyMap<string, Placement>,
+  options: RatingOptions,
+  timeZone: string,
+  nameOf: (id: string) => string,
+): RankShifts | null {
+  const counted = countedChronological(matches);
+  const latest = counted.at(-1);
+  if (!latest) return null;
+  const lastDay = meetingDayKey(latest, timeZone);
+  const earlier = counted.filter((m) => meetingDayKey(m, timeZone) !== lastDay);
+  if (earlier.length === 0) return null;
+  const firstOfDay = counted.find((m) => meetingDayKey(m, timeZone) === lastDay)!;
+
+  const beforeTable = computeRatings(earlier, { start: options.start });
+  const beforePlacement = new Map<string, Placement>();
+  for (const [id, record] of personRecords(earlier)) {
+    beforePlacement.set(id, { games: record.games, done: record.games >= options.placementGames });
+  }
+  const wasRank = new Map<string, number>();
+  for (const row of mmrRanking(earlier, beforeTable, beforePlacement, nameOf, "").ranked) {
+    if (rankingGroup(beforePlacement, row.participantId) !== STILL_PLACING) wasRank.set(row.participantId, row.rank);
+  }
+
+  const byPerson = new Map<string, RankShift>();
+  for (const row of ranked) {
+    if (rankingGroup(placement, row.participantId) === STILL_PLACING) continue;
+    const was = wasRank.get(row.participantId);
+    const by = was === undefined ? 0 : was - row.rank;
+    byPerson.set(
+      row.participantId,
+      was === undefined ? { kind: "new" } : by === 0 ? { kind: "same" } : { kind: by > 0 ? "up" : "down", by: Math.abs(by) },
+    );
+  }
+  return { dayDate: localDate(firstOfDay.playedAt, timeZone), byPerson };
+}
+
+/** 랭킹 넓은 화면에 보이는 모스트 챔피언 수. */
+export const MOST_CHAMPIONS = 3;
+
+export interface PlayStyle {
+  /** 가장 많이 뛴 라인(insights.mainLine). 포지션 기록이 없으면 null. */
+  main: MainLine | null;
+  /** 가장 많이 쓴 챔피언(판 수 → 승 수 → 키 순, 최대 MOST_CHAMPIONS개). 챔피언 기록이 없으면 빈 배열. */
+  champions: (Tally & { key: string })[];
+}
+
+/**
+ * 사람별 주 라인과 모스트 챔피언(MMR 랭킹 순위표). 모임 전체 누적 유효 확정 경기를 한 번만 훑는다.
+ * 사람마다 personDetail을 부르면 경기 수 × 사람 수만큼 돌아서 따로 둔다. 라인 집계 규칙은 personDetail.byPosition과 같다.
+ */
+export function playStyles(matches: readonly MatchView[]): Map<string, PlayStyle> {
+  const lines = new Map<string, Partial<Record<string, Tally>>>();
+  const champions = new Map<string, Map<string, Tally & { key: string }>>();
+  for (const match of matches) {
+    if (!isCounted(match)) continue;
+    for (const r of match.roster) {
+      const won = r.team === match.winnerTeam ? 1 : 0;
+      if (r.position) {
+        let byPosition = lines.get(r.participantId);
+        if (!byPosition) lines.set(r.participantId, (byPosition = {}));
+        const tally = (byPosition[r.position] ??= { games: 0, wins: 0 });
+        tally.games += 1;
+        tally.wins += won;
+      }
+      if (r.champion) {
+        let mine = champions.get(r.participantId);
+        if (!mine) champions.set(r.participantId, (mine = new Map()));
+        let tally = mine.get(r.champion);
+        if (!tally) mine.set(r.champion, (tally = { key: r.champion, games: 0, wins: 0 }));
+        tally.games += 1;
+        tally.wins += won;
+      }
+    }
+  }
+  const styles = new Map<string, PlayStyle>();
+  for (const id of new Set([...lines.keys(), ...champions.keys()])) {
+    const used = [...(champions.get(id)?.values() ?? [])].sort(
+      (a, b) => b.games - a.games || b.wins - a.wins || a.key.localeCompare(b.key),
+    );
+    styles.set(id, { main: mainLine(lines.get(id) ?? {}), champions: used.slice(0, MOST_CHAMPIONS) });
+  }
+  return styles;
 }

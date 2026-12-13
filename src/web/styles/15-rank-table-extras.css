@@ -1,0 +1,96 @@
+/* MMR 랭킹(Ranking.tsx)·챔피언 티어(ChampionTier.tsx) 표에 2026-12-13 더한 칸: 승·패 수 막대, 순위 변동, 주 라인 아이콘,
+   모스트 챔피언, 라인 탭 비율. 해외 전적 사이트(deeplol) 표를 참고했다.
+   styles.css의 @import 목록에 넣지 않고 두 화면이 직접 불러 그 화면 조각과 함께 받는다. 첫 화면 CSS·JS 예산
+   (scripts/check-bundle.mjs, brotli 97KB)을 넘지 않게 하려는 것으로 13-prep-board.css와 같은 방식이다. 지연 로딩이라 styles.css보다
+   뒤에 붙으므로, 같은 명시도의 기존 규칙(.meter-mid·.delta-chip)을 여기서 덮는다.
+   design-audit와 theme-contrast 테스트는 이 폴더의 .css를 모두 읽으므로 규칙 검사는 그대로 받는다. */
+
+/* 승·패 수 막대(rateMeters.tsx WinLossCount, MMR 랭킹 "경기"·챔피언 티어 "판" 열). CLAUDE.md 5절 예외(2026-12-13):
+   승패 뜻 색(--ih-win-accent·--ih-loss-accent)을 이 막대 채움에만 쓰고 칸 안 숫자를 늘 함께 둔다. 새 색은 없다.
+   숫자 글자는 --ih-on-win·--ih-on-loss(다크 #0f172a, 라이트 흰색, test/theme-contrast.test.ts "승·패 수 막대").
+   768px 미만은 막대 대신 "12승 8패" 글자. 폭 7rem은 rateMeters.tsx COUNT_BAR_REM과 같이 바꾼다.
+   막대 밖으로 뺀 "1승"·"0패"는 최근 승패 글자(.form-dot.win·.loss)의 색을 그대로 쓴다. */
+.wl-count-graphic {
+  display: none;
+}
+.wl-count-text > span {
+  white-space: nowrap;
+}
+@media (min-width: 768px) {
+  .wl-count-text {
+    display: none;
+  }
+  .wl-count-graphic {
+    display: inline-flex;
+  }
+}
+.wl-count-body {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 7rem;
+  font-size: var(--text-label);
+  font-weight: 500;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.wl-count-bar {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 20px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.wl-count-win,
+.wl-count-loss {
+  display: flex;
+  justify-content: center;
+  flex-basis: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.wl-count-win {
+  background: var(--ih-win-accent);
+  color: var(--ih-on-win);
+}
+.wl-count-loss {
+  background: var(--ih-loss-accent);
+  color: var(--ih-on-loss);
+}
+/* 숫자는 50% 기준선 위에 올린다(승만 있는 막대는 숫자가 가운데 기준선과 겹친다). */
+.wl-count-num {
+  position: relative;
+  z-index: 1;
+}
+.wl-count-bar .meter-mid {
+  top: 0;
+  bottom: 0;
+}
+
+/* 순위 변동은 옆 "최근 변동"과 같은 .delta-chip(오름·NEW 본문 글자, 내림·그대로 보조 글자)에 크기만 12px로 줄인다. */
+.rank-shift {
+  font-size: var(--text-meta);
+}
+/* 주 라인 아이콘: 16px(.list-row .role-icon), 라인 색은 .role-icon.pos-*. */
+.mmr-lane {
+  display: inline-flex;
+  align-items: center;
+}
+.mmr-champs {
+  display: flex;
+  gap: var(--space-1);
+}
+
+/* 이름 뒤 주 라인 아이콘(16px, 라인 색은 .role-icon.pos-*). 이름과 4px 띄운다. */
+.ct-lane-mark {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: var(--space-1);
+}
+.ct-lane-mark .role-icon {
+  width: 16px;
+  height: 16px;
+}
