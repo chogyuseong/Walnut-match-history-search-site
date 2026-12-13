@@ -16,6 +16,7 @@ import {
 } from "../shared/series";
 import { SERIES_FORMATS, type MatchView, type SeriesFormat, type SeriesView, type Snapshot, type Team } from "../shared/types";
 import { mutate, newRequestId } from "./api";
+import { withJosa } from "../shared/commentary";
 import { formatDate, STATE_LABEL } from "./format";
 import { Dialog, ErrorNote } from "./ui";
 import type { AppValue } from "./useApp";
@@ -64,62 +65,150 @@ export function seriesScoreOfMatch(
   };
 }
 
-/** 판 하나의 짧은 결과 글. */
-function gameText(score: SeriesScore, index: number, names: [string, string]): string {
+/** 판 하나의 결과 칸 글. 점수에 들어가지 않는 판은 그 까닭을 함께 쓴다. */
+function gameResult(score: SeriesScore, index: number, names: [string, string]): string {
   const game = score.games[index]!;
-  const head = `${index + 1}판 · ${game.match.matchNo}경기`;
-  if (game.status === "counted") return `${head} · ${names[game.winner!]} 승`;
-  if (game.status === "pending") return `${head} · ${STATE_LABEL[game.match.state]}`;
-  if (game.status === "mismatch") return `${head} · 구성 다름(점수 제외)`;
-  return `${head} · ${STATE_LABEL[game.match.state]}(점수 제외)`;
+  if (game.status === "counted") return `${names[game.winner!]} 승`;
+  if (game.status === "pending") return STATE_LABEL[game.match.state];
+  if (game.status === "mismatch") return "팀 구성이 달라 점수 제외";
+  return `${STATE_LABEL[game.match.state]} · 점수 제외`;
 }
 
-/** 시리즈 요약: 이름·형식·점수, 두 팀 이름, 각 판 링크, 경고. */
+/**
+ * 한쪽이 이길 승수를 처음 채운 판의 순서(0부터). 형식에 끝이 없거나(자유) 아직 아무도 못 채웠으면 null.
+ * 이 판 뒤에 점수에 들어가는 판이 더 있으면 seriesScore의 overflow다. 경고 문구에 "몇 판에서 끝났는지"를 쓰려고 센다.
+ */
+function decidingGame(score: SeriesScore, need: number | null): number | null {
+  if (need === null) return null;
+  const wins = [0, 0];
+  for (const [i, game] of score.games.entries()) {
+    if (game.status !== "counted") continue;
+    wins[game.winner!]! += 1;
+    if (wins[game.winner!] === need) return i;
+  }
+  return null;
+}
+
+/**
+ * 시리즈 요약: 이름·형식·점수 한 줄, 두 팀 점수와 결과 한 문장, 판 목록, 경고.
+ * 판 목록은 줄마다 "n판 · 경기 번호 · 결과"를 같은 칸에 맞춘 행이다. 링크 다섯 개를 밑줄로 늘어놓으면
+ * 44px 누르는 칸 때문에 간격만 넓고 줄이 맞지 않았다. 행 전체가 44px 버튼이라 누르는 영역은 그대로다.
+ */
 export function SeriesSummary(props: {
   series: SeriesView;
   snapshot: Snapshot;
   nameOf: (id: string) => string;
   openMatch: (id: string) => void;
-  /** 지금 보고 있는 경기(상세 화면). 그 판은 링크 대신 굵게. */
+  /** 지금 보고 있는 경기(상세 화면). 그 판은 버튼 대신 굵은 글자. */
   currentId?: string;
 }) {
   const score = seriesScore(props.series, props.snapshot.matches);
   const names = seriesTeamNames(score.teams, props.nameOf);
   const need = SERIES_WINS_NEEDED[props.series.format];
   const dropped = score.games.filter((g) => g.status === "dropped").length;
+  const decided = decidingGame(score, need);
+  const extraGames = decided === null ? [] : score.games.slice(decided + 1).filter((g) => g.status === "counted");
+  const outcome =
+    score.winner !== null
+      ? `${withJosa(names[score.winner], "이", "가")} 이겼어요.`
+      : need !== null
+        ? `먼저 ${need}승 하는 팀이 이겨요.`
+        : "자유 형식이라 판 수를 정하지 않아요.";
   return (
     <div className="series-summary">
       <p className="series-line">
         <strong>{seriesLine(score)}</strong>
       </p>
-      <p className="hint">
+      <p className="series-score">
         {names[0]} {score.wins[0]} : {score.wins[1]} {names[1]}
-        {score.winner !== null ? ` · ${names[score.winner]} 시리즈 승리` : ""}
+        <span className="hint"> · {outcome}</span>
       </p>
       <ol className="series-games" aria-label={`${seriesTitle(props.series)}의 판`}>
-        {score.games.map((game, i) => (
-          <li key={game.match.id}>
-            {game.match.id === props.currentId ? (
-              <strong>{gameText(score, i, names)}</strong>
-            ) : (
-              <button type="button" className="link" onClick={() => props.openMatch(game.match.id)}>
-                {gameText(score, i, names)}
-              </button>
-            )}
-          </li>
-        ))}
+        {score.games.map((game, i) => {
+          const label = `${i + 1}판 · ${game.match.matchNo}경기 · ${gameResult(score, i, names)}`;
+          const cells = (
+            <>
+              <span className="sg-no">{i + 1}판</span>
+              <span className="sg-match">{game.match.matchNo}경기</span>
+              <span className="sg-result">
+                {gameResult(score, i, names)}
+                {decided !== null && i > decided && game.status === "counted" && <span className="tag">끝난 뒤</span>}
+              </span>
+            </>
+          );
+          return (
+            <li key={game.match.id}>
+              {game.match.id === props.currentId ? (
+                <strong className="series-game is-current" aria-label={`${label} (이 경기)`}>
+                  {cells}
+                </strong>
+              ) : (
+                <button
+                  type="button"
+                  className="series-game"
+                  aria-label={label}
+                  onClick={() => props.openMatch(game.match.id)}
+                >
+                  {cells}
+                </button>
+              )}
+            </li>
+          );
+        })}
       </ol>
-      {score.overflow && need !== null && (
-        <p className="note warn">
-          {SERIES_FORMAT_LABEL[props.series.format]}인데 {need}승을 채운 뒤에도 판이 더 있어요. 형식을 바꾸거나 판을 빼
-          주세요.
-        </p>
+      {score.overflow && decided !== null && (
+        <div className="note warn series-warn">
+          <p>
+            {SERIES_FORMAT_LABEL[props.series.format]}인데{" "}
+            {withJosa(names[score.games[decided]!.winner!], "이", "가")} {decided + 1}판에서 {need}승을 채워 이미
+            끝났어요. 그 뒤에 {extraGames.length}판이 더 묶여 있어요.
+          </p>
+          <p>
+            실제로 판을 더 했다면 아래 "형식·이름 바꾸기"에서 형식을 바꿔 주세요. 판 수를 정하지 않으려면 "자유"를
+            고르면 돼요. 잘못 넣은 판이면 그 경기 상세에서 빼 주세요.
+          </p>
+        </div>
       )}
       {score.mismatched > 0 && (
-        <p className="note warn">팀 구성이 기준 구성(가장 많은 판의 구성)과 다른 판 {score.mismatched}개는 점수에서 뺐어요.</p>
+        <p className="note warn">다른 판과 팀 구성이 달라 점수에서 뺀 판이 {score.mismatched}개 있어요.</p>
       )}
-      {dropped > 0 && <p className="hint">전적 제외·미진행 취소된 판 {dropped}개는 점수에서 뺐어요.</p>}
+      {dropped > 0 && <p className="hint">전적 제외·미진행 취소된 판 {dropped}개는 점수에 넣지 않았어요.</p>}
     </div>
+  );
+}
+
+/**
+ * 시리즈의 형식·이름 바꾸기(운영자). 판 묶음은 그대로이고, 형식을 바꾸면 점수·승자를 새 형식으로 다시 센다.
+ * 서버 /series/:id/update는 이름과 형식을 함께 받으므로 둘 다 보낸다.
+ */
+function EditSeriesDialog(props: { app: AppValue; series: SeriesView; onClose: () => void }) {
+  const [format, setFormat] = useState<SeriesFormat>(props.series.format);
+  const [name, setName] = useState(props.series.name ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    try {
+      await send(props.app, `/series/${props.series.id}/update`, { format, name: name.trim() || null });
+      props.onClose();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog title="시리즈 형식·이름 바꾸기" onClose={props.onClose}>
+      <p className="hint">묶인 판은 그대로 두고, 바꾼 형식으로 점수와 승자를 다시 계산해요.</p>
+      <SeriesFields format={format} name={name} onFormat={setFormat} onName={setName} />
+      <ErrorNote error={error} />
+      <button type="button" className="primary wide" disabled={busy} onClick={() => void save()}>
+        {busy ? "저장 중" : "바꾼 내용 저장"}
+      </button>
+    </Dialog>
   );
 }
 
@@ -190,6 +279,7 @@ export function MatchSeriesSection(props: {
   const { snapshot, match, app } = props;
   const series = seriesIndex(snapshot.series).get(match.id) ?? null;
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [format, setFormat] = useState<SeriesFormat>("bo3");
@@ -225,7 +315,10 @@ export function MatchSeriesSection(props: {
             currentId={match.id}
           />
           {app && (
-            <div className="button-row">
+            <div className="button-row series-actions">
+              <button type="button" className="secondary" disabled={busy} onClick={() => setEditing(true)}>
+                형식·이름 바꾸기
+              </button>
               <button
                 type="button"
                 className="secondary"
@@ -236,10 +329,11 @@ export function MatchSeriesSection(props: {
               </button>
             </div>
           )}
+          {editing && app && <EditSeriesDialog app={app} series={series} onClose={() => setEditing(false)} />}
         </>
       ) : (
         <>
-          <p className="hint">시리즈에 들어 있지 않아요. 같은 사람들끼리 한 판 더 했다면 한 시리즈로 묶을 수 있어요.</p>
+          <p className="hint">아직 시리즈에 들어 있지 않아요. 같은 열 명이 같은 팀으로 여러 판 했다면 한 시리즈로 묶어 점수를 볼 수 있어요.</p>
           <button type="button" className="secondary" onClick={() => setOpen(true)}>
             시리즈에 넣기
           </button>
@@ -313,28 +407,47 @@ export function SeriesListSection(props: {
 }) {
   const { snapshot, app } = props;
   const [open, setOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const inScope = new Set(props.scoped.map((m) => m.id));
   const list = (snapshot.series ?? []).filter((s) => s.matchIds.some((id) => inScope.has(id))).reverse();
+  const editing = list.find((s) => s.id === editingId) ?? null;
   if (list.length === 0 && !app) return null;
   return (
-    <section aria-label="시리즈">
+    // 넓은 화면 2단(.screen.cols)에서 두 단을 가로지른다. 왼쪽 단에만 두면 오른쪽이 비고 아래 "변경 내역"과 폭이 어긋났다.
+    <section className="full" aria-label="시리즈">
       <h2>시리즈 {list.length}개</h2>
+      <p className="hint">같은 열 명이 같은 팀으로 여러 판 한 경기를 하나로 묶어 시리즈 점수를 보여 줘요.</p>
       {list.length === 0 ? (
-        <p className="hint">이 범위에는 시리즈가 없어요. 같은 사람들끼리 여러 판 했다면 시리즈로 묶어 보세요.</p>
+        <p className="hint">이 범위에는 시리즈가 없어요.</p>
       ) : (
-        <ul className="list">
+        <ul className="list series-list">
           {list.map((s) => (
-            <li key={s.id} className="list-row static">
-              <SeriesSummary series={s} snapshot={snapshot} nameOf={props.nameOf} openMatch={props.openMatch} />
+            <li key={s.id} className="series-card">
+              <SeriesSummary
+                series={s}
+                snapshot={snapshot}
+                nameOf={props.nameOf}
+                openMatch={props.openMatch}
+              />
+              {app && (
+                <div className="button-row series-actions">
+                  <button type="button" className="secondary" onClick={() => setEditingId(s.id)}>
+                    형식·이름 바꾸기
+                  </button>
+                </div>
+              )}
             </li>
           ))}
         </ul>
       )}
       {app && (
-        <button type="button" className="secondary" onClick={() => setOpen(true)}>
-          새 시리즈 만들기
-        </button>
+        <div className="button-row series-actions">
+          <button type="button" className="secondary" onClick={() => setOpen(true)}>
+            새 시리즈 만들기
+          </button>
+        </div>
       )}
+      {editing && app && <EditSeriesDialog app={app} series={editing} onClose={() => setEditingId(null)} />}
       {open && app && (
         <NewSeriesDialog
           app={app}
@@ -387,7 +500,8 @@ function NewSeriesDialog(props: {
   return (
     <Dialog title="새 시리즈 만들기" onClose={props.onClose}>
       <p className="hint">
-        결과가 확정된 경기 중 같은 사람들끼리 한 판들을 고르세요. 진영은 판마다 달라도 되지만 두 팀의 5명 구성은 같아야 해요.
+        결과가 확정된 경기 중에서 같은 열 명이 같은 팀으로 한 판을 고르세요. 진영은 판마다 달라도 괜찮아요. 첫 판을 고르면
+        팀 구성이 다른 경기는 고를 수 없게 바뀌어요.
       </p>
       {candidates.length === 0 ? (
         <p className="hint">이 범위에는 시리즈에 넣을 수 있는 확정 경기가 없어요.</p>

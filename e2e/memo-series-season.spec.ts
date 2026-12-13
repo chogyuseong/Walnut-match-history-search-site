@@ -173,7 +173,9 @@ test("같은 팀으로 시리즈 이어가기 2판이면 2:0, 구성이 다른 �
   await page.goto("/#/records");
   const list = page.getByRole("region", { name: "시리즈" });
   await expect(list.getByText("결승 · 3판 2선승 · 2:0")).toBeVisible();
-  await expect(list.getByText(/시리즈 승리/)).toBeVisible();
+  await expect(list.getByText(/팀이 이겼어요/)).toBeVisible();
+  // 판 목록은 행 버튼이고, 이름은 "n판 · 경기 · 결과"로 읽힌다.
+  await expect(list.getByRole("button", { name: /^1판 · 1경기 · .+ 승$/ })).toBeVisible();
   await expect(page.getByRole("region", { name: "경기 목록" }).getByText("결승 · 2:0")).toHaveCount(2);
   await noHorizontalOverflow(page, "기록(시리즈)");
 
