@@ -17,6 +17,7 @@ const PEOPLE_PREVIEW = 10;
 
 export function PeopleSection({ kit }: { kit: GroupKit }) {
   const { snapshot, gid, busy } = kit;
+  const tierCount = snapshot.group.settings.groupWeights.length;
   const [showArchived, setShowArchived] = useState(false);
   const [peopleQuery, setPeopleQuery] = useState("");
   const peopleJump = useSearchJump<HTMLUListElement>();
@@ -95,11 +96,12 @@ export function PeopleSection({ kit }: { kit: GroupKit }) {
                   }
                 >
                   <option value="">미지정</option>
-                  <option value="1">1티어</option>
-                  <option value="2">2티어</option>
-                  <option value="3">3티어</option>
-                  <option value="4">4티어</option>
-                  <option value="5">5티어</option>
+                  {/* 칸 수는 모임 티어 수(2~8)를 따른다. 추가·제거는 티어 배정 탭에서 한다. */}
+                  {Array.from({ length: tierCount }, (_, i) => (
+                    <option key={i + 1} value={i + 1}>
+                      {i + 1}티어
+                    </option>
+                  ))}
                 </select>
                 <button
                   type="button"

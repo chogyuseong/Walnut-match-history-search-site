@@ -78,7 +78,7 @@ describe("팀까지 올랜덤: 티어 균형", () => {
         const { draft } = shuffleTeamsByPriority(before, map, W);
         expect(isCompleteDraft(draft)).toBe(true);
         expect(draft.slots.map((s) => s.key).sort()).toEqual(before.slots.map((s) => s.key).sort());
-        for (const c of priorityCounts(draft, map)) expect(Math.abs(c.a - c.b), `${layout} seed ${seed}`).toBeLessThanOrEqual(1);
+        for (const c of priorityCounts(draft, map, 5)) expect(Math.abs(c.a - c.b), `${layout} seed ${seed}`).toBeLessThanOrEqual(1);
       }
     }
   });
@@ -193,7 +193,7 @@ describe("팀까지 올랜덤: 지정자 없음 · 조건 · 결정성 · 되돌
       const result = shuffleTeamsByPriority(d, map, W);
       expect(result.constraintsKept).toBe(true);
       expect(violatedConstraints(result.draft)).toEqual([]);
-      for (const c of priorityCounts(result.draft, map)) expect(Math.abs(c.a - c.b)).toBeLessThanOrEqual(1);
+      for (const c of priorityCounts(result.draft, map, 5)) expect(Math.abs(c.a - c.b)).toBeLessThanOrEqual(1);
     }
   });
 

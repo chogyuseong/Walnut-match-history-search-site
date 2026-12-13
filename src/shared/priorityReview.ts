@@ -2,7 +2,7 @@ import { normalizePriority, type Priority } from "./priority";
 import { computeRatings, RATING_START, shownRating } from "./rating";
 import { priorityWeightOf } from "./recommend";
 import { isCounted, personRecords, PLACEMENT_GAMES_DEFAULT, SMALL_SAMPLE } from "./stats";
-import { MAX_SKILL_GROUP, type GroupWeights, type MatchView, type ParticipantView } from "./types";
+import { DEFAULT_TIER_COUNT, type GroupWeights, type MatchView, type ParticipantView } from "./types";
 
 /**
  * 티어 자동 제안과 티어 점검(배정 화면 #/priority). 서버·저장 형식은 바꾸지 않고 스냅숏에서 매번 계산한다.
@@ -19,8 +19,6 @@ import { MAX_SKILL_GROUP, type GroupWeights, type MatchView, type ParticipantVie
  */
 export const SUGGEST_PRIOR_GAMES = 10;
 
-/** 제안에 필요한 최소 인원(5등분이므로 티어마다 한 명은 있게). */
-export const SUGGEST_MIN_PEOPLE = MAX_SKILL_GROUP;
 
 export interface SuggestRow {
   participantId: string;
@@ -29,7 +27,7 @@ export interface SuggestRow {
   wins: number;
   /** 지금 티어. */
   current: Priority;
-  /** 제안 티어. 기록이 적거나(배치 경기 수 미만) 대상이 5명 미만이면 null. */
+  /** 제안 티어. 기록이 적거나(배치 경기 수 미만) 대상이 티어 수보다 적으면 null. */
   suggested: Priority;
   /** 화면에 보이는 정수 MMR. 제안 순서의 기준이라, 같은 숫자로 보이는 사람은 같은 티어를 받는다. */
   mmr: number;
@@ -40,7 +38,7 @@ export interface SuggestRow {
 }
 
 export interface SuggestResult {
-  /** 대상(배치 완료 활성 참가자)이 5명 이상이라 제안을 냈는지. */
+  /** 대상(배치 완료 활성 참가자)이 티어 수 이상이라(티어마다 한 명은 있게) 제안을 냈는지. */
   ready: boolean;
   /** 배치 완료 활성 참가자 수. */
   eligible: number;
@@ -59,9 +57,9 @@ function byText(a: string, b: string): number {
 
 /**
  * 티어 제안. 대상: 활성(보관·합쳐짐 제외)이고 모임 전체 누적 확정 경기가 배치 경기 수(모임 설정, 기본 10) 이상인 사람.
- * MMR 높은 순으로 줄 세워 5등분한다: i번째(0부터) 사람은 floor(i × 5 / n) + 1티어.
+ * MMR 높은 순으로 줄 세워 티어 수(N)만큼 나눈다: i번째(0부터) 사람은 floor(i × N / n) + 1티어.
  * 정렬 순서(동점 처리): 화면 MMR(정수) → 경기 수 많은 순 → 참가자 ID 순. 화면 MMR이 같은 사람들은
- * 그 무리의 첫 사람 티어를 함께 받는다(같은 숫자로 보이면 같은 티어). 대상이 5명 미만이면 아무도 제안하지 않는다.
+ * 그 무리의 첫 사람 티어를 함께 받는다(같은 숫자로 보이면 같은 티어). 대상이 N명 미만이면 아무도 제안하지 않는다.
  * ratingStart는 순서를 바꾸지 않지만, 다른 화면과 같은 값을 넘겨야 computeRatings 캐시를 같이 쓴다(일괄 계산은 수백 ms).
  */
 export function suggestPriorities(
@@ -69,6 +67,7 @@ export function suggestPriorities(
   matches: readonly MatchView[],
   placementGames: number = PLACEMENT_GAMES_DEFAULT,
   ratingStart: number = RATING_START,
+  tierCount: number = DEFAULT_TIER_COUNT,
 ): SuggestResult {
   const records = personRecords(matches);
   const ratings = computeRatings(matches, { start: ratingStart });
@@ -82,7 +81,7 @@ export function suggestPriorities(
       name: p.name,
       games,
       wins,
-      current: normalizePriority(p.skillGroup),
+      current: normalizePriority(p.skillGroup, tierCount),
       suggested: null,
       mmr: shownRating(ratings.get(p.id)?.rating ?? ratingStart),
       adjustedRate: adjustedRate(wins, games),
@@ -95,14 +94,14 @@ export function suggestPriorities(
   const few = rows
     .filter((r) => r.status === "few-games")
     .sort((a, b) => b.games - a.games || byText(a.name, b.name) || byText(a.participantId, b.participantId));
-  const ready = eligible.length >= SUGGEST_MIN_PEOPLE;
+  const ready = eligible.length >= tierCount;
   if (ready) {
     const n = eligible.length;
     let tier: Priority = null;
     eligible.forEach((row, i) => {
       const prev = eligible[i - 1];
       const same = prev !== undefined && prev.mmr === row.mmr;
-      if (!same) tier = (Math.floor((i * MAX_SKILL_GROUP) / n) + 1) as Priority;
+      if (!same) tier = Math.floor((i * tierCount) / n) + 1;
       row.suggested = tier;
     });
   }
@@ -135,7 +134,7 @@ export function balanceCheck(
   matches: readonly MatchView[],
   groupWeights: Readonly<GroupWeights>,
 ): BalanceCheck {
-  const priorityOf = new Map(participants.map((p) => [p.id, normalizePriority(p.skillGroup)]));
+  const priorityOf = new Map(participants.map((p) => [p.id, normalizePriority(p.skillGroup, groupWeights.length)]));
   let uneven = 0;
   let higherWon = 0;
   let even = 0;

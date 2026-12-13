@@ -51,15 +51,15 @@ describe("티어 1~5 저장", () => {
     expect((await snapshot(g)).participants.find((x) => x.id === g.people[4]!.id)!.skillGroup).toBeNull();
   });
 
-  it("DB도 1~5만 받는다(CHECK): 5는 되고 0·6은 거절", async () => {
+  it("DB는 전체 상한 1~8을 받는다(CHECK, migrations/0030): 8은 되고 0·9는 거절. 모임마다의 티어 수는 서버가 본다", async () => {
     const g = await setupGroup(1);
     const id = g.people[0]!.id;
     const set = (v: number) => env.DB.prepare("UPDATE participants SET skill_group = ?1 WHERE id = ?2").bind(v, id).run();
-    await set(5);
-    await expect(set(6)).rejects.toThrow(/CHECK/);
+    await set(8);
+    await expect(set(9)).rejects.toThrow(/CHECK/);
     await expect(set(0)).rejects.toThrow(/CHECK/);
     const row = await env.DB.prepare("SELECT skill_group FROM participants WHERE id = ?1").bind(id).first();
-    expect(row).toEqual({ skill_group: 5 });
+    expect(row).toEqual({ skill_group: 8 });
   });
 });
 
@@ -121,12 +121,12 @@ describe("migrations/0020: 기존 값 보존", () => {
     await env.DB.batch([env.DB.prepare(`DROP TABLE ${child}`), env.DB.prepare(`DROP TABLE ${parent}`)]);
   });
 
-  it("실제 participants 표도 열이 하나이고 1~5 검사가 걸려 있다", async () => {
+  it("실제 participants 표도 열이 하나이고 1~8 검사가 걸려 있다(0030이 0020과 같은 방식으로 넓힘)", async () => {
     const row = await env.DB.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'participants'").first<{
       sql: string;
     }>();
-    expect(row!.sql).toContain("skill_group BETWEEN 1 AND 5");
-    expect(row!.sql).not.toContain("BETWEEN 1 AND 4");
+    expect(row!.sql).toContain("skill_group BETWEEN 1 AND 8");
+    expect(row!.sql).not.toContain("BETWEEN 1 AND 5");
     expect(row!.sql).not.toContain("skill_group_new");
   });
 });
@@ -174,7 +174,8 @@ describe("가중치 5개", () => {
     const g = await setupGroup(1);
     expect((await saveWeights(g, [8, 6, 4, 2, 1])).status).toBe(200);
     expect((await snapshot(g)).group.settings.groupWeights).toEqual([8, 6, 4, 2, 1]);
-    expect((await saveWeights(g, [4, 3, 2, 1])).status).toBe(200);
+    // 예전 화면은 tierCount 없이 보낸다.
+    expect((await saveWeights(g, [4, 3, 2, 1], { tierCount: undefined })).status).toBe(200);
     expect((await snapshot(g)).group.settings.groupWeights).toEqual([5, 4, 3, 2, 1]);
     for (const bad of [[3, 2, 1], [6, 5, 4, 3, 2, 1], [5, 4, 3, 2, -1], [5, 4, 3, 2, 1001], [5, 4, 3, 2, "1"]]) {
       const res = await saveWeights(g, bad);
@@ -244,7 +245,7 @@ describe("백업 복원", () => {
     const imported = (await api<Snapshot>(newcomer, "GET", `/api/groups/${ok.body.groupId}/snapshot`)).body;
     expect(imported.participants.find((p) => p.name === g.people[0]!.name)!.skillGroup).toBe(5);
 
-    backup.participants[0].skillGroup = 6;
+    backup.participants[0].skillGroup = 6; // 이 모임은 5티어라 6은 거절
     const other = await login();
     const bad = await api(other, "POST", "/api/restore/new-group", { requestId: requestId(), confirm: "복원", backup });
     expect(bad.status).toBe(400);

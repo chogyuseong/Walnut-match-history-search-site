@@ -204,7 +204,7 @@ describe("다양성 설정 저장(설정 버전 규칙)", () => {
     expect((await saveSettings(g, { teamDiversity: true })).status).toBe(200);
     expect((await snapshot(g)).group.settings.teamDiversity).toBe(true);
     const view = await api<Snapshot>(null, "GET", `/api/view/${off.group.viewToken}`);
-    expect(Object.keys(view.body.group.settings).sort()).toEqual(["groupWeights", "groupsPublic", "rotationEnabled"]);
+    expect(Object.keys(view.body.group.settings).sort()).toEqual(["groupWeights", "groupsPublic", "rotationEnabled", "tierCount"]);
   });
 });
 
@@ -225,6 +225,7 @@ describe("조회 응답(허용 목록)과 점검 표시", () => {
       rotationEnabled: true,
       groupsPublic: false,
       groupWeights: [0, 0, 0, 0, 0],
+      tierCount: 5,
       titleBands: bands,
     });
     expect(view.body.group.maintenance).toBe(false);

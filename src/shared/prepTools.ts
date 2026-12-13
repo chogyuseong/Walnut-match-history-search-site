@@ -54,7 +54,7 @@ const round3 = (n: number) => Math.round(n * 1000) / 1000;
 export function draftBalance(draft: Draft, priorityOf: PriorityMap, groupWeights: Readonly<GroupWeights>): DraftBalance {
   const people: RecommendPerson[] = draft.people.map((p) => ({
     key: p.key,
-    skillGroup: normalizePriority(priorityOf[p.key]),
+    skillGroup: normalizePriority(priorityOf[p.key], groupWeights.length),
   }));
   const weightOf = priorityWeightOf(people, groupWeights);
   const byKey = new Map(people.map((p) => [p.key, p]));
@@ -70,7 +70,7 @@ export function draftBalance(draft: Draft, priorityOf: PriorityMap, groupWeights
     sumA,
     sumB,
     diff: round3(sumA - sumB),
-    counts: priorityCounts(draft, priorityOf),
+    counts: priorityCounts(draft, priorityOf, groupWeights.length),
     assigned: people.filter((p) => p.skillGroup !== null).length,
   };
 }
@@ -120,7 +120,7 @@ export function draftSplitRanks(
   const mmr = splitRank(keys, teamA, (a, b) => Math.round(Math.abs(average(a) - average(b))), constraints);
 
   if (!tier) return { mmr, tier: null };
-  const people: RecommendPerson[] = keys.map((key) => ({ key, skillGroup: normalizePriority(tier.priorityOf[key]) }));
+  const people: RecommendPerson[] = keys.map((key) => ({ key, skillGroup: normalizePriority(tier.priorityOf[key], tier.groupWeights.length) }));
   if (people.every((p) => p.skillGroup === null)) return { mmr, tier: null };
   const weightOf = priorityWeightOf(people, tier.groupWeights);
   const byKey = new Map(people.map((p) => [p.key, p]));

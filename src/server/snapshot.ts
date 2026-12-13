@@ -1,6 +1,6 @@
 import {
   DEFAULT_SETTINGS,
-  upgradeGroupWeights,
+  withTierCount,
   type MatchState,
   type MatchSource,
   type MemberRequestKind,
@@ -52,14 +52,14 @@ export async function loadGroup(env: Env, groupId: string): Promise<GroupRow> {
 
 /** 설정 버전의 전체 스냅샷을 읽는다. 저장된 적이 없으면 기본값이다. */
 export async function loadSettings(env: Env, settingsVersionId: string | null): Promise<Settings> {
-  if (!settingsVersionId) return { ...DEFAULT_SETTINGS };
+  if (!settingsVersionId) return withTierCount({ ...DEFAULT_SETTINGS });
   const row = await env.DB.prepare("SELECT payload FROM settings_versions WHERE id = ?1")
     .bind(settingsVersionId)
     .first<{ payload: string }>();
-  if (!row) return { ...DEFAULT_SETTINGS };
+  if (!row) return withTierCount({ ...DEFAULT_SETTINGS });
   const settings = JSON.parse(row.payload) as Settings;
-  // 티어 4단계 시절에 저장한 버전은 가중치가 4개다. 저장 행은 그대로 두고 읽을 때 5개로 맞춘다.
-  return { ...settings, groupWeights: upgradeGroupWeights(settings.groupWeights) };
+  // 티어 4단계 시절에 저장한 버전은 가중치가 4개다. 저장 행은 그대로 두고 읽을 때 맞추고 tierCount를 채운다.
+  return withTierCount(settings);
 }
 
 export async function loadOpenSession(env: Env, groupId: string): Promise<SessionView | null> {
@@ -619,11 +619,10 @@ export function parseSnapshot(role: "operator" | "viewer", results: D1Result[]):
   return snapshot;
 }
 
-/** 저장된 설정 JSON을 읽는다. 없으면 기본값. 티어 4단계 시절의 가중치 4개는 5개로 맞춘다. */
+/** 저장된 설정 JSON을 읽는다. 없으면 기본값. 가중치 길이를 맞추고 tierCount를 채운다(withTierCount). */
 function settingsFromPayload(payload: string | undefined): Settings {
-  if (!payload) return { ...DEFAULT_SETTINGS };
-  const settings = JSON.parse(payload) as Settings;
-  return { ...settings, groupWeights: upgradeGroupWeights(settings.groupWeights) };
+  if (!payload) return withTierCount({ ...DEFAULT_SETTINGS });
+  return withTierCount(JSON.parse(payload) as Settings);
 }
 
 /** 운영자 화면에 싣는 처리한 요청 수(열린 요청은 모두 싣는다). */
@@ -900,7 +899,9 @@ function viewerSettings(settings: Settings): Settings {
   const view: Settings = {
     rotationEnabled: settings.rotationEnabled,
     groupsPublic: settings.groupsPublic,
-    groupWeights: settings.groupsPublic ? settings.groupWeights : [0, 0, 0, 0, 0],
+    // 비공개면 가중치는 0으로 가리되 길이(티어 수)는 남긴다. 티어 배정 칸 수가 그 길이를 따른다.
+    groupWeights: settings.groupsPublic ? settings.groupWeights : settings.groupWeights.map(() => 0),
+    tierCount: settings.groupWeights.length,
   };
   if (settings.titleBands !== undefined) view.titleBands = settings.titleBands;
   for (const key of RATING_SETTING_KEYS) {

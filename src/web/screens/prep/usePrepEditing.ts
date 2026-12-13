@@ -16,7 +16,7 @@ import {
 import { swapSides } from "../../../shared/storedDraft";
 import { swapWithBench } from "../../../shared/prepTools";
 import { avoidMapFor, avoidViolations } from "../../../shared/avoid";
-import { shuffleTeamsByPriority, teamShuffleText, type PriorityMap } from "../../../shared/priority";
+import { normalizePriority, shuffleTeamsByPriority, teamShuffleText, type PriorityMap } from "../../../shared/priority";
 import { diversityFor, recommendTeams, type TeamCandidate } from "../../../shared/recommend";
 import {
   allAssignedTeams,
@@ -95,11 +95,18 @@ export function usePrepEditing(app: AppValue, draft: Draft, ctx: RotationContext
     }
   }
 
-  /** 초안 키 → 티어(skillGroup). 아직 참가자 ID가 없는 새 이름은 미지정. */
+  /**
+   * 초안 키 → 티어(skillGroup). 아직 참가자 ID가 없는 새 이름은 미지정. 모임 티어 수에 맞춰 읽어(normalizePriority)
+   * 추천·섞기·티어 점수가 없는 티어의 가중치를 찾지 않게 한다.
+   */
   function priorityMap(): PriorityMap {
+    const tierCount = (app.snapshot?.group.settings.groupWeights ?? DEFAULT_SETTINGS.groupWeights).length;
     const groupOf = new Map((app.snapshot?.participants ?? []).map((p) => [p.id, p.skillGroup]));
     return Object.fromEntries(
-      draft.people.map((p) => [p.key, (p.participantId ? groupOf.get(p.participantId) : null) ?? null]),
+      draft.people.map((p) => [
+        p.key,
+        normalizePriority(p.participantId ? groupOf.get(p.participantId) : null, tierCount),
+      ]),
     );
   }
 

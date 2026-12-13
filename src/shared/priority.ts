@@ -1,21 +1,33 @@
 import { applyTeams, nextSeed, rngFromSeed, type AvoidMap, type Draft } from "./draft";
 import { chooseFour, priorityWeightOf, satisfies, type RecommendPerson } from "./recommend";
-import type { GroupWeights } from "./types";
+import { MAX_SKILL_GROUP, type GroupWeights } from "./types";
 
 /**
  * 티어(화면 이름. 코드·DB 이름은 skillGroup / skill_group 그대로)와 "팀까지 올랜덤".
  * 1티어가 가장 잘하는 사람이고 미지정은 못하는 사람이 아니라 아직 안 정한 사람이다.
  */
 
-/** 티어 칸: 1~5와 미지정(null). 5티어는 2026-11-06에 더했다(migrations/0020). */
-export const PRIORITY_CLASSES = [1, 2, 3, 4, 5, null] as const;
-export type Priority = (typeof PRIORITY_CLASSES)[number];
+/** 티어(1부터) 또는 미지정(null). */
+export type Priority = number | null;
 
-/** 초안 키 → 티어. 없거나 1~5가 아닌 값은 미지정. */
+/**
+ * 티어 칸: 1~tierCount와 미지정(null). 티어 수는 모임 설정이다(groupWeights 길이, 2~8, 2026-12-13).
+ * 그 전에는 1~5 고정(PRIORITY_CLASSES)이었다.
+ */
+export function priorityClasses(tierCount: number): Priority[] {
+  return [...Array.from({ length: tierCount }, (_, i) => i + 1), null];
+}
+
+/** 초안 키 → 티어. 없거나 정수가 아닌 값은 미지정. */
 export type PriorityMap = Readonly<Record<string, number | null | undefined>>;
 
-export function normalizePriority(value: number | null | undefined): Priority {
-  return value === 1 || value === 2 || value === 3 || value === 4 || value === 5 ? value : null;
+/**
+ * 저장된 티어를 칸에 맞춘다. 1 미만·정수 아님은 미지정, 모임 티어 수보다 큰 값은 맨 아래 티어로 읽는다.
+ * 큰 값은 티어를 줄이는 중에 같은 사람의 티어가 동시에 저장된 드문 경우에만 생긴다(server participants.ts).
+ */
+export function normalizePriority(value: number | null | undefined, tierCount: number = MAX_SKILL_GROUP): Priority {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 1) return null;
+  return Math.min(value, tierCount);
 }
 
 export interface PriorityCount {
@@ -26,10 +38,10 @@ export interface PriorityCount {
   b: number;
 }
 
-/** 지금 편성에서 티어 칸마다 팀 A·B 인원. 6칸 모두 돌려준다(0명 포함). */
-export function priorityCounts(draft: Draft, priorityOf: PriorityMap): PriorityCount[] {
-  return PRIORITY_CLASSES.map((priority) => {
-    const slots = draft.slots.filter((s) => normalizePriority(priorityOf[s.key]) === priority);
+/** 지금 편성에서 티어 칸마다 팀 A·B 인원. 티어 수 + 미지정 칸을 모두 돌려준다(0명 포함). */
+export function priorityCounts(draft: Draft, priorityOf: PriorityMap, tierCount: number): PriorityCount[] {
+  return priorityClasses(tierCount).map((priority) => {
+    const slots = draft.slots.filter((s) => normalizePriority(priorityOf[s.key], tierCount) === priority);
     return {
       priority,
       a: slots.filter((s) => s.team === "A").length,
@@ -53,7 +65,7 @@ export function priorityTolerance(groupWeights: readonly number[]): number {
 
 export interface TeamShuffleResult {
   draft: Draft;
-  /** 섞은 뒤 티어 칸마다 팀 A·B 인원(6칸). */
+  /** 섞은 뒤 티어 칸마다 팀 A·B 인원(티어 수 + 미지정 칸). */
   counts: PriorityCount[];
   /** 티어를 정한 사람 수(0이면 완전 무작위). */
   assigned: number;
@@ -65,7 +77,7 @@ export interface TeamShuffleResult {
 
 /**
  * 팀까지 올랜덤: 10명을 두 팀으로 다시 나누고 라인도 팀마다 무작위로 정한다.
- * 1) 5:5의 126개 분할 중 모든 티어 칸(1·2·3·4·5·미지정)에서 두 팀 인원 차가 1 이하인 것만 후보(항상 있다:
+ * 1) 5:5의 126개 분할 중 모든 티어 칸(1~티어 수·미지정)에서 두 팀 인원 차가 1 이하인 것만 후보(항상 있다:
  *    인원이 홀수인 칸은 합 10이 짝수라 짝수 개이므로, 그 칸들의 "남는 한 명"을 두 팀에 반씩 주면 5:5가 된다).
  * 2) 같은 팀·다른 팀 조건을 모두 지키는 후보가 있으면 그 안에서만. 없으면 조건을 어기더라도 티어 균형을 지킨다
  *    (화면은 violatedConstraints로 알린다).
@@ -83,9 +95,10 @@ export function shuffleTeamsByPriority(
   avoid?: AvoidMap,
 ): TeamShuffleResult {
   if (draft.people.length !== 10) throw new Error("팀까지 올랜덤은 10명이어야 합니다.");
+  const tierCount = groupWeights.length;
   const people: RecommendPerson[] = draft.people.map((p) => ({
     key: p.key,
-    skillGroup: normalizePriority(priorityOf[p.key]),
+    skillGroup: normalizePriority(priorityOf[p.key], tierCount),
   }));
   const weightOf = priorityWeightOf(people, groupWeights);
   const total = new Map<Priority, number>();
@@ -98,7 +111,7 @@ export function shuffleTeamsByPriority(
   for (const picks of chooseFour(rest.length)) {
     const teamA = [first, ...picks.map((i) => rest[i]!)];
     const inA = new Set(teamA.map((p) => p.key));
-    const ok = PRIORITY_CLASSES.every((c) => {
+    const ok = priorityClasses(tierCount).every((c) => {
       const a = teamA.filter((p) => p.skillGroup === c).length;
       return Math.abs(a - ((total.get(c) ?? 0) - a)) <= 1;
     });
@@ -126,7 +139,7 @@ export function shuffleTeamsByPriority(
   const next = applyTeams({ ...draft, seed: nextSeed(draft.seed) }, teamA, avoid);
   return {
     draft: next,
-    counts: priorityCounts(next, priorityOf),
+    counts: priorityCounts(next, priorityOf, tierCount),
     assigned: people.filter((p) => p.skillGroup !== null).length,
     constraintsKept: keeping.length > 0 || constraints.length === 0,
     candidates: pool.length,

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { normalizePriority } from "../../shared/priority";
 import { avoidMapFor } from "../../shared/avoid";
 import { applyTeams, createDraft, withoutHistory, type DraftPerson } from "../../shared/draft";
 import { BENCH_MAX, mmrSplits, splitBench, TEAM_SIZE_TOTAL, withBench } from "../../shared/prepTools";
@@ -227,9 +228,10 @@ export function Pick() {
     });
     // 실력 그룹을 지정한 사람이 있으면 기본 추천으로 팀을 나눈다.
     const groupOf = new Map((app.snapshot?.participants ?? []).map((p) => [p.id, p.skillGroup]));
+    const tierCount = app.snapshot?.group.settings.groupWeights.length;
     const recPeople = players.map((p) => ({
       key: p.key,
-      skillGroup: (p.participantId ? groupOf.get(p.participantId) : null) ?? null,
+      skillGroup: normalizePriority(p.participantId ? groupOf.get(p.participantId) : null, tierCount),
     }));
     // 준비 화면의 추천과 같게 조합 다양성(모임 설정, 기본 켜짐)을 반영한다.
     const diversity = app.snapshot

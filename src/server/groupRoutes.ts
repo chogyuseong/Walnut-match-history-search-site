@@ -3,7 +3,7 @@
 import { saveSupportCounts } from "./supportCounts";
 import { clearDraftHandoff, putDraftHandoff, readDraftHandoff } from "./draftHandoff";
 import { clearSessionCookie, readSession, requireAccountId, requireOperator, requireOwner } from "./auth";
-import { closeSession, saveSettings, startNewCycle } from "./groupSettings";
+import { changeTierCount, closeSession, saveSettings, startNewCycle } from "./groupSettings";
 import { createGroup, regenerateViewToken, renameGroup } from "./groups";
 import { createSeason, deleteSeason } from "./seasons";
 import { ensureParticipants, saveSkillGroups, SKILL_GROUPS_BODY_BYTES, updateParticipant } from "./participants";
@@ -74,6 +74,14 @@ export function registerGroupRoutes(app: App): void {
     const gid = c.req.param("gid");
     await requireOperator(c.env, c.req.raw, gid);
     await saveSettings(c.env, gid, await readJsonBody(c.req.raw));
+    return c.json({ ok: true });
+  });
+
+  // 티어 추가·제거(groupSettings.ts changeTierCount). 화면: 티어 배정 탭.
+  app.post("/api/groups/:gid/tiers", async (c) => {
+    const gid = c.req.param("gid");
+    await requireOperator(c.env, c.req.raw, gid);
+    await changeTierCount(c.env, gid, await readJsonBody(c.req.raw));
     return c.json({ ok: true });
   });
 

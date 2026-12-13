@@ -1,5 +1,5 @@
 import { rngFromSeed } from "./draft";
-import { MAX_SKILL_GROUP, type GroupWeights, type MatchView, type Settings } from "./types";
+import type { GroupWeights, MatchView, Settings } from "./types";
 
 /**
  * 팀 추천(docs/P2 P2-6).
@@ -246,7 +246,7 @@ export function recommendTeams(
     if (!constraints.every((c) => satisfies(inA, c))) return [];
     const teamB = people.filter((p) => !inA.has(p.key));
     const topCount: [number, number] = [count(teamA, 1), count(teamB, 1)];
-    const bottomCount: [number, number] = [count(teamA, MAX_SKILL_GROUP), count(teamB, MAX_SKILL_GROUP)];
+    const bottomCount: [number, number] = [count(teamA, groupWeights.length), count(teamB, groupWeights.length)];
     const unassignedCount: [number, number] = [count(teamA, null), count(teamB, null)];
     const repeat = diversity
       ? repeatPairsOf(teamA.map((p) => p.key), teamB.map((p) => p.key), diversity)

@@ -149,6 +149,21 @@ export function patchParticipant(
 }
 
 /**
+ * 티어 추가·제거(POST /api/groups/:gid/tiers). 화면이 본 설정 버전을 실어 보내 그 사이 설정이 바뀌었으면 409.
+ * 제거하면 맨 아래 티어 사람들이 바로 위 티어로 옮겨지고, 가중치는 어느 쪽이든 기본값(N…1)으로 다시 매겨진다.
+ */
+export function changeTierCount(
+  snapshot: { group: { id: string; settingsVersionId?: string } },
+  change: "add" | "remove",
+): Promise<unknown> {
+  return mutate(`/api/groups/${snapshot.group.id}/tiers`, {
+    requestId: newRequestId(),
+    baseSettingsVersionId: snapshot.group.settingsVersionId,
+    change,
+  });
+}
+
+/**
  * 여러 사람의 티어를 한 요청으로(POST /api/groups/:gid/participants/skill-groups). 사람마다 화면이 본 버전을
  * baseVersion으로 실어 보내므로, 한 사람이라도 그 사이 다른 기기에서 고쳤으면 409로 아무것도 저장되지 않는다.
  */

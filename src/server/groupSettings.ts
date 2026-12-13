@@ -2,11 +2,11 @@
 // parseSettings는 백업 복원(restoreChecks.ts)도 같은 규칙으로 쓴다.
 import { RATING_SETTING_KEYS, RATING_SETTING_RANGES } from "../shared/rating";
 import { parseTitleBands } from "../shared/titles";
-import { upgradeGroupWeights, type Settings } from "../shared/types";
+import { defaultGroupWeights, MAX_SKILL_GROUP, MIN_TIER_COUNT, upgradeGroupWeights, type Settings } from "../shared/types";
 import type { Env } from "./env";
 import { ApiError, assertOnlyKeys, newId, nowIso, requireInt, requireRequestId, requireString } from "./http";
 import { bumpLiveVersion, liveVersionGuard, runMutation } from "./mutation";
-import { loadGroup, loadOpenSession } from "./snapshot";
+import { loadGroup, loadOpenSession, loadSettings } from "./snapshot";
 
 type Body = Record<string, unknown>;
 
@@ -20,6 +20,7 @@ export function parseSettings(value: unknown): Settings {
     "rotationEnabled",
     "groupsPublic",
     "groupWeights",
+    "tierCount",
     "titleBands",
     "teamDiversity",
     ...RATING_SETTING_KEYS,
@@ -27,19 +28,32 @@ export function parseSettings(value: unknown): Settings {
   if (typeof raw.rotationEnabled !== "boolean" || typeof raw.groupsPublic !== "boolean") {
     throw new ApiError(400, "INVALID_FIELD", "settings 값이 올바르지 않습니다.");
   }
-  // 5개(티어 1~5). 4개(티어 4단계 시절의 백업·그 시절 화면이 연 채로 보낸 저장)도 받아 upgradeGroupWeights로 5개로 맞춘다.
-  const weights = raw.groupWeights;
+  // 티어 수(tierCount)가 있으면 가중치는 정확히 그 개수. 없으면 티어 수를 정하기 전 저장분이라 5개, 또는 4개(티어 4단계
+  // 시절의 백업·그 시절 화면이 연 채로 보낸 저장)를 받아 upgradeGroupWeights로 5개로 맞춘다.
+  const tierCount = raw.tierCount;
   if (
-    !Array.isArray(weights) ||
-    (weights.length !== 4 && weights.length !== 5) ||
-    !weights.every((w) => typeof w === "number" && Number.isFinite(w) && w >= 0 && w <= 1000)
+    tierCount !== undefined &&
+    (typeof tierCount !== "number" ||
+      !Number.isInteger(tierCount) ||
+      tierCount < MIN_TIER_COUNT ||
+      tierCount > MAX_SKILL_GROUP)
+  ) {
+    throw new ApiError(400, "INVALID_FIELD", `티어 수는 ${MIN_TIER_COUNT}~${MAX_SKILL_GROUP} 사이 정수여야 해요.`);
+  }
+  const weights = raw.groupWeights;
+  const lengthOk = Array.isArray(weights) && (tierCount === undefined ? weights.length === 4 || weights.length === 5 : weights.length === tierCount);
+  if (
+    !lengthOk ||
+    !(weights as unknown[]).every((w) => typeof w === "number" && Number.isFinite(w) && w >= 0 && w <= 1000)
   ) {
     throw new ApiError(400, "INVALID_FIELD", "groupWeights 값이 올바르지 않습니다.");
   }
+  const groupWeights = upgradeGroupWeights(weights as number[], tierCount as number | undefined);
   const settings: Settings = {
     rotationEnabled: raw.rotationEnabled,
     groupsPublic: raw.groupsPublic,
-    groupWeights: upgradeGroupWeights(weights as number[]),
+    groupWeights,
+    tierCount: groupWeights.length,
   };
   // 칭호 구간: 보내지 않으면 저장하지 않은 상태(기본값 적용)로 두고, 빈 배열은 빈 채로 저장한다.
   if (raw.titleBands !== undefined) {
@@ -87,6 +101,11 @@ export async function saveSettings(env: Env, groupId: string, body: Body): Promi
           "그 사이 설정이 바뀌었습니다. 최신 설정을 확인해 주세요.",
         );
       }
+      // 티어 수는 changeTierCount로만 바꾼다. 여기서 줄이면 맨 아래 티어 사람들이 없는 티어에 남는다.
+      const current = await loadSettings(env, group.settings_version_id);
+      if (current.groupWeights.length !== settings.groupWeights.length) {
+        throw new ApiError(400, "INVALID_FIELD", "티어 수는 티어 배정 화면의 티어 추가·제거로 바꿔요.");
+      }
       const id = newId();
       const now = nowIso();
       return {
@@ -109,6 +128,67 @@ export async function saveSettings(env: Env, groupId: string, body: Body): Promi
           ),
         ],
       };
+    },
+  });
+}
+
+/**
+ * 티어 추가·제거(화면: 티어 배정 탭, 2026-12-13). 추가는 맨 아래에 한 칸, 제거는 맨 아래 칸만 지운다.
+ * 제거할 때 그 칸 사람들은 바로 위 티어로 옮긴다(사용자 결정). 가중치는 어느 쪽이든 기본값(N…1)으로 다시 매긴다.
+ * 설정 새 버전 저장과 사람 옮기기를 한 batch로 한다. 따로 저장하면 중간에 끊겼을 때 사람만 옮겨지고 티어 수는 그대로인
+ * 상태가 남는다. 다른 기기가 그 사이 설정을 바꿨으면 saveSettings와 같은 보호 문장으로 막는다.
+ * 옮긴 사람은 참가자 버전이 1 오른다(그 사이 같은 사람을 고치던 화면은 버전 충돌로 최신을 다시 읽는다).
+ */
+export async function changeTierCount(env: Env, groupId: string, body: Body): Promise<void> {
+  assertOnlyKeys(body, ["requestId", "baseSettingsVersionId", "change"]);
+  const requestId = requireRequestId(body);
+  const baseId = requireString(body.baseSettingsVersionId, "baseSettingsVersionId", 1, 64);
+  if (body.change !== "add" && body.change !== "remove") {
+    throw new ApiError(400, "INVALID_FIELD", "change 값이 올바르지 않습니다.");
+  }
+  const change = body.change;
+  await runMutation(env, {
+    groupId,
+    requestId,
+    op: "tier-count",
+    payload: { baseId, change },
+    build: async () => {
+      const group = await loadGroup(env, groupId);
+      if (group.settings_version_id !== baseId) {
+        throw new ApiError(409, "VERSION_CONFLICT", "그 사이 설정이 바뀌었습니다. 최신 설정을 확인해 주세요.");
+      }
+      const current = await loadSettings(env, group.settings_version_id);
+      const from = current.groupWeights.length;
+      const to = change === "add" ? from + 1 : from - 1;
+      if (to < MIN_TIER_COUNT || to > MAX_SKILL_GROUP) {
+        throw new ApiError(400, "INVALID_FIELD", `티어는 ${MIN_TIER_COUNT}~${MAX_SKILL_GROUP}개까지 둘 수 있어요.`);
+      }
+      const groupWeights = defaultGroupWeights(to);
+      const settings: Settings = { ...current, groupWeights, tierCount: to };
+      const id = newId();
+      const statements = [
+        env.DB.prepare(
+          `INSERT INTO guard (version_conflict)
+           SELECT 1 WHERE NOT EXISTS (
+             SELECT 1 FROM groups WHERE id = ?1 AND settings_version_id = ?2
+           )`,
+        ).bind(groupId, baseId),
+        env.DB.prepare(
+          `INSERT INTO settings_versions (id, group_id, version_no, payload, created_at)
+           SELECT ?1, ?2, COALESCE(MAX(version_no), 0) + 1, ?3, ?4
+           FROM settings_versions WHERE group_id = ?2`,
+        ).bind(id, groupId, JSON.stringify(settings), nowIso()),
+        env.DB.prepare("UPDATE groups SET settings_version_id = ?1 WHERE id = ?2").bind(id, groupId),
+      ];
+      if (change === "remove") {
+        statements.push(
+          env.DB.prepare(
+            `UPDATE participants SET skill_group = ?2, version = version + 1
+             WHERE group_id = ?1 AND skill_group > ?2`,
+          ).bind(groupId, to),
+        );
+      }
+      return { stored: { settingsVersionId: id }, statements };
     },
   });
 }

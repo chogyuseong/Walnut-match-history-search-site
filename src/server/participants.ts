@@ -7,6 +7,7 @@ import type { Env } from "./env";
 import { ApiError, assertOnlyKeys, newId, nowIso, requireInt, requireRequestId, requireString } from "./http";
 import { runMutation, type Plan } from "./mutation";
 import { MAX_PARTICIPANTS_PER_GROUP, parseName } from "./groups";
+import { loadGroup, loadSettings } from "./snapshot";
 
 type Body = Record<string, unknown>;
 
@@ -198,6 +199,11 @@ export async function saveSkillGroups(env: Env, groupId: string, body: Body): Pr
         .bind(groupId, JSON.stringify(ids))
         .all<{ id: string; version: number }>();
       const versionOf = new Map(rows.results.map((r) => [r.id, r.version]));
+      await assertWithinTierCount(
+        env,
+        groupId,
+        changes.flatMap((c) => (c.skillGroup === null ? [] : [c.skillGroup])),
+      );
       for (const c of changes) {
         const version = versionOf.get(c.participantId);
         // 다른 모임의 참가자는 없는 것과 같은 답을 준다.
@@ -238,6 +244,19 @@ export async function saveSkillGroups(env: Env, groupId: string, body: Body): Pr
       };
     },
   });
+}
+
+/**
+ * 모임의 티어 수(설정 tierCount, 2~8)를 넘는 티어는 거절한다. DB CHECK는 1~8이라 모임마다의 범위는 여기서 본다.
+ * 티어를 줄이는 중(changeTierCount)과 동시에 저장되는 드문 경우는 막지 못한다. 그때 넘는 값은 화면이 맨 아래 티어로 읽는다
+ * (priority.ts normalizePriority).
+ */
+async function assertWithinTierCount(env: Env, groupId: string, tiers: readonly number[]): Promise<void> {
+  if (tiers.length === 0) return;
+  const tierCount = (await loadSettings(env, (await loadGroup(env, groupId)).settings_version_id)).groupWeights.length;
+  if (tiers.some((t) => t > tierCount)) {
+    throw new ApiError(400, "INVALID_FIELD", `이 모임의 티어는 ${tierCount}티어까지예요. 최신 상태를 확인해 주세요.`);
+  }
 }
 
 async function participantPlan(
@@ -299,6 +318,7 @@ async function participantPlan(
       if (value < 1 || value > MAX_SKILL_GROUP) {
         throw new ApiError(400, "INVALID_FIELD", "skillGroup 값이 올바르지 않습니다.");
       }
+      if (value !== existing.skill_group) await assertWithinTierCount(env, groupId, [value]);
       skillGroup = value;
     }
   }

@@ -9,7 +9,7 @@ import { MEMO_MAX, memoLength, normalizeMemo } from "../shared/memo";
 import { MAX_NAME_LENGTH, cleanName, nameKey } from "../shared/names";
 import { SERIES_NAME_MAX } from "../shared/series";
 import { isValidTimeZone } from "../shared/stats";
-import { MAX_SKILL_GROUP } from "../shared/types";
+import { MAX_SKILL_GROUP, type Settings } from "../shared/types";
 import { MAX_PARTICIPANTS_PER_GROUP } from "./groups";
 import { parseSettings } from "./groupSettings";
 import { ApiError } from "./http";
@@ -348,6 +348,13 @@ export function validateBackup(
   } else if (settingsVersions.length > 0) {
     // 형식 1에는 현재 설정 표시가 없다: 가장 높은 번호를 현재로 본다.
     currentSettingsVersionId = [...settingsVersions].sort((a, b) => b.versionNo - a.versionNo)[0]!.id;
+  }
+  // 참가자 티어는 위에서 전체 상한(1~8)만 봤다. 현재 설정의 티어 수(2~8, 없으면 5)를 넘는 사람이 있으면 거절한다.
+  const currentSettings = settingsVersions.find((v) => v.id === currentSettingsVersionId);
+  if (currentSettings) {
+    const tierCount = (JSON.parse(currentSettings.payload) as Settings).groupWeights.length;
+    const over = participants.filter((r) => r.skillGroup !== null && r.skillGroup > tierCount).length;
+    if (over > 0) p.add(`참가자 ${over}명: 실력 그룹 값 오류(이 모임 티어는 ${tierCount}티어까지)`);
   }
 
   // 경기

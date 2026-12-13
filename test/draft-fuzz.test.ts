@@ -284,7 +284,7 @@ function checkStep(step: Step, ctx: RotationContext, where: string, priorities: 
   switch (op) {
     case "teamShuffle": {
       // 팀까지 올랜덤: 모든 순위 칸(1·2·3·4·미지정)에서 두 팀 인원 차 ≤ 1.
-      for (const c of priorityCounts(after, priorities)) {
+      for (const c of priorityCounts(after, priorities, 5)) {
         expect(Math.abs(c.a - c.b), `${where}: ${c.priority ?? "미지정"} 인원 차`).toBeLessThanOrEqual(1);
       }
       // 고정은 applyTeams와 같은 규칙(같은 팀에서 겹친 뒤 사람만 풀림), 추첨 기록은 비움, 되돌리기 기록.

@@ -424,6 +424,14 @@
     flex: 1 1 0;
   }
 }
+/* 티어가 6개 이상(버튼 7~9칸)이면 좁은 화면에서 44px 칸이 한 줄에 다 들어가지 않는다. 다섯 칸씩 두 줄로 꺾어
+   칸 폭을 같게 둔다(줄 끝 칸만 늘어나지 않게 grid). 넓은 화면은 Priority.tsx가 줄 폭을 칸 수 × 56px로 준다. */
+@media (max-width: 767px) {
+  .priority-row > .segmented.tier-many {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
 /* 360px 미만: 카드 안쪽 폭(약 280px)이 44px 여섯 칸보다 좁아 44px 아래로 줄이되 한 줄은 지킨다. */
 @media (max-width: 359px) {
   .priority-row > .segmented button {

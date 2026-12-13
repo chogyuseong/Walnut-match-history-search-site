@@ -97,10 +97,16 @@ export interface Settings {
   /** 실력 그룹을 조회자에게 공개하는지. 기본은 비공개다. */
   groupsPublic: boolean;
   /**
-   * 티어 1~5의 가중치. 미확인·가정값이며 모임 설정이다.
-   * 4단계 시절(2026-11-06 전)에 저장한 4개짜리 값은 읽을 때 upgradeGroupWeights로 5개로 맞춘다.
+   * 티어마다의 가중치(1티어가 첫 값). 길이가 곧 이 모임의 티어 수다(2~8, 2026-12-13부터 모임이 정한다).
+   * 미확인·가정값이며 모임 설정이다. 읽을 때(서버 loadSettings) upgradeGroupWeights로 길이를 맞추고 tierCount를 채운다.
    */
   groupWeights: GroupWeights;
+  /**
+   * 티어 수(2~8). 없음 = 티어 수를 바꾼 적 없는 예전 저장분 → 5티어.
+   * 가중치 길이만으로 티어 수를 정하지 않는 까닭: 4단계 시절(2026-11-06 전) 저장분은 가중치가 4개인데 5티어로 읽어야 하고,
+   * 4티어로 줄인 모임도 가중치가 4개라 둘을 구별할 수 없다. 이 값이 있으면 가중치 길이와 같아야 한다.
+   */
+  tierCount?: number;
   /**
    * 칭호 구간(docs/P2 P2-11). 공개 정보라 조회 응답에도 나간다.
    * 없음(undefined) = 한 번도 저장하지 않음 → 기본 구간을 쓴다.
@@ -135,11 +141,23 @@ export interface TitleBand {
   name: string;
 }
 
-/** 가장 낮은 티어 번호(티어는 1~이 값). 2026-11-06에 4에서 5로 늘었다(migrations/0020). */
-export const MAX_SKILL_GROUP = 5;
+/**
+ * 티어 번호가 가질 수 있는 가장 큰 값(DB CHECK, migrations/0030). 모임마다의 티어 수는 설정 tierCount(2~이 값)다.
+ * 2026-11-06 4→5(0020), 2026-12-13 모임이 2~8개를 고르게 하며 8로 넓혔다.
+ */
+export const MAX_SKILL_GROUP = 8;
+/** 모임이 줄일 수 있는 가장 작은 티어 수. 1개면 티어로 나눌 것이 없다. */
+export const MIN_TIER_COUNT = 2;
+/** 티어 수를 정한 적 없는 모임의 티어 수. */
+export const DEFAULT_TIER_COUNT = 5;
 
-/** 티어 1~5의 가중치(1티어가 첫 값). */
-export type GroupWeights = [number, number, number, number, number];
+/** 티어마다의 가중치(1티어가 첫 값). 길이는 그 모임의 티어 수(2~8). */
+export type GroupWeights = number[];
+
+/** 티어 n개의 기본 가중치: 1티어 n점 … 마지막 티어 1점. 티어를 추가·제거하면 이 값으로 다시 매긴다. */
+export function defaultGroupWeights(tierCount: number): GroupWeights {
+  return Array.from({ length: tierCount }, (_, i) => tierCount - i);
+}
 
 export const DEFAULT_SETTINGS: Settings = {
   rotationEnabled: true,
@@ -151,20 +169,27 @@ export const DEFAULT_SETTINGS: Settings = {
 const OLD_DEFAULT_WEIGHTS = [4, 3, 2, 1] as const;
 
 /**
- * 저장된 가중치를 5개로 맞춘다. 5개면 그대로(복사본), 4개면(티어 4단계 시절 저장분):
+ * 저장된 가중치를 그 모임의 티어 수에 맞춘다. tierCount가 있으면(티어 수를 정한 모임) 가중치를 그대로 쓴다(복사본).
+ * 없으면 예전 5티어 고정 시절 저장분이다. 5개면 그대로, 4개면(티어 4단계 시절 저장분):
  * - 예전 기본값 [4,3,2,1] 그대로면 새 기본값 [5,4,3,2,1].
  * - 직접 바꾼 값이면 네 값은 그대로 두고 다섯째를 "넷째 − (셋째 − 넷째)"로 채운다(같은 간격으로 한 칸 더). 0 미만이면 0, 1000 초과면 1000.
  * 그 밖의 길이는 호출하는 쪽이 먼저 거른다(parseSettings).
  */
-export function upgradeGroupWeights(weights: readonly number[]): GroupWeights {
-  if (weights.length === 4) {
+export function upgradeGroupWeights(weights: readonly number[], tierCount?: number): GroupWeights {
+  if (tierCount === undefined && weights.length === 4) {
     if (weights.every((w, i) => w === OLD_DEFAULT_WEIGHTS[i])) return [...DEFAULT_SETTINGS.groupWeights];
     const [a, b, c, d] = weights as [number, number, number, number];
     // 소수 가중치의 부동소수 오차(0.3 − 0.2 = 0.09999…)는 셋째 자리에서 반올림해 없앤다.
     const fifth = Math.min(1000, Math.max(0, Math.round((d - (c - d)) * 1000) / 1000));
     return [a, b, c, d, fifth];
   }
-  return [...weights] as GroupWeights;
+  return [...weights];
+}
+
+/** 저장된 설정을 읽는 쪽(서버 loadSettings·스냅숏)이 쓰는 정리: 가중치 길이를 맞추고 tierCount를 늘 채운다. 화면은 이 값을 그대로 다시 저장한다. */
+export function withTierCount(settings: Settings): Settings {
+  const groupWeights = upgradeGroupWeights(settings.groupWeights, settings.tierCount);
+  return { ...settings, groupWeights, tierCount: groupWeights.length };
 }
 
 export interface RotationEventView {
