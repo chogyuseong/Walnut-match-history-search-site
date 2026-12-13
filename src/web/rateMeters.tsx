@@ -113,7 +113,8 @@ function countFitsInside(count: number, total: number): boolean {
  * 승 수·패 수를 넣고, 768px 미만에서는 막대 없이 "12승 8패" 글자다(CSS .wl-count-*가 바꾼다).
  * 판이 적어 한쪽 칸이 숫자보다 좁으면 그 숫자는 막대 바깥에 "1승"·"0패"처럼 글자로 둔다(색만으로 읽히지 않게).
  * 칸 안 숫자 색은 --ih-on-win·--ih-on-loss: 다크는 #0f172a(흰 글자는 3.4:1이라 안 됨), 라이트는 흰색이다(theme-contrast.test.ts).
- * 승률 숫자는 옆 열이 따로 보여 주므로 여기서는 수만 다룬다.
+ * 승률 숫자는 옆 열이 따로 보여 주므로 여기서는 수만 다룬다. 50% 기준선은 두지 않는다: 승·패 경계가 이미 비율을 보여 주고,
+ * 한쪽만 있는 막대에서는 선이 숫자를 가로질러 지저분했다.
  * 모양은 styles/15-rank-table-extras.css에 있고 그 CSS는 쓰는 두 화면(Ranking·ChampionTier)이 불러온다. 다른 화면에 쓰려면 그 화면도 불러야 한다.
  */
 export function WinLossCount(props: { wins: number; losses: number }) {
@@ -143,7 +144,6 @@ export function WinLossCount(props: { wins: number; losses: number }) {
                 {lossInside && <span className="wl-count-num">{losses}</span>}
               </span>
             )}
-            <span className="meter-mid" />
           </span>
           {!lossInside && <span className="form-dot loss">{losses}패</span>}
         </span>

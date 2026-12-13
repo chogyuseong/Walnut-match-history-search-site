@@ -60,15 +60,6 @@
   background: var(--ih-loss-accent);
   color: var(--ih-on-loss);
 }
-/* 숫자는 50% 기준선 위에 올린다(승만 있는 막대는 숫자가 가운데 기준선과 겹친다). */
-.wl-count-num {
-  position: relative;
-  z-index: 1;
-}
-.wl-count-bar .meter-mid {
-  top: 0;
-  bottom: 0;
-}
 
 /* 순위 변동은 옆 "최근 변동"과 같은 .delta-chip(오름·NEW 본문 글자, 내림·그대로 보조 글자)에 크기만 12px로 줄인다. */
 .rank-shift {
