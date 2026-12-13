@@ -62,7 +62,7 @@ test("어려운 상대: 탑 맞라인에서 4판 3승인 강한 쪽에만 배지
   await firstCard.locator(".mc-main").click();
   const strongRow = page.locator(".teams li").filter({ hasText: "어려06" });
   await expect(strongRow.locator(".rival-tag")).toHaveAttribute(
-    "title",
+    "data-tip",
     "어려01 상대로 탑 맞라인 30승 10패 · 어려01에게 이 라인에서 가장 어려운 상대 (지금까지 누적 기준)",
   );
   await expect(page.locator(".teams .rival-tag")).toHaveCount(1);
@@ -96,10 +96,21 @@ test("어려운 상대: 탑 맞라인에서 4판 3승인 강한 쪽에만 배지
 
   const badges = page.locator(".teams .tag", { hasText: "어려운 상대" });
   await expect(badges).toHaveCount(1);
-  await expect(row(page, "어려06").locator(".tag", { hasText: "어려운 상대" })).toHaveAttribute(
-    "title",
-    "어려01 상대로 탑 맞라인 30승 10패 · 어려01에게 이 라인에서 가장 어려운 상대",
-  );
+  const rivalTag = row(page, "어려06").locator(".tag", { hasText: "어려운 상대" });
+  const rivalTip = "어려01 상대로 탑 맞라인 30승 10패 · 어려01에게 이 라인에서 가장 어려운 상대";
+  await expect(rivalTag).toHaveAttribute("data-tip", rivalTip);
+  // 마우스를 올리면 근거가 작은 말풍선으로 뜬다(src/web/markTips.ts). 화면 밖으로 나가지 않고, 마우스를 떼면 닫힌다.
+  await rivalTag.hover();
+  const tip = page.locator(".mark-tip");
+  await expect(tip).toBeVisible();
+  await expect(tip).toHaveText(rivalTip);
+  const tipBox = (await tip.boundingBox())!;
+  const viewportWidth = page.viewportSize()!.width;
+  expect(tipBox.x).toBeGreaterThanOrEqual(0);
+  expect(tipBox.x + tipBox.width).toBeLessThanOrEqual(viewportWidth);
+  if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/lane-rival-tip.png` });
+  await page.mouse.move(0, 0);
+  await expect(tip).toBeHidden();
   overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   if (SHOTS_DIR) await page.locator(".teams").screenshot({ path: `${SHOTS_DIR}/lane-rival-prep.png` });

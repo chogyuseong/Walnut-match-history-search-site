@@ -154,7 +154,7 @@ export function TeamBoards(props: {
                       )}
                       {slot.locked && <span className="tag">고정</span>}
                       {avoids(edit.avoidMap, slot.key, position) && (
-                        <span className="tag avoid-tag" title="기피 라인에 서 있어요">
+                        <span className="tag avoid-tag" data-tip="기피 라인에 서 있어요">
                           기피
                         </span>
                       )}

@@ -121,7 +121,7 @@ test("최고의 콤비: 비교·개인 통계·그래프 분석에 배지, 팀 �
     await expect(badge.locator("span[aria-hidden]")).toHaveText("콤비");
     await expect(badge.locator("svg.badge-mark")).toHaveCount(1);
     await expect(badge.locator(".sr-only")).toHaveText("최고의 콤비");
-    await expect(badge).toHaveAttribute("title", /^콤비0[12]·콤비0[12]의 최고의 콤비 · 같은 팀 40경기 승률 90% · 두 사람 평균보다 \+27%p$/);
+    await expect(badge).toHaveAttribute("data-tip", /^콤비0[12]·콤비0[12]의 최고의 콤비 · 같은 팀 40경기 승률 90% · 두 사람 평균보다 \+27%p$/);
     await expect(badge).not.toHaveClass(/combo-hue-/);
   }
   await expect(page.locator(".teams .combo-tag")).toHaveCount(2);

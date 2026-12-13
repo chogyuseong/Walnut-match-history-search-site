@@ -195,7 +195,7 @@ export function ShuffleSettings(props: {
           >
             {support.label}
             {support.needsReset && (
-              <span className="badge warn-badge" title={TIP.needsReset}>
+              <span className="badge warn-badge" data-tip={TIP.needsReset}>
                 초기화 필요
               </span>
             )}

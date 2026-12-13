@@ -63,7 +63,7 @@ export function RateBar(props: {
           {tone === "series" && games > 0 && games < SMALL_SAMPLE && (
             <>
               {" "}
-              <span className="tag" title={`${SMALL_SAMPLE}경기 미만은 승률에 색을 칠하지 않아요`}>
+              <span className="tag" data-tip={`${SMALL_SAMPLE}경기 미만은 승률에 색을 칠하지 않아요`}>
                 자료 적음
               </span>
             </>

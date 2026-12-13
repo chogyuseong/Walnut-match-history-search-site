@@ -88,7 +88,7 @@ function ExpectationLine(props: { expectation: MatchExpectation | undefined }) {
         {e.upset && (
           <>
             {" "}
-            <span className="series-badge" title={upsetRule}>
+            <span className="series-badge" data-tip={upsetRule}>
               이변
             </span>
           </>

@@ -22,3 +22,5 @@ createRoot(document.getElementById("root")!).render(
     </ErrorBoundary>
   </StrictMode>,
 );
+// 마크(배지) 설명 말풍선(data-tip). 첫 화면 예산에 넣지 않으려고 그린 뒤에 따로 받는다(src/web/markTips.ts).
+void import("./markTips");

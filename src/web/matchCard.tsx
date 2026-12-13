@@ -115,7 +115,7 @@ export function MatchCard(props: {
         // 시리즈·이변·어려운 상대 배지와 메모 한 줄(넘치면 말줄임). 메모는 글자로만 그린다(HTML로 해석하지 않음).
         <p className="mc-extra">
           {props.upset && (
-            <span className="series-badge" title={UPSET_BADGE_TITLE}>
+            <span className="series-badge" data-tip={UPSET_BADGE_TITLE}>
               이변<span className="sr-only">: {UPSET_BADGE_TITLE}</span>
             </span>
           )}
@@ -325,7 +325,7 @@ export function MatchScoreboard(props: {
       {(props.upset || match.memo) && (
         <p className="mc-extra sb-extra">
           {props.upset && (
-            <span className="series-badge" title={UPSET_BADGE_TITLE}>
+            <span className="series-badge" data-tip={UPSET_BADGE_TITLE}>
               이변<span className="sr-only">: {UPSET_BADGE_TITLE}</span>
             </span>
           )}

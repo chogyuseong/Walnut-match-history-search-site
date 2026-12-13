@@ -1,0 +1,21 @@
+/* 마크 설명 말풍선(src/web/markTips.ts). styles.css의 @import 목록에 넣지 않는다: markTips.ts가 직접 불러
+   첫 화면 다음에 받는 조각에 들어간다(첫 화면 예산). 팝오버라 CLAUDE.md 6절이 허용한 그림자를 쓴다.
+   글은 보조 메타 크기(12px)지만 승패·이름 같은 근거라 보조 글자색이 아니라 본문 글자색으로 둔다. */
+.mark-tip {
+  position: fixed;
+  z-index: 30;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: var(--space-2) var(--space-3);
+  background: var(--ih-panel);
+  color: var(--ih-text);
+  border: 1px solid var(--ih-line);
+  border-radius: var(--radius-panel);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  font-size: var(--text-meta);
+  font-weight: 400;
+  line-height: 1.5;
+  pointer-events: none;
+}
+.mark-tip[hidden] {
+  display: none;
+}
