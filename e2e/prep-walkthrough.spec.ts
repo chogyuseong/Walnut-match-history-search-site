@@ -262,6 +262,15 @@ test("준비 화면 추가 기능(390px): 대기자 교체 · 예상 승률 판(
   // 예상 승률 판(2026-11-09): 기본 펼침. 지난 경기가 없으므로 모두 시작 MMR이라 50:50이고 신뢰 불가 문구가 나온다.
   const forecast = page.getByRole("region", { name: "예상 승률" });
   await expect(forecast.getByRole("heading", { name: "예상 승률" })).toBeVisible();
+  // i 버튼 설명: 묶음 이름(어떻게 계산하나·화면의 숫자 읽기·경기 뒤 판정·팀 짜기와의 관계)으로 나뉘어 펼쳐지고 가로 넘침이 없다.
+  const forecastTip = forecast.getByRole("button", { name: "예상 승률 설명" });
+  await forecastTip.click();
+  const tipBody = forecast.getByRole("note");
+  await expect(tipBody.locator(".tip-group-label")).toHaveText(["어떻게 계산하나", "화면의 숫자 읽기", "경기 뒤 판정", "팀 짜기와의 관계"]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  if (process.env.SHOTS_DIR) await tipBody.screenshot({ path: `${process.env.SHOTS_DIR}/forecast-tip-390.png` });
+  await forecastTip.click();
+  await expect(tipBody).toHaveCount(0);
   await expect(forecast.getByRole("img", { name: "블루팀 50% : 레드팀 50%" })).toBeVisible();
   await expect(forecast).toContainText("아직 MMR이 쌓이지 않아 예상이 정확하지 않아요");
   await expect(forecast).toContainText("팀 평균 MMR 1200 : 1200 · 배치 완료 0/10명");

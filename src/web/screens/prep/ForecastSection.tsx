@@ -74,15 +74,52 @@ export function ForecastSection(props: {
     <section className="prep-tools forecast" aria-label="예상 승률">
       <h2>
         예상 승률{" "}
+        {/* 설명 상자는 제목(h2) 안의 span이라 p·h3·dl을 못 쓴다. 섞기 도움말과 같은 층(묶음 이름 → 항목 이름 → 설명)을
+            span과 클래스로 만든다(13-prep-board.css .tip-groups). */}
         <InfoTip label="예상 승률">
-          지난 경기 기록으로 쌓인 각자의 내전 MMR(라인을 나누지 않은 전체 점수)로 낸 추정이에요. 팀을 티어로 맞춰 짜는
-          모임에서는 MMR 차만으로 낸 확률이 실제보다 한쪽으로 쏠려서, 이 모임 지난 경기의 예상과 실제 결과를 견줘 쏠림을
-          줄이고 블루·레드 진영 차이를 더해 보정해요. 지난 경기가 적으면 조금만, 쌓일수록 더 보정해요. %는 이 모임 기록으로
-          보정한 확률이고, 경기 뒤 이변·균형 판정은 모든 모임이 같은 MMR 점수 기준이에요(팀 평균 MMR이 {UPSET_MMR_GAP}점
-          이상 낮은 팀이 이기면 이변, 차 {BALANCED_MMR_GAP}점 이내면 균형). 라인 비교는 그 라인에 선 두 사람의 전체 MMR을 견준
-          것이라, 처음 맡는 라인의 실력은 반영하지 않아요. 티어를 정한 사람이 있으면 팀은 티어로 나누고, 아무도 없으면
-          팀 짜기 때 MMR 평균 차가 가장 작은 나누기를 먼저 보여 줘요. 아래 "몇 가지 중 몇 위"는 같은 10명을 5:5로 나눌 수 있는 모든 방법과 견준 자리예요.
-          1위면 이 10명으로 이보다 고르게 나눌 방법이 없다는 뜻이고, 이길 확률은 아니에요.
+          <span className="tip-groups">
+            <span className="tip-group">
+              <span className="tip-group-label">어떻게 계산하나</span>
+              <span className="tip-desc">
+                지난 경기로 쌓인 각자의 내전 MMR(라인을 나누지 않은 전체 점수)로 낸 추정이에요.
+              </span>
+              <span className="tip-desc">
+                팀을 티어로 맞춰 짜는 모임은 MMR 차만으로 낸 확률이 실제보다 한쪽으로 쏠려서, 이 모임 지난 경기의 예상과
+                실제 결과를 견줘 쏠림을 줄이고 블루·레드 진영 차이를 더해 보정해요. 지난 경기가 쌓일수록 더 보정해요.
+              </span>
+            </span>
+            <span className="tip-group">
+              <span className="tip-group-label">화면의 숫자 읽기</span>
+              <span className="tip-term">블루·레드 %</span>
+              <span className="tip-desc">이 모임 기록으로 보정한 이길 확률이에요.</span>
+              <span className="tip-term">라인별 우위</span>
+              <span className="tip-desc">
+                그 라인에 선 두 사람의 전체 MMR을 견준 거예요. 처음 맡는 라인의 실력은 반영하지 않아요.
+              </span>
+              <span className="tip-term">"몇 가지 중 몇 위"</span>
+              <span className="tip-desc">
+                같은 10명을 5:5로 나누는 모든 방법 중 MMR 차가 몇 번째로 작은지예요. 1위면 더 고르게 나눌 방법이 없다는
+                뜻이고, 이길 확률은 아니에요.
+              </span>
+            </span>
+            <span className="tip-group">
+              <span className="tip-group-label">경기 뒤 판정</span>
+              <span className="tip-term">이변</span>
+              <span className="tip-desc">팀 평균 MMR이 {UPSET_MMR_GAP}점 이상 낮은 팀이 이긴 경기예요.</span>
+              <span className="tip-term">균형</span>
+              <span className="tip-desc">두 팀 평균 MMR 차가 {BALANCED_MMR_GAP}점 이내인 경기예요.</span>
+              <span className="tip-desc">
+                판정은 보정 없이 모든 모임이 같은 MMR 점수 기준이에요.
+              </span>
+            </span>
+            <span className="tip-group">
+              <span className="tip-group-label">팀 짜기와의 관계</span>
+              <span className="tip-desc">
+                티어를 정한 사람이 있으면 팀은 티어로 나눠요. 아무도 없으면 팀 짜기 때 MMR 평균 차가 가장 작은 나누기를 먼저
+                보여 줘요.
+              </span>
+            </span>
+          </span>
         </InfoTip>
       </h2>
       <p className={`forecast-summary${fav ? ` ${TONE[fav]}` : ""}`}>
