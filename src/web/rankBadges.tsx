@@ -102,11 +102,13 @@ export function ComboBadge(props: { short?: boolean; title?: string; hue?: numbe
       <BadgeMark>{DUO_SHAPE}</BadgeMark>
       {props.short ? (
         <>
-          <span aria-hidden="true">콤비</span>
+          <span className="badge-label" aria-hidden="true">
+            콤비
+          </span>
           <span className="sr-only">{COMBO_LABEL}</span>
         </>
       ) : (
-        COMBO_LABEL
+        <span className="badge-label">{COMBO_LABEL}</span>
       )}
     </span>
   );
@@ -129,7 +131,7 @@ export function RivalBadge(props: { title: string }) {
   return (
     <span className="tag marked rival-tag" data-tip={props.title}>
       <BadgeMark>{RIVAL_SHAPE}</BadgeMark>
-      어려운 상대
+      <span className="badge-label">어려운 상대</span>
     </span>
   );
 }

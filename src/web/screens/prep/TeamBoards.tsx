@@ -142,16 +142,19 @@ export function TeamBoards(props: {
                         <circle cx="7" cy="13" r="1.4" />
                       </svg>
                       <PosLabel position={position} />
-                      <span className="name" title={nameOf(slot.key)}>
-                        {nameOf(slot.key)}
+                      {/* 마크가 있는 배지(콤비·어려운 상대)는 이름 바로 옆에 둔다. 480px 미만에서는 글자를 숨기고 마크만(CSS .seat-head). */}
+                      <span className="seat-head">
+                        <span className="name" title={nameOf(slot.key)}>
+                          {nameOf(slot.key)}
+                        </span>
+                        {paired.has(slot.key) && (
+                          <ComboBadge short title={paired.get(slot.key)!.title} hue={paired.get(slot.key)!.hue} />
+                        )}
+                        {rivalMark && (
+                          <RivalBadge title={laneRivalTitle(position, nameOf(rivalMark.weakerKey), rivalMark.rival)} />
+                        )}
                       </span>
                       <span className="seat-tags">
-                      {paired.has(slot.key) && (
-                        <ComboBadge short title={paired.get(slot.key)!.title} hue={paired.get(slot.key)!.hue} />
-                      )}
-                      {rivalMark && (
-                        <RivalBadge title={laneRivalTitle(position, nameOf(rivalMark.weakerKey), rivalMark.rival)} />
-                      )}
                       {slot.locked && <span className="tag">고정</span>}
                       {avoids(edit.avoidMap, slot.key, position) && (
                         <span className="tag avoid-tag" data-tip="기피 라인에 서 있어요">

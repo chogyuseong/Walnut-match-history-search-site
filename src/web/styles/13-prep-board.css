@@ -297,6 +297,26 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* 이름 + 마크 배지 한 줄. 이름이 길면 이름이 줄고(말줄임은 .name 규칙) 배지는 줄지 않는다.
+   레드는 칸이 오른쪽 맞춤이라 배지가 이름의 안쪽(왼쪽)에 붙도록 뒤집는다. */
+.seat-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+}
+.prep-teams .side-red .seat-head {
+  flex-direction: row-reverse;
+}
+.prep-teams .team li > button.row .seat-head .name {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.seat-head .tag {
+  flex: none;
+  margin: 0;
+}
 .seat-tags {
   display: flex;
   flex-wrap: wrap;
@@ -355,6 +375,19 @@
   }
   .prep-teams .team li > button.row .name {
     font-size: var(--text-label);
+  }
+  /* 좁은 폰: 이름 칸이 54px 안팎이라 마크 배지는 글자를 숨기고 16px 마크만(낭독기에는 남김, 사용자 결정 2026-12-13).
+     뜻은 마우스를 올리면 뜨는 설명(data-tip)과 경기 상세·기록의 글자 배지가 알려 준다. */
+  .seat-head .tag.marked {
+    padding: 0 var(--space-1);
+  }
+  .seat-head .badge-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 /* 작은 폰(폭 375px 미만, 또는 폰 폭에서 높이 740px 이하): 글자·간격 척도는 그대로 두고 자리만 줄여 첫 화면에

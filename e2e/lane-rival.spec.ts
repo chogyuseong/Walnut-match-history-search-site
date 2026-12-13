@@ -111,6 +111,21 @@ test("어려운 상대: 탑 맞라인에서 4판 3승인 강한 쪽에만 배지
   if (SHOTS_DIR) await page.screenshot({ path: `${SHOTS_DIR}/lane-rival-tip.png` });
   await page.mouse.move(0, 0);
   await expect(tip).toBeHidden();
+  // 마크 배지는 이름 바로 옆 같은 줄. 480px 미만은 마크만(글자는 낭독기에만), 그 이상은 마크 + 글자. 어느 폭에서도 가로 넘침 없음.
+  const strongName = row(page, "어려06").locator(".name");
+  const label = rivalTag.locator(".badge-label");
+  for (const width of [320, 390, 480, 768, 1440]) {
+    await page.setViewportSize({ width, height: width >= 768 ? 900 : 844 });
+    const nameBox = (await strongName.boundingBox())!;
+    const tagBox = (await rivalTag.boundingBox())!;
+    expect(Math.abs(nameBox.y + nameBox.height / 2 - (tagBox.y + tagBox.height / 2)), `${width}px 같은 줄`).toBeLessThan(8);
+    expect(tagBox.x + tagBox.width, `${width}px 레드는 배지가 이름 안쪽(왼쪽)`).toBeLessThanOrEqual(nameBox.x + 1);
+    if (width < 480) await expect(label).toHaveCSS("position", "absolute");
+    else await expect(label).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    if (SHOTS_DIR) await page.locator(".prep-teams").screenshot({ path: `${SHOTS_DIR}/lane-rival-seat-${width}.png` });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   if (SHOTS_DIR) await page.locator(".teams").screenshot({ path: `${SHOTS_DIR}/lane-rival-prep.png` });
