@@ -20,6 +20,8 @@ Claude에게 "배포-이어하기.txt 보고 이어서 해줘"라고 하면 된�
 
 [지금 상태와 다음 할 일 (2026-11-26)]
 
+- 12-13 밤(4): 운영 f17763df = staging 37ccfcdd = main d8f9518. 편성판 콤비·어려운 상대 배지를 이름 바로 옆으로(480px 미만은 마크만).
+  /api/health 200, 운영 CSS에 .seat-head 반영 확인.
 - 12-13 밤(3): 운영 7bbc2ea7 = staging 78c4b395 = main c15884d. 마크 설명 말풍선(data-tip, markTips.ts를 첫 화면 뒤에 따로 받음).
   /api/health 200, markTips 조각(js·css) 200, 운영 첫 화면에서 조각을 받고 콘솔 오류 0·390px 가로 넘침 0.
 - 12-13 밤(2): 운영 bc9a0101 = staging 1ff77b1e = main 4e44fc9. 티어 배정 탭에 티어 추가·제거(2~8개). D1 마이그레이션 0030
