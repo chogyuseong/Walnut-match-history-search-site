@@ -13,7 +13,7 @@ import {
 } from "../../shared/insights";
 import { isCounted, placementGamesOf } from "../../shared/stats";
 import type { MatchView, Snapshot, Team } from "../../shared/types";
-import { formatDate, formatTime, knownSideOf, matchTone, nameMap, rankClass, rateHueText, rateText, resultLine, standingsOf, teamName, teamRoster } from "../format";
+import { formatDate, formatTime, knownSideOf, nameMap, rankClass, rateHueText, rateText, resultLine, sideColorOf, standingsOf, teamName, teamRoster } from "../format";
 import { MatchCard, MatchScoreboard, useExpectations } from "../matchCard";
 import { seriesScoreOfMatch, useSeriesBadges } from "../seriesPanel";
 import { DataTable, type TableColumn } from "../dataTable";
@@ -250,6 +250,15 @@ export function Dashboard(props: {
   );
 }
 
+/**
+ * 결과 글자("블루팀 승"/"레드팀 승")의 색. 진영 미상 경기도 글자가 블루팀·레드팀이므로 그 이름의 색을 따른다
+ * (matchTone은 실제 진영을 아는 경기만 칠한다). 확정 전·제외 경기는 resultLine이 상태 글자라 색을 두지 않는다.
+ */
+function resultTone(match: MatchView): "blue" | "red" | "none" {
+  if (match.state !== "confirmed" || !match.winnerTeam) return "none";
+  return sideColorOf(match.winnerTeam, match.teamASide);
+}
+
 /** 표의 블루 칸·레드 칸에 놓을 팀. 진영을 모르는 경기는 팀 A를 블루 칸에 둔다(teamName 규칙: A는 블루팀). */
 function teamInColumn(match: MatchView, column: "blue" | "red"): Team {
   const aSide = knownSideOf("A", match.teamASide);
@@ -320,7 +329,8 @@ function RecentMatchTable(props: {
         const series = props.seriesBadge(m.id);
         return (
           <>
-            {formatDate(m.playedAt, props.timeZone)} {formatTime(m.playedAt, props.timeZone)}
+            <span className="rm-date">{formatDate(m.playedAt, props.timeZone)}</span>
+            <span className="rm-date">{formatTime(m.playedAt, props.timeZone)}</span>
             {(series || props.upset(m.id)) && (
               <span className="rm-tags">
                 {props.upset(m.id) && <span className="series-badge">이변</span>}
@@ -335,7 +345,7 @@ function RecentMatchTable(props: {
       key: "result",
       label: "결과",
       className: "rm-result",
-      cell: (m) => <span className={`rm-tone tone-${matchTone(m)}`}>{resultLine(m)}</span>,
+      cell: (m) => <span className={`rm-tone tone-${resultTone(m)}`}>{resultLine(m)}</span>,
     },
     team("blue"),
     team("red"),
