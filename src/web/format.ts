@@ -304,21 +304,55 @@ export function matchRosterText(snapshot: Snapshot, match: MatchView, link: stri
   return lines.join("\n");
 }
 
-/** 아직 시작하지 않은 편성의 명단 텍스트. 링크가 없다. 준비 화면은 팀 A가 항상 블루팀이다(실력 그룹은 넣지 않는다). */
+/**
+ * 롤 채팅 글꼴에서 한글 한 글자 폭으로 보는 글자들(한글·자모·한자·전각 기호). 그 밖(영문·숫자·반각 기호)은 반 폭으로 센다.
+ * 실제 글꼴은 비례 폭이라 영문 이름은 반 칸쯤 어긋날 수 있다. 한글 이름끼리는 맞는다.
+ */
+const CHAT_FULL_WIDTH = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7a3\uf900-\ufaff\uff01-\uff60]/u;
+/** 한글 한 글자 폭의 빈칸. 일반 공백은 한글보다 훨씬 좁아 이름 길이 차이를 메우지 못한다. */
+const CHAT_FULL_SPACE = "\u3000";
+
+/** 반 칸 단위 폭(한글 2, 영문 1). */
+function chatWidth(text: string): number {
+  let width = 0;
+  for (const ch of text) width += CHAT_FULL_WIDTH.test(ch) || ch === CHAT_FULL_SPACE ? 2 : 1;
+  return width;
+}
+
+/** text 뒤를 빈칸으로 채워 width(반 칸 단위)에 맞춘다. 한 칸은 전각 공백, 남는 반 칸은 일반 공백 하나. */
+function padChatCell(text: string, width: number): string {
+  const gap = Math.max(0, width - chatWidth(text));
+  return text + CHAT_FULL_SPACE.repeat(Math.floor(gap / 2)) + (gap % 2 ? " " : "");
+}
+
+/**
+ * 아직 시작하지 않은 편성의 명단 텍스트(준비 화면 "명단 텍스트 복사"). 롤 게임 안 채팅에 붙여 넣는 글이라
+ * 라인 이름을 맨 위 한 줄에만 쓰고, 블루·레드 줄은 그 순서대로 이름만 둔다(2026-12-13 사용자 요청, 예전엔 한 사람 한 줄).
+ *   라인 | 탑\u3000 / 정글 / …
+ *   블루 | 가람 / 나래 / …
+ * 칸마다 세 줄 중 가장 긴 글에 맞춰 빈칸을 채워 "/"가 위아래로 맞게 한다. 머리 글(라인·블루·레드)이 모두 두 글자라 앞은 따로 맞추지 않는다.
+ * 블루 줄이 늘 먼저다(팀 A가 레드여도). 제목·기준 시각·링크·실력 그룹은 넣지 않는다. 경기 화면의 matchRosterText는 단톡방용이라 세로 그대로다.
+ */
 export function draftRosterText(draft: Draft): string {
   const nameOf = new Map(draft.people.map((p) => [p.key, p.name]));
-  const lines = ["내전 편성 (아직 시작 전)"];
-  for (const team of ["A", "B"] as const) {
-    lines.push("", `${TEAM_MARK[team]} ${teamName(team, draft.teamASide ?? "blue")}`);
-    const members = draft.slots
-      .filter((s) => s.team === team)
-      .sort((a, b) => positionIndex(a.position) - positionIndex(b.position));
-    for (const slot of members) {
-      lines.push(`${POSITION_LABEL[slot.position]} ${nameOf.get(slot.key) ?? ""}`);
-    }
-  }
-  lines.push("", `${formatTime(new Date().toISOString())} 기준`);
-  return lines.join("\n");
+  const namesOf = (team: Team) =>
+    POSITIONS.map((position) => {
+      const slot = draft.slots.find((s) => s.team === team && s.position === position);
+      return slot ? (nameOf.get(slot.key) ?? "-") : "-";
+    });
+  const blueTeam: Team = (draft.teamASide ?? "blue") === "blue" ? "A" : "B";
+  const rows: [string, string[]][] = [
+    ["라인", POSITIONS.map((position) => POSITION_LABEL[position])],
+    [SIDE_LABEL.blue, namesOf(blueTeam)],
+    [SIDE_LABEL.red, namesOf(blueTeam === "A" ? "B" : "A")],
+  ];
+  const columnWidths = POSITIONS.map((_, i) => Math.max(...rows.map(([, cells]) => chatWidth(cells[i]!))));
+  return rows
+    .map(([label, cells]) => {
+      const padded = cells.map((cell, i) => (i === cells.length - 1 ? cell : padChatCell(cell, columnWidths[i]!)));
+      return `${label} | ${padded.join(" / ")}`;
+    })
+    .join("\n");
 }
 
 /**

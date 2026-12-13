@@ -270,7 +270,7 @@ describe("명단 텍스트에 실력 그룹이 들어가지 않는다 (12)", () 
     const draftPeople: DraftPerson[] = g.people.map((p) => ({ key: `p:${p.id}`, name: p.name, participantId: p.id }));
     const draft = createDraft(draftPeople, { groupId: g.gid, baseLiveVersion: 0, seed: 3, now: new Date().toISOString() });
     const draftText = draftRosterText(draft);
-    expect(draftText).toContain("아직 시작 전");
+    expect(draftText).toContain("라인 |");
     expect(draftText).not.toContain("그룹");
   });
 });

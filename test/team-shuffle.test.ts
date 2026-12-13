@@ -493,12 +493,39 @@ describe("준비 화면 진영(팀 A = 블루팀)", () => {
     expect(presetWinnerSide("A", null)).toBeNull();
   });
 
-  it("명단 텍스트는 블루팀·레드팀으로 쓴다(실력 그룹은 넣지 않는다)", async () => {
+  it("명단 텍스트는 롤 채팅용 세 줄: 라인 머리줄, 블루, 레드(라인 순서대로 이름만)", async () => {
     const format = await webFormat();
-    const text = format.draftRosterText(fixedDraft());
-    expect(text).toContain("● 블루팀");
-    expect(text).toContain("■ 레드팀");
-    expect(text).not.toMatch(/팀 [AB]/);
+    const d = fixedDraft();
+    const lines = format.draftRosterText(d).split("\n");
+    expect(lines).toHaveLength(3);
+    expect(lines[0]!.replace(/[\s\u3000]+/g, " ")).toBe("라인 | 탑 / 정글 / 미드 / 원딜 / 서폿");
+    const nameAt = (team: Team, pos: string) => d.people.find((p) => p.key === d.slots.find((s) => s.team === team && s.position === pos)!.key)!.name;
+    const order = ["top", "jungle", "mid", "adc", "support"];
+    expect(lines[1]!.replace(/[\s\u3000]+/g, " ")).toBe(`블루 | ${order.map((p) => nameAt("A", p)).join(" / ")}`);
+    expect(lines[2]!.replace(/[\s\u3000]+/g, " ")).toBe(`레드 | ${order.map((p) => nameAt("B", p)).join(" / ")}`);
+    expect(format.draftRosterText(d)).not.toMatch(/팀 [AB]|기준/);
+  });
+
+  it("명단 텍스트는 이름 길이가 달라도 칸 구분선(/)이 세 줄에서 같은 폭에 온다", async () => {
+    const format = await webFormat();
+    const d = fixedDraft();
+    const renamed = { ...d, people: d.people.map((p, i) => ({ ...p, name: ["가", "가나다라마", "Faker", "ab", "가나"][i % 5]! })) };
+    // 한글·전각 공백은 2, 그 밖은 1로 센 폭. 각 "/" 앞까지의 폭이 세 줄에서 같아야 한다.
+    const width = (s: string) => [...s].reduce((sum, ch) => sum + (/[가-힣\u3000]/.test(ch) ? 2 : 1), 0);
+    const slashCols = (line: string) => line.split("/").slice(0, -1).map((_, i) => width(line.split("/").slice(0, i + 1).join("/")));
+    const lines = format.draftRosterText(renamed).split("\n");
+    expect(slashCols(lines[1]!)).toEqual(slashCols(lines[0]!));
+    expect(slashCols(lines[2]!)).toEqual(slashCols(lines[0]!));
+    // 마지막 칸 뒤에는 빈칸을 붙이지 않는다.
+    for (const line of lines) expect(line).toBe(line.trimEnd());
+  });
+
+  it("팀 A가 레드면 레드 줄이 팀 A 이름이다", async () => {
+    const format = await webFormat();
+    const d = { ...fixedDraft(), teamASide: "red" as const };
+    const lines = format.draftRosterText(d).split("\n");
+    const topA = d.people.find((p) => p.key === d.slots.find((s) => s.team === "A" && s.position === "top")!.key)!.name;
+    expect(lines.find((l) => l.startsWith("레드"))).toContain(topA);
   });
 });
 
