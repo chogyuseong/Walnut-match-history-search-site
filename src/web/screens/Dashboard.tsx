@@ -13,7 +13,7 @@ import {
 } from "../../shared/insights";
 import { isCounted, placementGamesOf } from "../../shared/stats";
 import type { MatchView, Snapshot, Team } from "../../shared/types";
-import { formatDate, formatTime, knownSideOf, matchTone, nameMap, rankClass, rateHueText, rateText, resultLine, standingsOf, TEAM_MARK, teamRoster } from "../format";
+import { formatDate, formatTime, knownSideOf, matchTone, nameMap, rankClass, rateHueText, rateText, resultLine, standingsOf, teamName, teamRoster } from "../format";
 import { MatchCard, MatchScoreboard, useExpectations } from "../matchCard";
 import { seriesScoreOfMatch, useSeriesBadges } from "../seriesPanel";
 import { DataTable, type TableColumn } from "../dataTable";
@@ -250,7 +250,7 @@ export function Dashboard(props: {
   );
 }
 
-/** 표의 블루 칸·레드 칸에 놓을 팀. 진영을 모르는 경기는 팀 A를 블루 칸에 두고 칸 안에 "●A"를 붙인다(teamName 규칙). */
+/** 표의 블루 칸·레드 칸에 놓을 팀. 진영을 모르는 경기는 팀 A를 블루 칸에 둔다(teamName 규칙: A는 블루팀). */
 function teamInColumn(match: MatchView, column: "blue" | "red"): Team {
   const aSide = knownSideOf("A", match.teamASide);
   if (aSide === null) return column === "blue" ? "A" : "B";
@@ -260,6 +260,7 @@ function teamInColumn(match: MatchView, column: "blue" | "red"): Team {
 /**
  * 이전 경기 표(PC): 한 경기 한 줄. 번호 · 일시(시리즈·이변 표시) · 결과 · 블루 다섯 · 레드 다섯.
  * 줄 아무 데나 누르면 경기 상세(번호 칸 버튼이 키보드 길). 이긴 팀 칸은 굵게, 진 팀은 흐리게.
+ * 팀 칸은 윗줄에 팀 이름, 아랫줄에 다섯 이름을 한 줄로 둔다. 이름 앞에 팀 이름을 붙이면 3명·2명으로 꺾였다.
  * 이름은 버튼이 아니라 글자다: 이름마다 44px 누르는 칸을 두면 다섯 이름이 두 줄로 꺾여 줄이 100px 넘게 높아졌다.
  * 줄 전체(48px 이상)가 누르는 영역이고, 개인 통계는 경기 상세의 이름이나 오른쪽 랭킹에서 연다.
  * 메모는 없는 경기가 많아 칸을 두지 않는다(빈 칸이 줄줄이 생긴다). 경기 상세에서 본다.
@@ -280,18 +281,15 @@ function RecentMatchTable(props: {
       const t = teamInColumn(m, column);
       const won = m.state === "confirmed" && m.winnerTeam ? m.winnerTeam === t : null;
       return (
-        <span className={won === null ? "rm-names" : won ? "rm-names is-win" : "rm-names is-loss"}>
-          {knownSideOf(t, m.teamASide) === null && (
-            <span className="rm-mark">
-              {TEAM_MARK[t]}
-              {t}
-            </span>
-          )}
-          {teamRoster(m, t).map((entry) => (
-            <span key={entry.participantId} className="rm-name">
-              {props.nameOf(entry.participantId)}
-            </span>
-          ))}
+        <span className={won === null ? "rm-cell" : won ? "rm-cell is-win" : "rm-cell is-loss"}>
+          <span className="rm-team-name">{teamName(t, m.teamASide)}</span>
+          <span className="rm-names">
+            {teamRoster(m, t).map((entry) => (
+              <span key={entry.participantId} className="rm-name">
+                {props.nameOf(entry.participantId)}
+              </span>
+            ))}
+          </span>
         </span>
       );
     },

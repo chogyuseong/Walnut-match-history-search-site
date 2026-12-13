@@ -55,7 +55,7 @@ export function KpiStrip(props: { snapshot: Snapshot; hideGames?: boolean }) {
 
 /**
  * 확정 명단. 좁은 화면에서는 두 팀을 위아래로 쌓는다(CSS).
- * 팀 이름·테두리는 teamName 규칙: 진영이 정해진 경기는 "블루팀"/"레드팀"과 그 색, 모르면 "팀 A"/"팀 B"와 중립 테두리.
+ * 팀 이름·테두리는 teamName 규칙: "블루팀"/"레드팀"과 그 색. 진영을 모르는 경기는 A 블루팀·B 레드팀이다.
  */
 export function MatchTeams(props: {
   match: MatchView;

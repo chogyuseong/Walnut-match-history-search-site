@@ -530,18 +530,18 @@ describe("준비 화면 진영(팀 A = 블루팀)", () => {
 });
 
 describe("팀 이름 규칙(format.ts teamName)", () => {
-  it("진영이 정해져 있으면 블루팀·레드팀, A가 레드면 A가 레드팀, 모르면 팀 A·B", async () => {
+  it("진영이 정해져 있으면 그 진영, A가 레드면 A가 레드팀, 모르면 A 블루팀·B 레드팀", async () => {
     const { teamName, teamBoxClass, winnerText } = await webFormat();
     expect([teamName("A", "blue"), teamName("B", "blue")]).toEqual(["블루팀", "레드팀"]);
     expect([teamName("A", "red"), teamName("B", "red")]).toEqual(["레드팀", "블루팀"]);
     for (const side of [null, undefined, "unknown"] as const) {
-      expect([teamName("A", side), teamName("B", side)]).toEqual(["팀 A", "팀 B"]);
-      expect(teamBoxClass("A", side)).toBe("team");
+      expect([teamName("A", side), teamName("B", side)]).toEqual(["블루팀", "레드팀"]);
+      expect([teamBoxClass("A", side), teamBoxClass("B", side)]).toEqual(["team side-blue", "team side-red"]);
     }
     expect([teamBoxClass("A", "red"), teamBoxClass("B", "red")]).toEqual(["team side-red", "team side-blue"]);
     expect(winnerText("B", "red")).toBe("블루팀 승");
-    expect(winnerText("A", "unknown")).toBe("팀 A 승 · 진영 미상");
-    expect(winnerText("B", null, "승리")).toBe("팀 B 승리 · 진영 미상");
+    expect(winnerText("A", "unknown")).toBe("블루팀 승");
+    expect(winnerText("B", null, "승리")).toBe("레드팀 승리");
   });
 
   it("경기 명단 텍스트도 같은 규칙을 따른다", async () => {
@@ -556,9 +556,9 @@ describe("팀 이름 규칙(format.ts teamName)", () => {
     expect(red.indexOf("● 레드팀")).toBeGreaterThan(-1);
     expect(red.indexOf("■ 블루팀")).toBeGreaterThan(red.indexOf("● 레드팀"));
     const unknown = matchRosterText(snapshot, liveMatch(d, null), null);
-    expect(unknown).toContain("● 팀 A");
-    expect(unknown).toContain("■ 팀 B");
-    expect(unknown).not.toMatch(/블루|레드/);
+    expect(unknown).toContain("● 블루팀");
+    expect(unknown).toContain("■ 레드팀");
+    expect(unknown).not.toMatch(/팀 [AB]/);
   });
 });
 

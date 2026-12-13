@@ -189,7 +189,7 @@ main:focus {
 .mc-team-name {
   white-space: nowrap;
 }
-/* 팀 머리 글자의 진영 색. 진영 미상 경기는 A 블루·B 레드(format.ts sideColorOf). */
+/* 팀 머리 글자("블루"/"레드")의 진영 색. 진영 미상 경기는 A 블루·B 레드(format.ts sideColorOf). */
 .mc-team-name.side-blue {
   color: var(--ih-win-text);
 }

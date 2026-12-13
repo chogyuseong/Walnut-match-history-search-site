@@ -26,6 +26,7 @@ import { ChampionPortrait } from "../championPortrait";
 import {
   formatDate,
   formatTime,
+  knownSideOf,
   nameMap,
   POSITION_LABEL,
   SIDE_LABEL,
@@ -556,7 +557,9 @@ export function MatchDetail(props: {
           <p className="note">진영만 변경해요. 개인 승패는 유지되고 진영 통계가 다시 계산돼요.</p>
           <fieldset>
             <legend>
-              이긴 팀({teamName(match.winnerTeam!, match.teamASide)})은 실제로 어느 진영이었나요?
+              {knownSideOf(match.winnerTeam!, match.teamASide)
+                ? `이긴 팀(${teamName(match.winnerTeam!, match.teamASide)})은 실제로 어느 진영이었나요?`
+                : "이긴 팀은 실제로 어느 진영이었나요?"}
             </legend>
             <div className="choice-row">
               {(["blue", "red", "unknown"] as const).map((value) => (

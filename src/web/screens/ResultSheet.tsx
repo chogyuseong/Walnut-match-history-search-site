@@ -10,7 +10,7 @@ import {
 import { normalizeMemo } from "../../shared/memo";
 import { ApiFailure, mutate, newRequestId } from "../api";
 import { MemoField, memoTooLong } from "../memoField";
-import { formatTime, TEAM_MARK, teamBoxClass, teamName, teamRoster, winnerText } from "../format";
+import { formatTime, knownSideOf, sideColorOf, TEAM_MARK, teamBoxClass, teamName, teamRoster, winnerText } from "../format";
 import { ChampionFields } from "../lazyScreens";
 import { clearResultDraft, loadResultDraft, saveResultDraft, type LoadedResultDraft } from "../resultDraft";
 import { Dialog, ErrorNote } from "../ui";
@@ -274,12 +274,12 @@ export function ResultSheet(props: {
   }
 
   const teamASide = winner && side ? teamASideFromWinner(winner, side) : null;
-  // 진영 단계에서 시작 때와 반대로 고쳤는지(정해진 진영이 있을 때만).
+  // 진영 단계에서 지금 보이는 진영과 반대로 골랐는지. 진영 미상 경기도 A를 블루팀으로 보여 주므로(teamName),
+  // 거기서 이긴 "블루팀"을 레드라고 고르면 저장 뒤 이름이 서로 바뀐다는 것을 알려 준다.
+  const startKnown = match.teamASide === "blue" || match.teamASide === "red";
   const flipped =
-    teamASide !== null &&
-    teamASide !== "unknown" &&
-    (match.teamASide === "blue" || match.teamASide === "red") &&
-    teamASide !== match.teamASide;
+    teamASide !== null && teamASide !== "unknown" && teamASide !== sideColorOf("A", match.teamASide);
+  const flipLead = startKnown ? "시작할 때와 진영이 반대예요." : "지금 보이는 팀 이름과 진영이 반대예요.";
 
   // 진영이 정해진 경기의 결과 입력(2026-11-07): "블루팀 승 / 레드팀 승" 큰 버튼 두 개로 고르고 바로 저장한다.
   // 진영 정정은 접힘 영역으로 내렸다. 보내는 내용(승리 팀 + 승리 팀의 진영)과 요청은 예전과 같다.
@@ -323,7 +323,7 @@ export function ResultSheet(props: {
             </p>
             {flipped && (
               <p className="hint">
-                시작할 때와 진영이 반대예요. 저장하면 {TEAM_MARK.A} 쪽이 {teamName("A", teamASide)}, {TEAM_MARK.B} 쪽이{" "}
+                {flipLead} 저장하면 {TEAM_MARK.A} 쪽이 {teamName("A", teamASide)}, {TEAM_MARK.B} 쪽이{" "}
                 {teamName("B", teamASide)}이 돼요.
               </p>
             )}
@@ -401,7 +401,11 @@ export function ResultSheet(props: {
 
       {winner && (
         <fieldset>
-          <legend>2/3 · 이긴 팀({teamName(winner, match.teamASide)})은 실제로 어느 진영이었나요?</legend>
+          <legend>
+            {knownSideOf(winner, match.teamASide)
+              ? `2/3 · 이긴 팀(${teamName(winner, match.teamASide)})은 실제로 어느 진영이었나요?`
+              : "2/3 · 이긴 팀은 실제로 어느 진영이었나요?"}
+          </legend>
           {props.mode === "result" && presetWinnerSide(winner, match.teamASide) !== null && (
             <p className="hint">시작할 때 정한 진영으로 미리 골라 뒀어요. 실제와 다르면 바꿔 주세요.</p>
           )}
@@ -417,7 +421,7 @@ export function ResultSheet(props: {
           </p>
           {flipped && (
             <p className="hint">
-              시작할 때와 진영이 반대예요. 저장하면 {TEAM_MARK.A} 쪽이 {teamName("A", teamASide)}, {TEAM_MARK.B} 쪽이{" "}
+              {flipLead} 저장하면 {TEAM_MARK.A} 쪽이 {teamName("A", teamASide)}, {TEAM_MARK.B} 쪽이{" "}
               {teamName("B", teamASide)}이 돼요.
             </p>
           )}

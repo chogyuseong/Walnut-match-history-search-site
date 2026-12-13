@@ -140,7 +140,7 @@ test("올랜덤 → 블루팀·레드팀 → 진영 바꾸기·진영 랜덤 →
   await sheet.getByRole("button", { name: /블루팀 승/ }).click();
   await expect(sheet.getByRole("radio", { name: "블루", exact: true })).toBeChecked();
   await sheet.getByRole("radio", { name: "기억나지 않음" }).check();
-  await expect(sheet.getByText("1경기 · 팀 A 승 · 진영 미상")).toBeVisible();
+  await expect(sheet.getByText("개인 승패는 기록되고 진영 통계에서만 빠져요.")).toBeVisible();
   await sheet.getByRole("radio", { name: "블루", exact: true }).check();
   await expect(sheet.getByText("1경기 · 블루팀 승", { exact: true })).toBeVisible();
   await sheet.getByRole("button", { name: "저장" }).click();

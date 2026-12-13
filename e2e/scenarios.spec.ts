@@ -122,7 +122,7 @@ test("7: 결과 저장 응답이 끊기면 '확인하지 못했어요'와 [다�
   await page.goto("/#/match");
   await page.getByRole("button", { name: "결과 입력" }).click();
   const sheet = page.getByRole("dialog", { name: `${match.matchNo}경기 결과` });
-  await sheet.getByRole("radio", { name: /팀 A/ }).check();
+  await sheet.getByRole("radio", { name: /블루팀/ }).check();
   await sheet.getByRole("radio", { name: "블루", exact: true }).check();
 
   // 서버는 요청을 처리하지만 응답은 기기에 오지 않는다(같은 요청 ID로 다시 보내는 재시도도 모두).
@@ -163,7 +163,7 @@ test("7-1: 결과 창을 연 사이 다른 곳에서 먼저 저장하면 덮지 
   await page.goto("/#/match");
   await page.getByRole("button", { name: "결과 입력" }).click();
   const sheet = page.getByRole("dialog", { name: `${match.matchNo}경기 결과` });
-  await sheet.getByRole("radio", { name: /팀 A/ }).check();
+  await sheet.getByRole("radio", { name: /블루팀/ }).check();
   await sheet.getByRole("radio", { name: "블루", exact: true }).check();
 
   // 창이 열린 동안 다른 운영자가 반대 팀 승으로 확정한다.
@@ -393,10 +393,10 @@ test("29: 클립보드가 거절되면 선택 가능한 글 상자, 진영 미�
   await expect(dialog.getByText("복사하지 못했어요. 아래 글을 길게 눌러 직접 복사해 주세요.")).toBeVisible();
   await expect(box).toHaveCount(1);
   const text = await box.inputValue();
-  expect(text).toContain("팀 A");
-  expect(text).toContain("팀 B");
-  // 진영은 결과 저장 때 확인한다. 진행 중에는 블루·레드를 쓰지 않는다.
-  expect(text).not.toMatch(/블루|레드/);
+  // 진영 없이 시작한 경기도 A 블루팀·B 레드팀으로 부른다(실제 진영은 결과 저장 때 확인).
+  expect(text).toContain("● 블루팀");
+  expect(text).toContain("■ 레드팀");
+  expect(text).not.toMatch(/팀 [AB]/);
   for (const p of s.people.slice(0, 10)) expect(text).toContain(p.name);
   // 글 상자를 누르면 전체가 선택된다(직접 복사).
   await box.click();
@@ -501,7 +501,7 @@ test("오류 안내: 429·503·409·로그인 만료는 쉬운 문구로, 입력
   await page.goto("/#/match");
   await page.getByRole("button", { name: "결과 입력" }).click();
   const sheet = page.getByRole("dialog", { name: `${match.matchNo}경기 결과` });
-  await sheet.getByRole("radio", { name: /팀 B/ }).check();
+  await sheet.getByRole("radio", { name: /레드팀/ }).check();
   await sheet.getByRole("radio", { name: "레드", exact: true }).check();
 
   const cases = [
@@ -673,7 +673,7 @@ test.describe("39: 화면 키보드 열림과 200% 확대", () => {
       await page.goto("/#/match");
       await page.getByRole("button", { name: "결과 입력" }).click();
       const sheet = page.getByRole("dialog", { name: /경기 결과/ });
-      await sheet.getByRole("radio", { name: /팀 A/ }).check();
+      await sheet.getByRole("radio", { name: /블루팀/ }).check();
       await sheet.getByRole("radio", { name: "블루", exact: true }).check();
       await notCovered(sheet.getByRole("button", { name: "저장" }), "결과 입력 저장");
       await notCovered(sheet.getByRole("button", { name: "닫기" }), "결과 입력 닫기");
@@ -743,7 +743,7 @@ test.describe("39: 화면 키보드 열림과 200% 확대", () => {
       await noHorizontalOverflow(page);
       await page.getByRole("button", { name: "결과 입력" }).click();
       const sheet = page.getByRole("dialog", { name: /경기 결과/ });
-      await sheet.getByRole("radio", { name: /팀 B/ }).check();
+      await sheet.getByRole("radio", { name: /레드팀/ }).check();
       await sheet.getByRole("radio", { name: "레드", exact: true }).check();
       await notCovered(sheet.getByRole("button", { name: "저장" }), "결과 저장");
       await noHorizontalOverflow(page);

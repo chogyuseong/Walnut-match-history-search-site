@@ -48,8 +48,9 @@ export function knownSideOf(team: Team, teamASide: Side | null | undefined): "bl
 }
 
 /**
- * 팀 머리 글자에 칠할 진영 색. 진영을 아는 경기는 그 진영, 모르는 경기는 팀 A를 블루·B를 레드 색으로 칠한다
- * (사용자 요청 2026-11-12: 요약 화면의 "●A"/"■B"에도 진영 색). 이름은 teamName 규칙 그대로 "●A"/"■B"라 진영을 지어내지는 않는다.
+ * 화면에 보이는 팀의 진영. 진영을 아는 경기는 그 진영, 모르는 경기는 팀 A를 블루·B를 레드로 보여 준다
+ * (사용자 결정: 팀 A·B라는 이름이 낯설어서 진영 미상 경기도 블루팀·레드팀으로 부른다).
+ * 보여 주기만 그렇고 저장된 진영은 "unknown" 그대로라 진영별 승률 계산에서는 계속 빠진다.
  * 표의 블루 칸에 A, 레드 칸에 B를 놓는 규칙(Dashboard teamInColumn)과 같은 짝이다.
  */
 export function sideColorOf(team: Team, teamASide: Side | null | undefined): "blue" | "red" {
@@ -57,20 +58,18 @@ export function sideColorOf(team: Team, teamASide: Side | null | undefined): "bl
 }
 
 /**
- * 팀 이름 규칙(모든 화면 공통). 진영이 정해져 있으면 "블루팀"/"레드팀", 모르면 "팀 A"/"팀 B".
+ * 팀 이름 규칙(모든 화면 공통): "블루팀"/"레드팀". 진영을 모르는 경기도 sideColorOf대로 부른다.
  * 좌우(A가 왼쪽·위)는 바꾸지 않는다: A가 레드인 경기는 왼쪽 팀이 "레드팀"이다.
+ * 진영을 묻는 질문("이긴 팀은 실제로 어느 진영이었나요?")에서는 진영을 모를 때 이 이름을 붙이지 않는다.
+ * 모르는 진영을 묻는데 "블루팀"이라고 부르면 답이 정해진 것처럼 읽힌다.
  */
 export function teamName(team: Team, teamASide: Side | null | undefined): string {
-  const side = knownSideOf(team, teamASide);
-  if (side === "blue") return "블루팀";
-  if (side === "red") return "레드팀";
-  return `팀 ${team}`;
+  return sideColorOf(team, teamASide) === "blue" ? "블루팀" : "레드팀";
 }
 
-/** 팀 상자 클래스. 진영이 정해져 있으면 그 색의 테두리(styles.css .team.side-blue/red). */
+/** 팀 상자 클래스. 보이는 진영(sideColorOf) 색의 테두리(styles.css .team.side-blue/red). */
 export function teamBoxClass(team: Team, teamASide: Side | null | undefined): string {
-  const side = knownSideOf(team, teamASide);
-  return side ? `team side-${side}` : "team";
+  return `team side-${sideColorOf(team, teamASide)}`;
 }
 
 
@@ -178,10 +177,9 @@ export function resultLine(match: MatchView): string {
   return winnerText(match.winnerTeam, match.teamASide);
 }
 
-/** "블루팀 승". 진영을 모르면 "팀 A 승 · 진영 미상". */
+/** "블루팀 승". 진영을 모르는 경기도 teamName 규칙대로 "블루팀 승"/"레드팀 승"이다. */
 export function winnerText(winnerTeam: Team, teamASide: Side | null | undefined, verb = "승"): string {
-  const name = teamName(winnerTeam, teamASide);
-  return knownSideOf(winnerTeam, teamASide) ? `${name} ${verb}` : `${name} ${verb} · ${SIDE_LABEL.unknown}`;
+  return `${teamName(winnerTeam, teamASide)} ${verb}`;
 }
 
 /**

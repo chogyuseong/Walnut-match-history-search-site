@@ -144,10 +144,11 @@
     top: calc(var(--topbar-height) + var(--space-4));
   }
 }
-/* 이전 경기 표: 번호 · 일시 · 결과 · 블루 다섯 · 레드 다섯. 다섯 이름은 칸 안에서 줄을 바꾼다. */
-/* 두 팀 칸을 같은 폭으로 둔다. 자동 폭이면 이긴 팀(굵은 글자) 칸이 먼저 두 줄로 꺾여 짝이 안 맞아 보였다. */
+/* 이전 경기 표: 번호 · 일시 · 결과 · 블루 다섯 · 레드 다섯.
+   두 팀 칸을 같은 폭으로 둔다. 자동 폭이면 이긴 팀(굵은 글자) 칸이 먼저 두 줄로 꺾여 짝이 안 맞아 보였다.
+   36%는 세 글자 이름 다섯이 한 줄에 들어가는 폭이다(결과 칸이 "레드팀 승"으로 짧아져 남는 폭을 넘겨받음). */
 .recent-table .rm-team {
-  width: 32%;
+  width: 36%;
 }
 .recent-table td {
   padding-top: var(--space-2);
@@ -190,32 +191,38 @@
 .rm-tone.tone-none {
   color: var(--ih-text-secondary);
 }
+/* 팀 칸: 윗줄 팀 이름(칸의 진영 색), 아랫줄 다섯 이름. 이름 줄은 꺾지 않는 것이 기본이고,
+   아주 긴 이름이 섞여 칸을 넘칠 때만 다음 줄로 넘긴다(가로 넘침보다 낫다). */
+.rm-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  line-height: 1.5;
+}
+.rm-team-name {
+  font-size: var(--text-label);
+  font-weight: 500;
+}
+.rm-blue .rm-team-name {
+  color: var(--ih-win-text);
+}
+.rm-red .rm-team-name {
+  color: var(--ih-loss-text);
+}
 .rm-names {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 0 var(--space-2);
-  line-height: 1.5;
-}
-/* 진영 미정 경기의 "●A"/"■B" 표시. 팀 A는 블루 칸, B는 레드 칸에 놓이므로 칸의 진영 색을 따른다(팀 상자 윗선과 같은 색). */
-.rm-mark {
-  font-size: var(--text-label);
-}
-.rm-blue .rm-mark {
-  color: var(--ih-win-text);
-}
-.rm-red .rm-mark {
-  color: var(--ih-loss-text);
 }
 .rm-name {
   font-size: var(--text-label);
   white-space: nowrap;
 }
-.rm-names.is-win {
+.rm-cell.is-win .rm-names {
   color: var(--ih-text);
   font-weight: 500;
 }
-.rm-names.is-loss {
+.rm-cell.is-loss .rm-names {
   color: var(--ih-text-secondary);
 }
 .recent-table tr.is-excluded td {

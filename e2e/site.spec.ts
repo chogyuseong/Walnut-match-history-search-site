@@ -110,10 +110,10 @@ test("경기 카드: 이름은 개인 통계로, 카드는 경기 상세로", as
   await expect(first.getByRole("button").first()).toContainText("11경기 · 블루팀 승");
   const winners = first.getByRole("group", { name: "블루팀 승리" });
   const losers = first.getByRole("group", { name: "레드팀 패배" });
-  // 줄 머리는 진영 이름이다. 진영 미상 경기(10경기)는 팀 A·B 표시 그대로다.
+  // 줄 머리는 진영 이름이다. 진영 미상 경기(10경기)도 A 블루팀·B 레드팀으로 부른다.
   await expect(winners.locator(".mc-team-name")).toHaveText("블루");
-  await expect(cards.nth(1).getByRole("group", { name: /^팀 A/ })).toHaveCount(1);
-  await expect(cards.nth(1).getByRole("button").first()).toContainText("팀 B 승 · 진영 미상");
+  await expect(cards.nth(1).getByRole("group", { name: /^블루팀/ })).toHaveCount(1);
+  await expect(cards.nth(1).getByRole("button").first()).toContainText("레드팀 승");
   await expect(winners.getByRole("button")).toHaveCount(5);
   await expect(losers.getByRole("button")).toHaveCount(5);
   await expect(winners.getByRole("button").first()).toHaveText("선수11");

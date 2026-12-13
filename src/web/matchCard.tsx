@@ -15,7 +15,6 @@ import {
   resultLine,
   SIDE_LABEL,
   standingsOf,
-  TEAM_MARK,
   teamName,
   teamRoster,
 } from "./format";
@@ -37,7 +36,7 @@ const UPSET_BADGE_TITLE = `팀 평균 MMR이 ${UPSET_MMR_GAP}점 이상 낮은 �
  * - 맨 위 줄(경기 번호·결과·시각)이 경기 상세로 가는 버튼이고, 카드의 빈 곳을 눌러도 같은 곳으로 간다.
  * - 이름은 따로 누를 수 있는 버튼이며 그 사람의 개인 통계로 간다.
  * - 두 팀은 한 줄씩(위: 팀 A, 아래: 팀 B). 포지션이 모두 있으면 라인 순서로 칸을 맞추고 위에 라인 이름을 둔다.
- *   줄 머리는 진영이 정해진 경기면 "블루"/"레드", 모르면 "●A"/"■B"(팀 이름 규칙 teamName과 같다).
+ *   줄 머리는 "블루"/"레드". 진영을 모르는 경기도 A 블루·B 레드로 부른다(팀 이름 규칙 teamName과 같다).
  * - 색: 전체 목록은 이긴 팀의 진영, 개인 화면(focusId)은 그 사람의 승·패. 미확정·진영 미상은 색 없음.
  *   승·패는 글자로도 적어 색만으로 구분하지 않는다.
  */
@@ -194,7 +193,7 @@ function TeamLine(props: {
   const { match, team } = props;
   const confirmed = isCounted(match);
   const won = confirmed ? match.winnerTeam === team : null;
-  const side = knownSideOf(team, match.teamASide);
+  const side = sideColorOf(team, match.teamASide);
   const label = `${teamName(team, match.teamASide)}${won === null ? "" : won ? " 승리" : " 패배"}`;
   return (
     <div
@@ -203,16 +202,7 @@ function TeamLine(props: {
       aria-label={label}
     >
       <span className="mc-team-label" aria-hidden="true">
-        <span className={`mc-team-name side-${sideColorOf(team, match.teamASide)}`}>
-          {side ? (
-            SIDE_LABEL[side]
-          ) : (
-            <>
-              {TEAM_MARK[team]}
-              {team}
-            </>
-          )}
-        </span>
+        <span className={`mc-team-name side-${side}`}>{SIDE_LABEL[side]}</span>
         {won !== null && <span className="mc-team-result">{won ? "승" : "패"}</span>}
       </span>
       {teamRoster(match, team).map((entry) => {
@@ -242,7 +232,7 @@ function TeamLine(props: {
  * 요약 화면 맨 위의 전광판(2026-11-10 시안 "중계 화면"): 가장 최근 확정 경기 하나를 크게 보여 준다.
  * 경기 카드(MatchCard)와 같은 약속을 지킨다: 머리 줄이 경기 상세로 가는 버튼이고 빈 곳을 눌러도 같은 곳,
  * 이름은 개인 통계 버튼, 팀마다 "블루팀 승리" 같은 이름의 group.
- * - 왼쪽은 블루, 오른쪽은 레드. 진영을 모르면 팀 A가 왼쪽이고 줄 머리는 "●A"/"■B"(teamName 규칙).
+ * - 왼쪽은 블루, 오른쪽은 레드. 진영을 모르면 팀 A가 왼쪽 블루, B가 오른쪽 레드다(teamName 규칙).
  * - 포지션이 모두 있으면 가운데 라인 칸을 두고 라인끼리 마주 세운다. 없으면 라인 칸 없이 두 줄로만 나눈다.
  *   라인 칸은 두 팀 group 사이에 따로 두어(읽지 않음) 팀 group 안에는 그 팀 이름만 들어간다.
  * - 가운데 숫자는 시리즈 점수(seriesScoreOfMatch)이고, 시리즈가 아니면 숫자 없이 승패만 쓴다.
@@ -264,19 +254,10 @@ export function MatchScoreboard(props: {
   const when = `${formatDate(match.playedAt, props.timeZone)} ${formatTime(match.playedAt, props.timeZone)}`;
   const side = (team: Team, end: "left" | "right") => {
     const won = isCounted(match) ? match.winnerTeam === team : null;
-    const known = knownSideOf(team, match.teamASide);
+    const shownSide = sideColorOf(team, match.teamASide);
     return (
-      <div className={`sb-side ${end} sb-${sideColorOf(team, match.teamASide)}`} aria-hidden="true">
-        <span className="sb-side-name">
-          {known ? (
-            SIDE_LABEL[known]
-          ) : (
-            <>
-              {TEAM_MARK[team]}
-              {team}
-            </>
-          )}
-        </span>
+      <div className={`sb-side ${end} sb-${shownSide}`} aria-hidden="true">
+        <span className="sb-side-name">{SIDE_LABEL[shownSide]}</span>
         {won !== null && <span className={won ? "sb-verdict win" : "sb-verdict"}>{won ? "승리" : "패배"}</span>}
       </div>
     );
