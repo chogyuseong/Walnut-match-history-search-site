@@ -387,7 +387,7 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
             />
           )}
           <ConstraintsSection draft={draft} edit={edit} />
-          <SeriesSection draft={draft} snapshot={app.snapshot} update={update} />
+          <SeriesSection draft={draft} snapshot={app.snapshot} update={update} app={app} />
         </div>
       </div>
 

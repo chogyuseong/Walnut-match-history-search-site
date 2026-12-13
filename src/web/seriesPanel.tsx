@@ -231,6 +231,11 @@ async function send(app: AppValue, path: string, body: Record<string, unknown>):
   await app.refreshAfterOwnChange();
 }
 
+/** 시리즈 형식만 바꾼다(이름은 그대로). 준비 화면의 "이미 끝난 시리즈" 경고에서 쓴다. */
+export function saveSeriesFormat(app: AppValue, series: SeriesView, format: SeriesFormat): Promise<void> {
+  return send(app, `/series/${series.id}/update`, { format, name: series.name });
+}
+
 /** 형식·이름 입력(새 시리즈). */
 function SeriesFields(props: {
   format: SeriesFormat;

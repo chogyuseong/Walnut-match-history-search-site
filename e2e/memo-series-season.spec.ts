@@ -210,6 +210,37 @@ test("같은 팀으로 시리즈 이어가기 2판이면 2:0, 구성이 다른 �
   await noHorizontalOverflow(page, "조회 링크 기록(시리즈)");
 });
 
+test("이미 끝난 3판 2선승을 이어가려 하면 준비 화면이 알리고, 그 자리에서 5판 3선승으로 바꾼다", async ({ page }) => {
+  const s = await setup(page, "끝난 시리즈 모임");
+  const ten = s.people.slice(0, 10);
+  await startApi(page.request, s, ten);
+  await page.goto("/#/match");
+
+  // 1·2경기 같은 팀(블루) 승 → 3판 2선승이 2:0으로 끝난다.
+  let sheet = await chooseBlueWin(page, 1);
+  await sheet.getByRole("button", { name: "저장" }).click();
+  await sheet.getByRole("button", { name: "시리즈로 이어가기" }).click();
+  await page.getByRole("button", { name: "이 팀으로 시작" }).click();
+  await expect(page.getByRole("heading", { name: "2경기 진행 중" })).toBeVisible();
+  sheet = await chooseBlueWin(page, 2);
+  await sheet.getByRole("button", { name: "저장" }).click();
+  await expect(sheet.getByText("2경기 저장됨 · 블루팀 승")).toBeVisible();
+
+  // 한 판 더 이어가려 하면: 이미 끝났다는 경고와 형식 버튼.
+  await sheet.getByRole("button", { name: "시리즈로 이어가기" }).click();
+  await expect(page.getByRole("heading", { name: "다음 경기 준비" })).toBeVisible();
+  const seriesBox = page.getByRole("region", { name: "시리즈" });
+  const warn = seriesBox.getByRole("alert");
+  await expect(warn).toContainText("시리즈는 3판 2선승이라");
+  await expect(warn).toContainText("2승을 채워 이미 끝났어요");
+  await noHorizontalOverflow(page, "준비 화면(끝난 시리즈)");
+  await warn.getByRole("button", { name: "5판 3선승으로 바꾸기" }).click();
+
+  // 바꾸면 경고가 사라지고, 다음 판이 5판 3선승 시리즈로 들어간다.
+  await expect(seriesBox.getByRole("alert")).toHaveCount(0);
+  await expect(seriesBox.getByText("다음 판으로 넣어요: 시리즈 · 5판 3선승 · 2:0")).toBeVisible();
+});
+
 test("시즌 요약과 시상이 근거 숫자와 함께 열리고, 조회 링크에서도 열린다", async ({ page }) => {
   const s = await setup(page, "시즌 테스트 모임");
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
