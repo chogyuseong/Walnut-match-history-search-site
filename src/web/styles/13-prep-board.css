@@ -414,3 +414,42 @@
     display: none;
   }
 }
+
+/* 섞기 도움말(ShuffleSection.tsx): 기본 규칙 + 버튼 줄 이름 그대로의 묶음. 크기는 도움말 그대로 14px이고,
+   버튼 이름만 본문 글자색 500으로 올려 훑어 읽을 길을 만든다. 간격은 이름-설명 4px, 항목 8px, 묶음 16px. */
+.help-groups {
+  display: grid;
+  gap: var(--space-4);
+}
+/* 묶음 사이는 1px 구분선. 묶음 이름은 12px 보조 글자로 낮춰 버튼 이름(14px 본문 글자)과 층이 갈리게 한다. */
+.help-groups > div + div {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--ih-line);
+}
+.help-groups h3 {
+  margin: 0 0 var(--space-2);
+  color: var(--ih-text-secondary);
+  font-size: var(--text-meta);
+  font-weight: 500;
+  line-height: 1.5;
+}
+.help-groups ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-4);
+}
+.help-groups dl {
+  display: grid;
+  margin: 0;
+}
+.help-groups dt {
+  color: var(--ih-text);
+  font-weight: 500;
+}
+.help-groups dt:not(:first-child) {
+  margin-top: var(--space-2);
+}
+.help-groups dd {
+  margin: var(--space-1) 0 0;
+}

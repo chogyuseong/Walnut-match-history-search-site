@@ -16,7 +16,7 @@ const TIP = {
   fairShuffle: "라인을 섞은 뒤, 팀마다 서포터를 아직 안 간 사람으로 정해요.",
   draw: "팀마다 서포터를 아직 안 간 사람과 맞바꿔요. 나머지 8명은 그대로예요.",
   swapSides: "블루팀 5명과 레드팀 5명을 통째로 맞바꿔요. 라인·고정·서포터는 사람을 따라가요.",
-  priority: "사람마다 1~5티어를 정해요. 팀·라인 모두 섞기와 균형 팀 추천이 티어를 봐요.",
+  priority: "사람마다 티어를 정해요(1티어가 가장 잘함). 팀·라인 모두 섞기와 균형 팀 추천이 티어를 봐요.",
   avoid: "사람마다 못 가는 라인을 정해요. 라인을 섞을 때 그 라인을 되도록 피해요.",
   supportCount: "이번 주기에 서포터로 간 횟수. 서폿 돌아가며·서포터만 바꾸기가 이 횟수를 봐요. 누르면 바로 아래에 펼쳐져요.",
   needsReset: "한 팀이 모두 서포터를 배정받았어요. 펼쳐서 초기화할 수 있어요.",
@@ -209,28 +209,69 @@ export function ShuffleSettings(props: {
           먼저예요.
         </p>
       )}
-      {/* 한 화면에 "도움말"이 여럿이면 낭독기에서 구별되지 않아 구역 이름을 붙이고, 원리·버튼 설명을 하나로 합쳤다. */}
+      {/* 한 화면에 "도움말"이 여럿이면 낭독기에서 구별되지 않아 구역 이름을 붙이고, 원리·버튼 설명을 하나로 합쳤다.
+          묶음은 화면 버튼 줄의 이름(팀을 새로 짜기·팀은 그대로)을 그대로 써서 읽은 버튼을 바로 찾게 한다.
+          버튼은 이름(dt, 본문 글자) 아래 설명(dd, 보조 글자)으로 둔다. 모양은 13-prep-board.css .help-groups. */}
       <Help label="섞기 도움말">
-        <p>고정한 포지션은 어떤 섞기에서도 지켜요. 잘못 눌렀으면 "직전 편성으로"로 최근 5단계까지 되돌릴 수 있어요.</p>
-        <p>섞기 기준: 티어·기피 라인·서포터 횟수를 정해 두면 섞기가 그에 맞춰요.</p>
-        <p>팀을 새로 짜기: 같은 티어끼리는 양 팀에 나뉘어요. 팀은 그대로: 팀원은 바뀌지 않아요.</p>
-        {ctx.enabled && <p>'서폿 돌아가며'와 '서포터만 바꾸기'는 팀마다 서포터를 아직 안 간 사람으로 정해요.</p>}
-        {/* "이름 — 설명" 꼴: 버튼 이름 바로 뒤에 쌍점을 쓰면 "서포터 횟수: 2명 기록" 같은 버튼 글과 겹쳐 읽힌다. */}
-        <p>
-          팀·라인 모두 섞기{quick.teamShuffle && `(아래 '${QUICK_LABEL.teamShuffle}')`} — {TIP.teamShuffle}
-        </p>
-        <p>균형 팀 추천 — {TIP.recommend}</p>
-        <p>
-          라인만 섞기{quick.lineShuffle && `(아래 '${QUICK_LABEL.lineShuffle}')`} — {TIP.lineShuffle}
-        </p>
-        {ctx.enabled && <p>라인 섞기 + 서폿 돌아가며 — {TIP.fairShuffle}</p>}
-        {ctx.enabled && <p>서포터만 바꾸기 — {TIP.draw}</p>}
-        <p>진영 바꾸기 — {TIP.swapSides}</p>
-        <p>티어 배정 — {TIP.priority}</p>
-        <p>기피 라인 — {TIP.avoid}</p>
-        {support && <p>서포터 횟수 — {TIP.supportCount}</p>}
-        {support?.needsReset && <p>초기화 필요 — {TIP.needsReset}</p>}
-        <p>진영 랜덤 — {TIP.randomSide}</p>
+        <div className="help-groups">
+          <div>
+            <h3>기본 규칙</h3>
+            <ul>
+              <li>고정한 포지션은 어떤 섞기에서도 지켜요.</li>
+              <li>잘못 눌렀으면 "직전 편성으로"로 최근 5단계까지 되돌릴 수 있어요.</li>
+              <li>티어·기피 라인·서포터 횟수를 정해 두면 섞기가 그에 맞춰요.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>팀을 새로 짜기</h3>
+            <dl>
+              <dt>팀·라인 모두 섞기{quick.teamShuffle && ` (아래 '${QUICK_LABEL.teamShuffle}')`}</dt>
+              <dd>{TIP.teamShuffle}</dd>
+              <dt>균형 팀 추천</dt>
+              <dd>{TIP.recommend}</dd>
+            </dl>
+          </div>
+          <div>
+            <h3>팀은 그대로</h3>
+            <dl>
+              <dt>라인만 섞기{quick.lineShuffle && ` (아래 '${QUICK_LABEL.lineShuffle}')`}</dt>
+              <dd>{TIP.lineShuffle}</dd>
+              {ctx.enabled && (
+                <>
+                  <dt>라인 섞기 + 서폿 돌아가며</dt>
+                  <dd>{TIP.fairShuffle}</dd>
+                  <dt>서포터만 바꾸기</dt>
+                  <dd>{TIP.draw}</dd>
+                </>
+              )}
+              <dt>진영 바꾸기</dt>
+              <dd>{TIP.swapSides}</dd>
+              <dt>진영 랜덤</dt>
+              <dd>{TIP.randomSide}</dd>
+            </dl>
+          </div>
+          <div>
+            <h3>섞기 기준 정하기</h3>
+            <dl>
+              <dt>티어 배정</dt>
+              <dd>{TIP.priority}</dd>
+              <dt>기피 라인</dt>
+              <dd>{TIP.avoid}</dd>
+              {support && (
+                <>
+                  <dt>서포터 횟수</dt>
+                  <dd>{TIP.supportCount}</dd>
+                </>
+              )}
+              {support?.needsReset && (
+                <>
+                  <dt>초기화 필요</dt>
+                  <dd>{TIP.needsReset}</dd>
+                </>
+              )}
+            </dl>
+          </div>
+        </div>
       </Help>
     </section>
   );
