@@ -624,6 +624,11 @@
   .pick-grid.list-card {
     border-top-width: 0;
   }
+  /* 한 줄 높이는 그 줄에서 가장 긴 칸(정보가 두 줄로 꺾인 칸)이 정한다. li를 grid로 둬야 안의 버튼도 그 높이까지
+     늘어난다. 없으면 짧은 칸의 버튼이 위에 붙어, 마우스를 올린 바탕이 칸 아래를 다 채우지 못하고 띠가 남았다. */
+  .pick-grid > li {
+    display: grid;
+  }
   .pick-grid.list-card > li > .list-row,
   .pick-grid.list-card > :first-child > .list-row.pick-item.selected {
     border-top-width: 1px;
