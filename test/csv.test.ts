@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { csvCell, parseDelimited, toCsv, UTF8_BOM } from "../src/shared/csv";
+import { csvCell, parseDelimited, toCsv, toTsv, UTF8_BOM } from "../src/shared/csv";
 import type { MatchView, Snapshot } from "../src/shared/types";
 
 // CSV 내보내기(src/shared/csv.ts의 csvCell·toCsv)와 기록·랭킹 CSV 줄 만들기(src/web/csvExport.ts).
@@ -11,6 +11,7 @@ import type { MatchView, Snapshot } from "../src/shared/types";
 interface CsvExportModule {
   MATCH_CSV_HEADER: readonly string[];
   matchesCsv(snapshot: Snapshot, matches: readonly MatchView[]): string;
+  matchesTsv(snapshot: Snapshot, matches: readonly MatchView[]): string;
   personMatchesCsv(snapshot: Snapshot, participantId: string, matches: readonly MatchView[]): string;
   rankingCsv(
     rows: readonly { participantId: string; games: number; wins: number; losses: number; rank: number; name: string }[],
@@ -24,6 +25,20 @@ const loadExport = (): Promise<CsvExportModule> => {
   const path = "../src/web/csvExport";
   return import(/* @vite-ignore */ path) as Promise<CsvExportModule>;
 };
+
+describe("시트 붙여넣기용 글(TSV)", () => {
+  it("칸은 탭, 줄은 줄바꿈으로 나누고 BOM·끝 줄바꿈이 없다", () => {
+    expect(toTsv([["경기 번호", "이름"], [1, "김선우"]])).toBe("경기 번호\t이름\n1\t김선우");
+  });
+
+  it("칸 안의 탭·줄바꿈은 빈칸 하나로 바꿔 칸이 밀리지 않게 한다(따옴표로 감싸지 않는다)", () => {
+    expect(toTsv([["한 줄\n두 줄", "탭\t뒤", '그는 "MVP", 맞음']])).toBe('한 줄 두 줄\t탭 뒤\t그는 "MVP", 맞음');
+  });
+
+  it("수식으로 읽힐 글은 CSV와 같이 앞에 '를 붙인다(숫자는 그대로)", () => {
+    expect(toTsv([["=SUM(1)", "+82", "@a", -3]])).toBe("'=SUM(1)\t'+82\t'@a\t-3");
+  });
+});
 
 describe("CSV 칸", () => {
   it("평범한 글·숫자·빈 값", () => {
@@ -157,6 +172,22 @@ describe("기록 CSV", () => {
     expect(rows[3]![3]).toBe("선수_a0");
     expect(rows[3]![13]).toBe("");
     expect(rows[3]![14]).toBe("진영 미상");
+  });
+
+  it("시트용 글은 경기 CSV와 같은 머리 줄·칸이고 탭으로 나뉜다", async () => {
+    const { matchesCsv, matchesTsv } = await loadExport();
+    const blueA = match({ id: "m1", matchNo: 1, memo: "=위험\n둘째 줄" });
+    const redA = match({ id: "m2", matchNo: 2, teamASide: "red", winnerTeam: "A" });
+    const snap = snapshot([blueA, redA]);
+    const tsv = matchesTsv(snap, [blueA, redA]);
+    expect(tsv.startsWith(UTF8_BOM)).toBe(false);
+    const rows = parseDelimited(tsv, "\t");
+    const csvRows = parseDelimited(matchesCsv(snap, [blueA, redA]), ",");
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toEqual(csvRows[0]);
+    expect(rows[2]).toEqual(csvRows[2]);
+    expect(rows[1]!.slice(0, 14)).toEqual(csvRows[1]!.slice(0, 14));
+    expect(rows[1]![15]).toBe("'=위험 둘째 줄");
   });
 
   it("포지션 기록이 없으면 명단 순서로 채우고 비고에 적는다", async () => {

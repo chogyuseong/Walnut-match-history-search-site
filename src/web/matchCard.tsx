@@ -19,6 +19,7 @@ import {
   teamName,
   teamRoster,
 } from "./format";
+import { ChampionPortrait } from "./championPortrait";
 import { laneRivalTitle, RivalBadge, RivalMark } from "./rankBadges";
 import { PosLabel } from "./roleIcon";
 
@@ -26,6 +27,9 @@ import { PosLabel } from "./roleIcon";
  * 이변 배지의 뜻. 마우스를 올리면 풍선(title)으로, 화면 읽기 프로그램에는 배지 안 숨은 글로 전한다
  * (title만으로는 터치·화면 읽기 프로그램에 닿지 않는다). 기준은 모든 모임이 같은 점수다(upset.ts UPSET_MMR_GAP).
  */
+/** 기록 카드 이름 위 초상화 폭(px). 폰에서 이름 칸이 54px이라 그보다 작아야 하고, 다른 화면 초상화(24~44px) 중 가장 작은 값에 맞췄다. */
+const CARD_PORTRAIT_SIZE = 24;
+
 const UPSET_BADGE_TITLE = `팀 평균 MMR이 ${UPSET_MMR_GAP}점 이상 낮은 팀이 이겼어요`;
 
 /**
@@ -65,6 +69,12 @@ export function MatchCard(props: {
    * 기록 화면에서만). 검색·개인 통계 카드는 예전 배지 그대로다.
    */
   spellOutRivals?: boolean;
+  /**
+   * 있으면(기록 화면) 챔피언을 기록한 사람의 이름 위에 초상화를 둔다(2026-12-13 사용자 요청, 기록 화면에서만).
+   * 챔피언 목록(src/shared/champions.ts)을 이 카드를 쓰는 모든 화면 조각에 싣지 않으려고 이름 함수를 부르는 화면에서 받는다
+   * (MatchTeams의 championName과 같은 까닭). 챔피언 이름은 화면 읽기 글과 title로만 전한다.
+   */
+  championName?: (key: string) => string;
 }) {
   const { match, nameOf, focusId } = props;
   const rivals = props.laneRivals ? laneRivalMeetings(match.roster, props.laneRivals) : [];
@@ -164,6 +174,7 @@ export function MatchCard(props: {
             highlight={highlight}
             onPerson={props.onPerson}
             withPositions={withPositions}
+            championName={props.championName}
           />
         ))}
       </div>
@@ -178,6 +189,7 @@ function TeamLine(props: {
   highlight: ReadonlySet<string>;
   onPerson: (id: string) => void;
   withPositions: boolean;
+  championName?: (key: string) => string;
 }) {
   const { match, team } = props;
   const confirmed = isCounted(match);
@@ -206,15 +218,19 @@ function TeamLine(props: {
       {teamRoster(match, team).map((entry) => {
         const name = props.nameOf(entry.participantId);
         const position = entry.position ? POSITION_LABEL[entry.position] : null;
+        const champion = entry.champion && props.championName ? props.championName(entry.champion) : null;
+        const who = position && !props.withPositions ? `${position} ${name}` : name;
         return (
           <button
             key={entry.participantId}
             type="button"
-            className={props.highlight.has(entry.participantId) ? "mc-name is-me" : "mc-name"}
-            title={position && !props.withPositions ? `${position} ${name}` : name}
+            className={`mc-name${props.highlight.has(entry.participantId) ? " is-me" : ""}${champion ? " with-champ" : ""}`}
+            title={champion ? `${who} · ${champion}` : who}
             onClick={() => props.onPerson(entry.participantId)}
           >
+            {champion && <ChampionPortrait championKey={entry.champion!} size={CARD_PORTRAIT_SIZE} />}
             <span className="mc-name-text">{name}</span>
+            {champion && <span className="sr-only"> 챔피언 {champion}</span>}
           </button>
         );
       })}

@@ -36,7 +36,8 @@ import {
   resultLine,
   standingsOf,
 } from "../format";
-import { csvFileName, downloadText, matchesCsv, rankingCsv } from "../csvExport";
+import { championName } from "../../shared/champions";
+import { csvFileName, downloadText, matchesCsv, matchesTsv, rankingCsv } from "../csvExport";
 import { MatchCard, useExpectations, useLaneRivals } from "../matchCard";
 import { SeriesListSection, useSeriesBadges } from "../seriesPanel";
 import { FilterBar, Glue, Help, KpiStrip, ScreenHead, SortHead } from "../screenKit";
@@ -288,6 +289,7 @@ export function Records(props: {
                 upset={expectation.get(m.id)?.upset}
                 laneRivals={laneRivals}
                 spellOutRivals
+                championName={championName}
                 action={
                   m.state === "awaiting_result" && props.onResult ? (
                     <button type="button" className="secondary" onClick={() => props.onResult!(m)}>
@@ -316,7 +318,11 @@ export function Records(props: {
             >
               CSV 내려받기
             </button>
-            <span>지금 범위·조건의 {filtered.length}경기 (더 보기로 열지 않은 경기 포함)</span>
+            <CopyButton label="시트용 복사" text={() => matchesTsv(snapshot, filtered)} />
+            <span>
+              지금 범위·조건의 {filtered.length}경기 (더 보기로 열지 않은 경기 포함). 시트용 복사는 구글 시트 칸 하나를 누르고
+              붙여 넣으면 칸마다 나뉘어 들어가요.
+            </span>
           </p>
         )}
       </section>

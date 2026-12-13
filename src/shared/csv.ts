@@ -130,6 +130,24 @@ export function toCsv(rows: readonly (readonly CsvValue[])[], options: { bom?: b
   return (options.bom ?? true) ? UTF8_BOM + body : body;
 }
 
+/**
+ * 표 → 구글 시트에 붙여 넣는 글(칸은 탭, 줄은 \n). 기록 화면 "시트용 복사"가 쓴다.
+ * 시트는 붙여 넣은 탭·줄바꿈으로 칸과 줄을 나누므로, 칸 안의 탭·줄바꿈(메모)은 빈칸 하나로 바꾼다. 따옴표로 감싸면
+ * 시트가 따옴표째 칸에 넣는 경우가 있어 감싸지 않는다. 수식 방지(')는 csvCell과 같다. 클립보드 글이라 BOM·끝 줄바꿈은 없다
+ * (끝 줄바꿈이 있으면 붙여 넣을 때 빈 줄이 하나 더 생긴다).
+ */
+export function toTsv(rows: readonly (readonly CsvValue[])[]): string {
+  return rows.map((row) => row.map(tsvCell).join("\t")).join("\n");
+}
+
+function tsvCell(value: CsvValue): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "number") return Number.isFinite(value) ? String(value) : "";
+  if (typeof value === "boolean") return value ? "TRUE" : "FALSE";
+  const flat = value.replace(/[\t\r\n]+/g, " ");
+  return FORMULA_START.test(flat) ? `'${flat}` : flat;
+}
+
 /** 표의 열 수(가장 긴 줄 기준). 끝의 빈 열은 세지 않는다. */
 export function columnCount(rows: readonly (readonly string[])[]): number {
   let max = 0;

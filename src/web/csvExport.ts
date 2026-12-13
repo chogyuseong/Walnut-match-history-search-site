@@ -1,4 +1,4 @@
-import { toCsv, type CsvValue } from "../shared/csv";
+import { toCsv, toTsv, type CsvValue } from "../shared/csv";
 import { localDate, ratePercent, safeTimeZone, type PersonRecord } from "../shared/stats";
 import { POSITIONS, type MatchView, type Snapshot, type Team } from "../shared/types";
 import { knownSideOf, nameMap, POSITION_LABEL, STATE_LABEL, teamName, type ShownStanding } from "./format";
@@ -76,11 +76,20 @@ function matchRow(match: MatchView, nameOf: (id: string) => string, timeZone: st
   ];
 }
 
-/** 경기 목록 CSV(기록 화면의 지금 범위·조건). 순서는 받은 그대로. */
-export function matchesCsv(snapshot: Snapshot, matches: readonly MatchView[]): string {
+function matchTable(snapshot: Snapshot, matches: readonly MatchView[]): CsvValue[][] {
   const nameOf = nameMap(snapshot);
   const tz = snapshot.group.timezone;
-  return toCsv([MATCH_CSV_HEADER, ...matches.map((m) => matchRow(m, nameOf, tz))]);
+  return [[...MATCH_CSV_HEADER], ...matches.map((m) => matchRow(m, nameOf, tz))];
+}
+
+/** 경기 목록 CSV(기록 화면의 지금 범위·조건). 순서는 받은 그대로. */
+export function matchesCsv(snapshot: Snapshot, matches: readonly MatchView[]): string {
+  return toCsv(matchTable(snapshot, matches));
+}
+
+/** 같은 경기 목록을 구글 시트에 붙여 넣는 글로(기록 화면 "시트용 복사"). 머리 줄·칸은 CSV와 같다. */
+export function matchesTsv(snapshot: Snapshot, matches: readonly MatchView[]): string {
+  return toTsv(matchTable(snapshot, matches));
 }
 
 /** 한 사람의 참여 경기 CSV. 경기 열 앞에 그 사람의 팀·라인·결과를 둔다. */
