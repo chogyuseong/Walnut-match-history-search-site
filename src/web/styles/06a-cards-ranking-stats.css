@@ -45,6 +45,11 @@ main:focus {
 .section-head h2 {
   min-width: 0;
 }
+/* 제목 옆 버튼 줄(오늘의 결과 "오늘 요약 공유·결과 이미지"): h2와 같은 위아래 8px.
+   44px 버튼이 줄 높이를 다 차지해 여백이 없으면 바로 아래 경기 카드에 붙는다. */
+.section-head > .button-row {
+  margin: var(--space-2) 0;
+}
 .sub-head {
   margin: var(--space-2) 0 var(--space-2);
   color: var(--ih-text-secondary);
