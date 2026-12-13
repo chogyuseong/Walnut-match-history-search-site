@@ -98,8 +98,12 @@ test("기존 사이트 주소로 읽어 미래 날짜를 한 해 앞으로 옮�
   await expect(confirm).toContainText("오늘 이후 날짜의 경기가 2경기 있어요");
   // 권장(한 해 앞으로 옮기기)이 기본으로 골라져 있고, 옮긴 날짜 범위를 보여 준다.
   await expect(page.getByRole("radio", { name: /한 해 앞으로 옮겨 넣기/ })).toBeChecked();
-  const soonLast = kstDate(Date.now() + 20 * DAY);
-  await expect(confirm).toContainText(`→ ${Number(soonLast.slice(0, 4)) - 1}`);
+  // "→ 첫 날짜 ~ 끝 날짜"를 모두 한 해 뺀 값으로 본다. 첫 날짜(+10일)와 끝 날짜(+20일)는 연말이면 해가 다르므로
+  // 한쪽 연도만으로 기대값을 만들면 12월 중순~말에 깨진다(2026-12-13에 실제로 깨짐).
+  const yearEarlier = (date: string) => `${Number(date.slice(0, 4)) - 1}${date.slice(4)}`;
+  const firstShifted = yearEarlier(kstDate(Date.now() + 10 * DAY));
+  const lastShifted = yearEarlier(kstDate(Date.now() + 20 * DAY));
+  await expect(confirm).toContainText(`→ ${firstShifted} ~ ${lastShifted}`);
   // 빼고 넣기를 고르면 6경기, 다시 옮기기로.
   await page.getByRole("radio", { name: /빼고 넣기/ }).check();
   await expect(page.getByRole("button", { name: "6경기 가져오기" })).toBeVisible();
