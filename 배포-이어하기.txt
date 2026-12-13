@@ -20,6 +20,8 @@ Claude에게 "배포-이어하기.txt 보고 이어서 해줘"라고 하면 된�
 
 [지금 상태와 다음 할 일 (2026-11-26)]
 
+- 12-13 밤(3): 운영 7bbc2ea7 = staging 78c4b395 = main c15884d. 마크 설명 말풍선(data-tip, markTips.ts를 첫 화면 뒤에 따로 받음).
+  /api/health 200, markTips 조각(js·css) 200, 운영 첫 화면에서 조각을 받고 콘솔 오류 0·390px 가로 넘침 0.
 - 12-13 밤(2): 운영 bc9a0101 = staging 1ff77b1e = main 4e44fc9. 티어 배정 탭에 티어 추가·제거(2~8개). D1 마이그레이션 0030
   (skill_group CHECK 1~8)을 staging·운영 모두 적용, 운영 참가자 티어 값 17개 그대로. /api/health 200, POST /tiers 401(로그인 없음), 새 화면 조각 200.
 - 12-13 밤: 운영 715519b3 = staging 953dd7d4 = main cd0ab7c. 참가자 고르기 넓은 화면에서 짧은 칸의 버튼이 줄 높이를 채우게(마우스 올린
