@@ -20,6 +20,8 @@ Claude에게 "배포-이어하기.txt 보고 이어서 해줘"라고 하면 된�
 
 [지금 상태와 다음 할 일 (2026-11-26)]
 
+- 12-13 밤(2): 운영 bc9a0101 = staging 1ff77b1e = main 4e44fc9. 티어 배정 탭에 티어 추가·제거(2~8개). D1 마이그레이션 0030
+  (skill_group CHECK 1~8)을 staging·운영 모두 적용, 운영 참가자 티어 값 17개 그대로. /api/health 200, POST /tiers 401(로그인 없음), 새 화면 조각 200.
 - 12-13 밤: 운영 715519b3 = staging 953dd7d4 = main cd0ab7c. 참가자 고르기 넓은 화면에서 짧은 칸의 버튼이 줄 높이를 채우게(마우스 올린
   바탕 아래 띠). staging·운영 CSS에 반영 확인, /api/health 200, 콘솔 오류 0. 첫 시도 때 이 PC 네트워크가 Cloudflare·GitHub를 끊어 한 번 미뤘다.
 - 12-13 저녁: 운영 77c215bc = staging b83a8b4d = main d0788a8. 준비 화면 편성판을 라인끼리 마주 보게(가운데 라인 칸에 MMR 차),
