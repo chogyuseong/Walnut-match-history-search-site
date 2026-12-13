@@ -1,0 +1,53 @@
+/* MMR 티어 색과 티어 휘장. MMR 랭킹 순위표(Ranking.tsx)와 개인 기록 요약(Person.tsx)이 직접 불러온다. styles.css의 @import 목록에
+   넣지 않는 것은 첫 화면 CSS 예산(scripts/check-bundle.mjs, brotli 97KB) 여유가 거의 없어서다(15-rank-table-extras.css와 같은 방식).
+
+   티어 색(CLAUDE.md 5절 예외, 2026-12-13 사용자 요청): MMR 숫자(.mmr-tier-tone-*)·순위표와 개인 요약의 티어 글자(.mmr-tier-*)·
+   개인 기록 휘장(.tier-emblem.mmr-tier-tone-*)을 같은 색으로 칠한다. 이름(브론즈~다이아몬드)에 맞는 색을 이미 있는 토큰에서 골라
+   새 색은 없다: 브론즈 주황(--rate-hue-2)·실버 보조 글자(--ih-text-secondary)·골드 노랑(--rate-hue-3)·플래티넘 청록(--title-3)·
+   다이아몬드 하늘(--title-4). 모두 theme-contrast.test.ts가 바탕·패널·보조 면 위 4.5:1을 검사하는 토큰이다.
+   골드 노랑은 강조색(--ih-accent)과 가까운 계열이지만 티어 이름 "골드"의 뜻 색이라 사용자 결정으로 쓴다(CLAUDE.md 5절).
+   요약·검색 등 다른 화면의 티어 글자는 색 없이 그대로다. key(s~d)는 RATING_TIERS(rating.ts)와 맞춘다. */
+:is(.mmr-list, .ps-rating) .mmr-tier-s,
+.mmr-tier-tone-s {
+  color: var(--title-4);
+}
+:is(.mmr-list, .ps-rating) .mmr-tier-a,
+.mmr-tier-tone-a {
+  color: var(--title-3);
+}
+:is(.mmr-list, .ps-rating) .mmr-tier-b,
+.mmr-tier-tone-b {
+  color: var(--rate-hue-3);
+}
+:is(.mmr-list, .ps-rating) .mmr-tier-c,
+.mmr-tier-tone-c {
+  color: var(--ih-text-secondary);
+}
+:is(.mmr-list, .ps-rating) .mmr-tier-d,
+.mmr-tier-tone-d {
+  color: var(--rate-hue-2);
+}
+
+/* 개인 기록 요약의 티어 휘장(rankBadges.tsx TierEmblem) + 그 옆 MMR 줄. 휘장은 40px 선 그림(굵기는 24 격자에서 1.5,
+   7절 아이콘 규칙과 같은 굵기)이고 채움 없이 currentColor다. 색만으로 읽히지 않게 옆에 티어 글자(RatingTierBadge)가 늘 있다. */
+/* 320px 폰에서는 고리 옆 칸이 140px 남짓이라 휘장(40px)과 "최근 10경기 +320" 묶음이 한 줄에 들지 않는다. 줄을 접어
+   휘장 아래로 MMR 글자가 내려가게 한다(접지 않으면 24px 가로로 넘쳤다, e2e/records.spec.ts). */
+.ps-rating.with-emblem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ps-rating.with-emblem .rating-num {
+  min-width: 0;
+}
+.tier-emblem {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

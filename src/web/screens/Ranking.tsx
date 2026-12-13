@@ -47,6 +47,7 @@ import { RoleIcon } from "../roleIcon";
 import { RatingTrendLine } from "../trendLines";
 import { useSearchJump } from "../ui";
 import "../styles/15-rank-table-extras.css";
+import "../styles/16-mmr-tier.css";
 
 /**
  * MMR 랭킹 화면(#/ranking, 모임 링크·예시 모임은 …/ranking). 결과 기반 MMR(rating.ts) 순위표.

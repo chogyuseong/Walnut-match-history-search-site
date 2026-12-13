@@ -85,25 +85,3 @@
   width: 16px;
   height: 16px;
 }
-
-/* MMR 랭킹 순위표의 티어 색(CLAUDE.md 5절 예외, 2026-12-13 사용자 요청). MMR 숫자(.mmr-tier-tone-*, Ranking.tsx tierTone)와
-   바로 옆 티어 글자(RatingTierBadge .mmr-tier-*)를 같은 색으로 칠한다. 칭호 색(--title-*)을 다시 써 새 색은 없고, 그 토큰은
-   theme-contrast.test.ts가 바탕·패널·보조 면 위 4.5:1을 검사한다. 파랑·빨강·골드 계열은 쓰지 않는다.
-   가장 많은 D는 색 없이 본문 글자로 둔다(줄이 대부분 같은 색이면 색이 아무것도 가르지 않아서).
-   이 화면 밖의 티어 글자(요약·개인 화면)는 색 없이 그대로다. 티어를 바꾸면 RATING_TIERS(rating.ts)의 key와 맞춘다. */
-.mmr-list .mmr-tier-s,
-.mmr-tier-tone-s {
-  color: var(--title-5);
-}
-.mmr-list .mmr-tier-a,
-.mmr-tier-tone-a {
-  color: var(--title-7);
-}
-.mmr-list .mmr-tier-b,
-.mmr-tier-tone-b {
-  color: var(--title-3);
-}
-.mmr-list .mmr-tier-c,
-.mmr-tier-tone-c {
-  color: var(--title-1);
-}

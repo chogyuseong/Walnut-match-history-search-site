@@ -1,7 +1,7 @@
 // 칭호 엠블럼·칭호 표식, MMR 티어 이름표, 배치·칭호 한 줄(StandingNote). 요약·랭킹·개인 통계·검색·칭호 설정이 쓴다.
 import type { ReactNode } from "react";
 import type { LaneRival } from "../shared/headToHead";
-import { ratingTierOf } from "../shared/rating";
+import { ratingTierOf, type RatingTierKey } from "../shared/rating";
 import type { TitleGrade } from "../shared/titles";
 import type { Position } from "../shared/types";
 import { POSITION_LABEL, type ShownStanding } from "./format";
@@ -137,8 +137,8 @@ export function RivalBadge(props: { title: string }) {
 }
 
 /**
- * MMR 티어 이름표(rating.ts RATING_TIERS, S~D). 배치 중이면 그리지 않는다.
- * 칭호(TitleBadge)는 테두리형 알약이라 이것은 채움형 네모로 두어 나란히 서도 구분되게 한다.
+ * MMR 티어 이름표(rating.ts RATING_TIERS, 브론즈~다이아몬드). 배치 중이면 그리지 않는다.
+ * 순위표 칸이 좁아 짧은 이름(short, "다이아")을 쓴다. 칭호(TitleBadge)는 테두리형이라 이것은 채움형 네모로 두어 나란히 서도 구분되게 한다.
  */
 export function RatingTierBadge(props: { rating: number; placed: boolean }) {
   const tier = ratingTierOf(props.rating, props.placed);
@@ -146,8 +146,45 @@ export function RatingTierBadge(props: { rating: number; placed: boolean }) {
   return (
     <span className={`mmr-tier mmr-tier-${tier.key}`}>
       <span className="sr-only">MMR 티어 </span>
-      {tier.name}
+      {tier.short}
     </span>
+  );
+}
+
+/*
+ * MMR 티어 휘장의 부품(24 격자, 선 그림). 직접 그린 도형이다. 어느 게임의 랭크 휘장도 본뜨지 않는다:
+ * 티어 이름을 일반 낱말(브론즈~다이아몬드)로 쓰는 대신 그림까지 닮으면 공식 랭크를 흉내 낸 것으로 읽히기 쉬워서다
+ * (docs/라이엇-정책-웹사이트-조사-2026-11-16.md "2026-12-13 결정"). 높은 티어일수록 부품이 하나씩 붙는다.
+ */
+const EMBLEM_SHIELD = "M12 5L18 7.5V12C18 15.8 15.4 18.6 12 20C8.6 18.6 6 15.8 6 12V7.5L12 5Z";
+const EMBLEM_CHEVRON = "M9 11L12 13.5L15 11";
+const EMBLEM_WINGS = "M6 9L2 7.5L3.5 11L2.5 14L6 14.5M18 9L22 7.5L20.5 11L21.5 14L18 14.5";
+const EMBLEM_CROWN = "M9.5 5.5L9 2L11 3.5L12 1.5L13 3.5L15 2L14.5 5.5";
+const EMBLEM_RIBBONS = "M9 19L7.5 22.5M15 19L16.5 22.5";
+const EMBLEM_GEM = "M12 9.5L14.5 12L12 15L9.5 12Z";
+
+/** 티어별 부품: 브론즈 방패 → 실버 +무늬 → 골드 +날개 → 플래티넘 +왕관 → 다이아몬드 무늬 대신 보석 +리본 꼬리. */
+const TIER_EMBLEM_PARTS: Record<RatingTierKey, string[]> = {
+  d: [EMBLEM_SHIELD],
+  c: [EMBLEM_SHIELD, EMBLEM_CHEVRON],
+  b: [EMBLEM_SHIELD, EMBLEM_CHEVRON, EMBLEM_WINGS],
+  a: [EMBLEM_SHIELD, EMBLEM_CHEVRON, EMBLEM_WINGS, EMBLEM_CROWN],
+  s: [EMBLEM_SHIELD, EMBLEM_GEM, EMBLEM_WINGS, EMBLEM_CROWN, EMBLEM_RIBBONS],
+};
+
+/**
+ * MMR 티어 휘장(개인 기록 요약). 꾸밈이라 화면 읽기에서 숨기고, 뜻은 옆의 티어 이름표가 전한다. 배치 중이면 그리지 않는다.
+ * 색은 티어 색(.mmr-tier-tone-*), 모양·크기는 styles/16-mmr-tier.css(.tier-emblem)이며 그 CSS는 쓰는 화면이 불러온다.
+ */
+export function TierEmblem(props: { rating: number; placed: boolean }) {
+  const tier = ratingTierOf(props.rating, props.placed);
+  if (!tier) return null;
+  return (
+    <svg className={`tier-emblem mmr-tier-tone-${tier.key}`} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      {TIER_EMBLEM_PARTS[tier.key].map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
   );
 }
 

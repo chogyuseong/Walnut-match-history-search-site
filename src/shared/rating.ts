@@ -504,20 +504,23 @@ export interface RatingTier {
 
 /**
  * MMR 구간 이름표. 높은 구간부터 본다. 시작값 설정과 무관하게 경계 숫자를 고정한다(시작값을 바꾸면 처음 놓이는 구간이 달라진다).
- * 이름은 게임 랭크 이름(다이아몬드~브론즈)을 쓰지 않고 S~D 글자로 둔다(2026-11-16, 라이엇 상표·"MMR 계산기" 정책 때문,
- * docs/라이엇-정책-웹사이트-조사-2026-11-16.md). 준비 화면의 1~5티어(숫자)와 헷갈리지 않게 글자를 쓴다.
+ * 이름은 브론즈~다이아몬드다. 2026-11-16 라이엇 정책("공식 랭크의 대체"·"MMR 계산기" 금지) 때문에 S~D 글자로 바꿨다가,
+ * 2026-12-13 사용자 결정으로 되돌렸다. 낱말은 여러 게임이 쓰는 일반 명사라 두고, 라이엇이 시정을 요청하면 S~D로 돌린다
+ * (docs/라이엇-정책-웹사이트-조사-2026-11-16.md "2026-12-13 결정"). 그래서 도움말에 특정 게임·시즌을 들먹이지 않고,
+ * 휘장(rankBadges.tsx TierEmblem)도 직접 그린 도형만 쓴다. key(s~d)는 CSS 클래스(.mmr-tier-*)라 이름을 바꿔도 그대로 둔다.
+ * 준비 화면의 1~5티어(숫자)와 헷갈리지 않게 숫자를 쓰지 않는다.
  * 경계 숫자를 바꾸면 모든 사람의 구간이 달라지니 사용자에게 먼저 묻는다.
  */
 export const RATING_TIERS: readonly RatingTier[] = [
-  { key: "s", name: "S", short: "S", min: 2200 },
-  { key: "a", name: "A", short: "A", min: 1900 },
-  { key: "b", name: "B", short: "B", min: 1520 },
-  { key: "c", name: "C", short: "C", min: 1250 },
-  { key: "d", name: "D", short: "D", min: -Infinity },
+  { key: "s", name: "다이아몬드", short: "다이아", min: 2200 },
+  { key: "a", name: "플래티넘", short: "플래티넘", min: 1900 },
+  { key: "b", name: "골드", short: "골드", min: 1520 },
+  { key: "c", name: "실버", short: "실버", min: 1250 },
+  { key: "d", name: "브론즈", short: "브론즈", min: -Infinity },
 ];
 
 /** 티어 이름표 도움말 한 줄. 화면마다 같은 문장을 쓴다. */
-export const RATING_TIER_HELP = "MMR 구간은 1250·1520·1900·2200점을 경계로 낮은 쪽부터 D·C·B·A·S로 나눠요.";
+export const RATING_TIER_HELP = "MMR 구간은 1250·1520·1900·2200점을 경계로 낮은 쪽부터 브론즈·실버·골드·플래티넘·다이아몬드로 나눠요.";
 
 /** MMR의 티어. 배치 중이면 null(점수가 아직 크게 흔들려 이름을 붙이지 않는다). 보이는 정수로 비교한다. */
 export function ratingTierOf(rating: number, placed: boolean): RatingTier | null {
