@@ -433,6 +433,24 @@ test("랭킹 탭: MMR 랭킹 → 추이 펼치기 → 이름으로 개인 통계
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+// 티어 칸 폭(11-frame-tables-ranking.css .mmr-grid)이 좁으면 이름표가 옆 "최근 변동" 칸으로 넘쳐 숫자와 겹친다.
+// 문서 전체 넘침 검사로는 안 잡혀 칸마다 잰다. 예시 모임에는 플래티넘이 없어 가장 긴 "플래티넘 IV"를 넣어 본다.
+for (const width of [768, 1440]) {
+  test(`MMR 랭킹 ${width}px: 가장 긴 티어 이름표도 티어 칸 안에 들어간다`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/#/demo/ranking");
+    const cells = page.locator(".mmr-row .c-tier");
+    await expect(cells.first()).toBeVisible();
+    const spills = await cells.evaluateAll((all) => {
+      // 이름표 글자는 "골드"·" "·"III"처럼 여러 조각이라 화면 읽기용 머리말만 남기고 통째로 바꾼다.
+      const label = all[0]!.querySelector(".mmr-tier")!;
+      label.replaceChildren(label.querySelector(".sr-only")!, "플래티넘 IV");
+      return all.filter((cell) => cell.scrollWidth > cell.clientWidth + 1).map((cell) => cell.textContent);
+    });
+    expect(spills).toEqual([]);
+  });
+}
+
 test("검색 → 개인 통계 → 그래프 분석 보기: 그 사람을 고른 채로 분석이 열린다(예시 모임, 휴대폰 폭)", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/demo/search");

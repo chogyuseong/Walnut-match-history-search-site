@@ -2,7 +2,8 @@
    모스트 챔피언, 라인 탭 비율. 해외 전적 사이트(deeplol) 표를 참고했다.
    styles.css의 @import 목록에 넣지 않고 두 화면이 직접 불러 그 화면 조각과 함께 받는다. 첫 화면 CSS·JS 예산
    (scripts/check-bundle.mjs, brotli 97KB)을 넘지 않게 하려는 것으로 13-prep-board.css와 같은 방식이다. 지연 로딩이라 styles.css보다
-   뒤에 붙으므로, 같은 명시도의 기존 규칙(.meter-mid·.delta-chip)을 여기서 덮는다.
+   뒤에 붙으므로, 같은 명시도의 기존 규칙(.delta-chip)을 여기서 덮는다. 한 번 불러오면 다른 화면으로 가도 남으니
+   덮는 규칙은 이 파일의 클래스(.rank-shift 등)와 함께 걸어 두 화면 밖으로 새지 않게 한다.
    design-audit와 theme-contrast 테스트는 이 폴더의 .css를 모두 읽으므로 규칙 검사는 그대로 받는다. */
 
 /* 승·패 수 막대(rateMeters.tsx WinLossCount, MMR 랭킹 "경기"·챔피언 티어 "판" 열). CLAUDE.md 5절 예외(2026-12-13):

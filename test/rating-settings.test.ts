@@ -4,16 +4,18 @@ import { mmrRanking, ratingTierCounts } from "../src/shared/ranking";
 import {
   computeRatings,
   DEFAULT_RATING_OPTIONS,
+  placedPeakOf,
   RATING_TIERS,
   ratingBandOf,
   ratingDivisionOf,
   ratingOptionsOf,
   ratingTierOf,
+  type PersonRating,
 } from "../src/shared/rating";
 import type { MatchView, Snapshot, Team } from "../src/shared/types";
 import { api, requestId, setupGroup, snapshot, type TestGroup } from "./helpers";
 
-// MMR 시작값 설정(Settings.ratingStart)과 S~D 티어 이름표(rating.ts RATING_TIERS).
+// MMR 시작값 설정(Settings.ratingStart)과 브론즈~다이아몬드 티어 이름표(rating.ts RATING_TIERS).
 // K 둘(ratingKPlacement·ratingK)은 Elo 시절 설정이라 계산에 쓰지 않지만, 저장된 값·백업이 거절되지 않게 서버는 받는다.
 
 function match(no: number, winner: Team): MatchView {
@@ -99,6 +101,17 @@ describe("MMR 티어 이름표(브론즈~다이아몬드, 경계 1250·1520·190
     expect([div(0), div(1062), div(1063), div(1249)]).toEqual(["IV", "IV", "III", "I"]);
     expect([div(2200), div(2275), div(2424), div(2425), div(3000)]).toEqual(["IV", "III", "II", "I", "I"]);
     expect([div(1900), div(1975), div(2199)]).toEqual(["IV", "III", "I"]);
+  });
+
+  it("최고 티어는 배치를 마친 뒤의 값으로만 본다(배치 중 잠깐 찍은 점수는 빼고)", () => {
+    const point = (after: number) => ({ after }) as PersonRating["history"][number];
+    // 배치 3경기: 1·2번째 경기 직후 값(2000·1950)은 배치 중이라 빠지고, 3번째(배치 완료)부터 본다.
+    const rating = { rating: 1500, history: [2000, 1950, 1600, 1700, 1500].map(point) };
+    expect(placedPeakOf(rating, 3)).toBe(1700);
+    // 지금이 가장 높으면 지금 값
+    expect(placedPeakOf({ rating: 1800, history: rating.history }, 3)).toBe(1800);
+    // 아직 배치 중이면 지금 값
+    expect(placedPeakOf({ rating: 1500, history: rating.history.slice(0, 2) }, 3)).toBe(1500);
   });
 
   it("시작값을 바꿔도 구간 숫자는 그대로다(처음 놓이는 티어만 달라진다)", () => {

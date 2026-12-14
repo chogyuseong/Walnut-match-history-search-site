@@ -1,10 +1,10 @@
 /*
  * 개인 기록 화면(Person.tsx) 맨 위의 "내전 티어" 카드. 전적 사이트의 랭크 카드처럼 큰 휘장 + 티어 이름 + 점수를 한 덩어리로 보여 준다
  * (2026-12-14 사용자 요청, 캡처로 받은 배치만 참고했고 그림·색은 이 사이트 것이다).
- * 윗줄은 지금 티어와 누적 승패, 아랫줄은 지금까지 가장 높았던 MMR의 티어다. MMR은 범위 필터와 무관한 누적 기준이라
+ * 윗줄은 지금 티어와 누적 승패, 아랫줄은 배치를 마친 뒤 가장 높았던 MMR의 티어다(지금이 최고면 아랫줄 대신 윗줄 티어 이름 옆에 "최고 기록" 배지). MMR은 범위 필터와 무관한 누적 기준이라
  * 범위가 붙는 "요약" 카드와 나눠 두었다. 배치 중에는 휘장 대신 진행 판수를 쓴다(낮은 티어처럼 보이지 않게).
  */
-import { ratingDivisionOf, ratingTierOf, RATING_RECENT_GAMES, RATING_TIER_HELP, shownRating, signedDelta, type PersonRating } from "../shared/rating";
+import { placedPeakOf, ratingDivisionOf, ratingTierOf, RATING_RECENT_GAMES, RATING_TIER_HELP, shownRating, signedDelta, type PersonRating } from "../shared/rating";
 import { rateHueText, rateText } from "./format";
 import { TierEmblem } from "./rankBadges";
 import { Help } from "./screenKit";
@@ -21,7 +21,9 @@ export function TierCard(props: { rating: PersonRating; standing: TierStanding; 
   const { rating, standing } = props;
   const placed = standing.done;
   const tier = ratingTierOf(rating.rating, placed);
-  const peakTier = ratingTierOf(rating.peak, placed);
+  const placedPeak = placedPeakOf(rating, props.placementGames);
+  const peakIsNow = shownRating(placedPeak) === shownRating(rating.rating);
+  const peakTier = peakIsNow ? null : ratingTierOf(placedPeak, placed);
   const wins = standing.wins ?? 0;
   const losses = standing.losses ?? 0;
   const games = wins + losses;
@@ -38,6 +40,7 @@ export function TierCard(props: { rating: PersonRating; standing: TierStanding; 
           {tier ? (
             <p className={`tier-card-name mmr-tier-tone-${tier.key}`}>
               {tier.name} {ratingDivisionOf(rating.rating, placed)}
+              {peakIsNow && <span className="tier-card-badge is-inline">최고 기록</span>}
             </p>
           ) : (
             <p className="tier-card-name">배치 진행 중</p>
@@ -59,13 +62,13 @@ export function TierCard(props: { rating: PersonRating; standing: TierStanding; 
       {peakTier && (
         <div className="tier-card-row is-peak">
           <div className="tier-card-frame">
-            <TierEmblem rating={rating.peak} placed={placed} />
+            <TierEmblem rating={placedPeak} placed={placed} />
           </div>
           <div>
             <p className={`tier-card-name mmr-tier-tone-${peakTier.key}`}>
-              {peakTier.name} {ratingDivisionOf(rating.peak, placed)}
+              {peakTier.name} {ratingDivisionOf(placedPeak, placed)}
             </p>
-            <p className="tier-card-sub">MMR {shownRating(rating.peak)}</p>
+            <p className="tier-card-sub">MMR {shownRating(placedPeak)}</p>
           </div>
           <span className="tier-card-badge">최고 기록</span>
         </div>

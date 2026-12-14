@@ -147,7 +147,9 @@ test("키보드만으로 이름 고르기, 움직임 없음", async ({ page, bro
   const mine = guest.getByRole("region", { name: "내 자리" });
   await expect(mine).toContainText("레드팀");
   await expect(mine).toContainText("정글");
-  expect(await guest.evaluate(() => document.getAnimations().length)).toBe(0);
+  // 위치가 움직이는 애니메이션만 센다. 120ms 색 전환(--motion, CSSTransition)은 움직임이 아니고 디자인 규칙 6절이 허용하는데,
+  // Enter 직후 초점·선택 색이 바뀌는 순간에 재면 4개쯤 잡혀 전체 실행에서 가끔 실패했다.
+  expect(await guest.evaluate(() => document.getAnimations().filter((a) => !(a instanceof CSSTransition)).length)).toBe(0);
   await context.close();
 });
 

@@ -470,6 +470,15 @@ export function shownRating(rating: number): number {
   return Math.round(rating);
 }
 
+/**
+ * 배치를 마친 뒤의 최고 MMR(개인 기록 "내전 티어" 카드의 최고 티어). PersonRating.peak는 배치 중 값까지 넣어,
+ * 배치 중 잠깐 찍은 점수가 최고 티어 이름을 얻는 것을 막으려고 따로 둔다. history[i]는 i+1번째 경기 직후라
+ * 배치를 마친 경기는 placementGames−1번 칸부터다. 아직 배치 중이면 지금 값이다(카드가 티어를 붙이지 않는다).
+ */
+export function placedPeakOf(rating: Pick<PersonRating, "rating" | "history">, placementGames: number): number {
+  return Math.max(rating.rating, ...rating.history.slice(placementGames - 1).map((point) => point.after));
+}
+
 /** 부호를 붙인 정수 변화: "+12" · "−5" · "0". */
 export function signedDelta(delta: number): string {
   const value = Math.round(delta);

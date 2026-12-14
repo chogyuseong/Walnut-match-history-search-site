@@ -3,7 +3,8 @@ import { satisfies, type TeamConstraint } from "./recommend";
 import { DRAFT_FORMAT_VERSION, HISTORY_MAX, normalizeDraftSide, swapSides } from "./storedDraft";
 import { POSITIONS, TEAMS, type MatchView, type Position, type SeriesFormat, type Team } from "./types";
 
-// 편성 섞기를 쓰는 모듈(priority·recommend·rotation)과 테스트는 여기서 가져간다. 본문은 잎 모듈 random.ts에 있다.
+// 편성 섞기를 쓰는 모듈(priority·rotation)과 테스트는 여기서 가져간다. 본문은 잎 모듈 random.ts에 있다.
+// recommend.ts는 random.ts에서 바로 가져간다(draft.ts가 recommend.ts를 가져오므로 여기서 받으면 서로 가져오는 순환이 된다).
 export { rngFromSeed } from "./random";
 
 export interface DraftPerson {

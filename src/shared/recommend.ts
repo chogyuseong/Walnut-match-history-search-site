@@ -1,4 +1,4 @@
-import { rngFromSeed } from "./draft";
+import { rngFromSeed } from "./random";
 import type { GroupWeights, MatchView, Settings } from "./types";
 
 /**

@@ -82,6 +82,18 @@
   font-weight: 500;
   color: var(--ih-text-secondary);
 }
+/* 지금이 최고 기록일 때 24px 티어 이름 옆에 붙는 배지. 이름의 티어 색을 물려받지 않게 색은 위 규칙 그대로 둔다.
+   좁은 폭(360px)에서는 배지가 이름 아래로 내려가는데, 들여쓰기 없이 왼쪽에 붙도록 여백 대신 flex 간격을 쓴다. */
+.tier-card-name:has(.is-inline) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.tier-card-badge.is-inline {
+  line-height: 1.5;
+  white-space: nowrap;
+}
 .tier-emblem {
   width: 72px;
   height: 72px;
