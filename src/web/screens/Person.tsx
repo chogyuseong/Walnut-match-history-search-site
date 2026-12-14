@@ -21,10 +21,7 @@ import {
 import { LANE_RIVAL_MIN, laneRivals, laneRivalSummary, pairRecord } from "../../shared/headToHead";
 import {
   computeRatings,
-  RATING_RECENT_GAMES,
   ratingTrend,
-  shownRating,
-  signedDelta,
   ratingOptionsOf,
   RATING_TIER_HELP,
 } from "../../shared/rating";
@@ -40,10 +37,10 @@ import { useSeriesBadges } from "../seriesPanel";
 import { BackLink, Help, ScreenHead, FilterBar } from "../screenKit";
 import { FormDots, Meter, RateBar, RateRing, WinLossBar } from "../rateMeters";
 import { PosLabel } from "../roleIcon";
-import { ComboBadge, RatingTierBadge, RivalBadge, TierEmblem, TitleBadge } from "../rankBadges";
+import { ComboBadge, RivalBadge, TitleBadge } from "../rankBadges";
 import { RatingTrendLine, TrendLine } from "../trendLines";
+import { TierCard } from "../tierCard";
 import { ScopeBasis, ScopePicker, scopeSuffix, useRouteScope } from "../routeScope";
-import "../styles/16-mmr-tier.css";
 
 function rate(tally: Tally): string {
   return rateText(tally.wins, tally.games);
@@ -385,6 +382,10 @@ export function Person(props: {
       </FilterBar>
       <ScopeBasis snapshot={snapshot} scope={scope} matches={joined} countPrefix="참여 " />
 
+      {rating && rating.games > 0 && (
+        <TierCard rating={rating} standing={placement} placementGames={placementGames} />
+      )}
+
       <section className="card person-summary full" aria-label="요약">
         {/* 범위는 이 첫 제목과 화면 설명에만 쓴다. 아래 제목마다 "(2026 시즌)"을 붙이면 같은 말이 여덟 번 되풀이된다. */}
         <h2>요약 ({scopeLabel})</h2>
@@ -409,20 +410,6 @@ export function Person(props: {
                   ? `배치 완료 · 누적 ${placement.games}경기 (누적 기준)`
                   : `배치 진행 중 · ${placement.games}/${placementGames}경기 (누적 기준)`}
               </p>
-              {rating && rating.games > 0 && (
-                <p className="ps-rating with-emblem">
-                  <TierEmblem rating={rating.rating} placed={placement.done} />
-                  {/* 고리 옆 칸이 좁은 폰에서 "최근 / 10경기 −20"처럼 항목 중간이 갈리지 않게 항목마다 묶는다. */}
-                  <span className="rating-num">
-                    <span className="nowrap">MMR {shownRating(rating.rating)}</span> ·{" "}
-                    <span className="nowrap">최고 {shownRating(rating.peak)}</span> ·{" "}
-                    <span className="nowrap">
-                      최근 {Math.min(RATING_RECENT_GAMES, rating.games)}경기 {signedDelta(rating.delta10)}
-                    </span>
-                  </span>{" "}
-                  <RatingTierBadge rating={rating.rating} placed={placement.done} />
-                </p>
-              )}
               {placement.title && (
                 <p className="hint">
                   칭호 <TitleBadge name={placement.title} grade={placement.grade} />

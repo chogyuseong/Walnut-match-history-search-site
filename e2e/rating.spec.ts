@@ -139,7 +139,11 @@ test("랭킹 MMR 순 · 개인 통계 MMR · 두 사람 비교 MMR 차 · 랭킹
   await page.goto(`/#/p/${idOf("선수01")}`);
   await expect(page.getByRole("heading", { level: 1, name: "선수01" })).toBeVisible();
   const summary = page.getByRole("region", { name: "요약" });
-  await expect(summary).toContainText("MMR 1345 · 최고 1345 · 최근 2경기 +145");
+  // MMR은 요약 위 "내전 티어" 카드에 둔다(누적 기준). 2경기라 아직 배치 중이어서 티어 이름·최고 줄 대신 진행 판수를 쓴다.
+  const tierCard = page.getByRole("region", { name: "내전 티어" });
+  await expect(tierCard).toContainText("배치 진행 중");
+  await expect(tierCard).toContainText("MMR 1345 · 최근 2경기 +145");
+  await expect(tierCard).not.toContainText("최고 기록");
   const ratingTrend = summary.getByRole("img", { name: /^MMR 추이/ });
   await expect(ratingTrend).toBeVisible();
   await expect(ratingTrend).toHaveAttribute("aria-label", /^MMR 추이: 시작 1200에서 2경기째 1345/);
@@ -148,7 +152,7 @@ test("랭킹 MMR 순 · 개인 통계 MMR · 두 사람 비교 MMR 차 · 랭킹
 
   // 범위를 바꿔도 MMR은 누적 그대로다.
   await page.getByRole("group", { name: "범위" }).getByRole("button", { name: "오늘", exact: true }).click();
-  await expect(summary).toContainText("MMR 1345");
+  await expect(tierCard).toContainText("MMR 1345");
 
   // 두 사람 비교: 두 사람의 MMR과 MMR 차(첫 번째 사람 기준).
   await page.goto(`/#/compare/${idOf("선수01")}/${idOf("선수10")}`);

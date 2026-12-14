@@ -152,37 +152,50 @@ export function RatingTierBadge(props: { rating: number; placed: boolean }) {
 }
 
 /*
- * MMR 티어 휘장의 부품(24 격자, 선 그림). 직접 그린 도형이다. 어느 게임의 랭크 휘장도 본뜨지 않는다:
+ * MMR 티어 휘장의 부품(48 격자, 채운 도형). 직접 그린 것이다. 어느 게임의 랭크 휘장도 본뜨지 않는다:
  * 티어 이름을 일반 낱말(브론즈~다이아몬드)로 쓰는 대신 그림까지 닮으면 공식 랭크를 흉내 낸 것으로 읽히기 쉬워서다
- * (docs/라이엇-정책-웹사이트-조사-2026-11-16.md "2026-12-13 결정"). 높은 티어일수록 부품이 하나씩 붙는다.
+ * (docs/라이엇-정책-웹사이트-조사-2026-11-16.md "2026-12-13 결정"). 높은 티어일수록 날개가 커지고 부품이 붙는다.
+ * 배열 순서가 그리는 순서라 날개를 방패보다 앞에 적어야 방패가 위에 온다.
  */
-const EMBLEM_SHIELD = "M12 5L18 7.5V12C18 15.8 15.4 18.6 12 20C8.6 18.6 6 15.8 6 12V7.5L12 5Z";
-const EMBLEM_CHEVRON = "M9 11L12 13.5L15 11";
-const EMBLEM_WINGS = "M6 9L2 7.5L3.5 11L2.5 14L6 14.5M18 9L22 7.5L20.5 11L21.5 14L18 14.5";
-const EMBLEM_CROWN = "M9.5 5.5L9 2L11 3.5L12 1.5L13 3.5L15 2L14.5 5.5";
-const EMBLEM_RIBBONS = "M9 19L7.5 22.5M15 19L16.5 22.5";
-const EMBLEM_GEM = "M12 9.5L14.5 12L12 15L9.5 12Z";
+type EmblemLayer = "wing" | "body" | "inner" | "core";
+type EmblemPart = [layer: EmblemLayer, d: string];
 
-/** 티어별 부품: 브론즈 방패 → 실버 +무늬 → 골드 +날개 → 플래티넘 +왕관 → 다이아몬드 무늬 대신 보석 +리본 꼬리. */
-const TIER_EMBLEM_PARTS: Record<RatingTierKey, string[]> = {
-  d: [EMBLEM_SHIELD],
-  c: [EMBLEM_SHIELD, EMBLEM_CHEVRON],
-  b: [EMBLEM_SHIELD, EMBLEM_CHEVRON, EMBLEM_WINGS],
-  a: [EMBLEM_SHIELD, EMBLEM_CHEVRON, EMBLEM_WINGS, EMBLEM_CROWN],
-  s: [EMBLEM_SHIELD, EMBLEM_GEM, EMBLEM_WINGS, EMBLEM_CROWN, EMBLEM_RIBBONS],
+const EMBLEM_SHIELD: EmblemPart = ["body", "M24 12L34 17V27C34 33 30 37.5 24 40C18 37.5 14 33 14 27V17Z"];
+const EMBLEM_HOLLOW: EmblemPart = ["inner", "M24 17L30 20V27C30 30.5 27.6 33.3 24 35C20.4 33.3 18 30.5 18 27V20Z"];
+const EMBLEM_DOT: EmblemPart = ["core", "M24 22L27.5 26L24 30L20.5 26Z"];
+const EMBLEM_CHEVRON: EmblemPart = ["core", "M20 22L24 25L28 22V27L24 30L20 27Z"];
+const EMBLEM_GEM: EmblemPart = ["core", "M24 20L29 26L24 33L19 26Z"];
+const EMBLEM_WINGS: EmblemPart = [
+  "wing",
+  "M16 19L4 15L8 22L5 25L16 30ZM32 19L44 15L40 22L43 25L32 30Z",
+];
+const EMBLEM_GREAT_WINGS: EmblemPart = [
+  "wing",
+  "M16 17L2 9L6 18L2 20L8 25L5 28L16 33ZM32 17L46 9L42 18L46 20L40 25L43 28L32 33Z",
+];
+const EMBLEM_CROWN: EmblemPart = ["body", "M18 13L17 5L21 8L24 3L27 8L31 5L30 13L24 10Z"];
+const EMBLEM_TAIL: EmblemPart = ["body", "M20 40L24 47L28 40L24 42Z"];
+
+/** 티어별 부품: 브론즈 방패 → 실버 +갈매기 무늬 → 골드 +날개 → 플래티넘 큰 날개·왕관 → 다이아몬드 보석·꼬리. */
+const TIER_EMBLEM_PARTS: Record<RatingTierKey, EmblemPart[]> = {
+  d: [EMBLEM_SHIELD, EMBLEM_HOLLOW, EMBLEM_DOT],
+  c: [EMBLEM_SHIELD, EMBLEM_HOLLOW, EMBLEM_CHEVRON],
+  b: [EMBLEM_WINGS, EMBLEM_SHIELD, EMBLEM_HOLLOW, EMBLEM_CHEVRON],
+  a: [EMBLEM_GREAT_WINGS, EMBLEM_CROWN, EMBLEM_SHIELD, EMBLEM_HOLLOW, EMBLEM_CHEVRON],
+  s: [EMBLEM_GREAT_WINGS, EMBLEM_CROWN, EMBLEM_TAIL, EMBLEM_SHIELD, EMBLEM_HOLLOW, EMBLEM_GEM],
 };
 
 /**
- * MMR 티어 휘장(개인 기록 요약). 꾸밈이라 화면 읽기에서 숨기고, 뜻은 옆의 티어 이름표가 전한다. 배치 중이면 그리지 않는다.
- * 색은 티어 색(.mmr-tier-tone-*), 모양·크기는 styles/16-mmr-tier.css(.tier-emblem)이며 그 CSS는 쓰는 화면이 불러온다.
+ * MMR 티어 휘장(개인 기록의 내전 티어 카드). 꾸밈이라 화면 읽기에서 숨기고, 뜻은 옆의 티어 이름 글자가 전한다.
+ * 색은 티어 색(.mmr-tier-tone-*), 크기는 styles/16-mmr-tier.css(.tier-emblem)이며 그 CSS는 쓰는 화면이 불러온다.
  */
 export function TierEmblem(props: { rating: number; placed: boolean }) {
   const tier = ratingTierOf(props.rating, props.placed);
   if (!tier) return null;
   return (
-    <svg className={`tier-emblem mmr-tier-tone-${tier.key}`} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      {TIER_EMBLEM_PARTS[tier.key].map((d) => (
-        <path key={d} d={d} />
+    <svg className={`tier-emblem mmr-tier-tone-${tier.key}`} viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      {TIER_EMBLEM_PARTS[tier.key].map(([layer, d]) => (
+        <path key={d} className={`emblem-${layer}`} d={d} />
       ))}
     </svg>
   );

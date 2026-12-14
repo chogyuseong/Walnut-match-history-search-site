@@ -145,11 +145,11 @@ test("랭킹·검색·개인 통계·시즌", async ({ page }) => {
   await expect(tiles.locator("div").filter({ hasText: "어려운 상대" })).toContainText(locked);
   await expect(page.getByRole("group", { name: "시너지·상대 전적 순서" })).toHaveCount(0);
 
-  // 화면 순서: 요약 → 최근 경기(한 줄씩 5개) → 최근 → 라인별 → 진영별 → 시너지 → 상대 전적 → 다른 플레이어와 비교(2026-11-07, 2026-11-08 이름 바꿈) → 참여 경기(맨 아래).
+  // 화면 순서: 내전 티어(누적 MMR, 2026-12-14) → 요약 → 최근 경기(한 줄씩 5개) → 최근 → 라인별 → 진영별 → 시너지 → 상대 전적 → 다른 플레이어와 비교(2026-11-07, 2026-11-08 이름 바꿈) → 참여 경기(맨 아래).
   const order = await page
     .getByRole("region")
     .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("aria-label")));
-  expect(order).toEqual(["요약", "세부 기록", "최근 경기", "최근", "라인별", "진영별", "시너지", "상대 전적", "다른 플레이어와 비교", "맞라인 상대", "참여 경기"]);
+  expect(order).toEqual(["내전 티어", "요약", "세부 기록", "최근 경기", "최근", "라인별", "진영별", "시너지", "상대 전적", "다른 플레이어와 비교", "맞라인 상대", "참여 경기"]);
   // 참여 경기는 최근 10경기만 먼저 그리고 "더 보기"로 나머지를 연다.
   const played = page.getByRole("region", { name: "참여 경기" });
   await expect(played.getByRole("listitem")).toHaveCount(10);
