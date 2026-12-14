@@ -77,7 +77,7 @@ test("배치 경기 수를 바꾸면 개인 통계의 배치 문구가 그 수�
   const save = section.getByRole("button", { name: "저장" });
   await expect(input).toHaveValue("10");
   await input.fill("0");
-  await expect(section.getByRole("alert")).toContainText("배치 경기 수는 1~30 사이 정수");
+  await expect(section.getByRole("alert")).toContainText("배치 경기 수는 1~50 사이 정수");
   await expect(save).toBeDisabled();
   await input.fill("3");
   await save.click();

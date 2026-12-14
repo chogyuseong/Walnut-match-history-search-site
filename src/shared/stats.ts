@@ -10,9 +10,13 @@ import type { MatchView, Settings, Snapshot } from "./types";
  * 모임 설정(Settings.placementGames)에 값이 없으면 이 값을 쓴다. 바꾸면 그 설정을 저장하지 않은 모든 모임의 배치가 달라진다.
  */
 export const PLACEMENT_GAMES_DEFAULT = 10;
-/** 설정에서 고를 수 있는 배치 경기 수 범위. 서버 검증과 설정 화면 입력 칸이 같이 쓴다. */
+/**
+ * 설정에서 고를 수 있는 배치 경기 수 범위. 서버 검증과 설정 화면 입력 칸이 같이 쓴다.
+ * 상한은 처음 30이었는데, 운영 모임이 50판을 배치 기준으로 쓰기로 해 50으로 올렸다(2026-12-14 사용자 요청).
+ * 50이면 랭킹의 "누적 50경기 이상" 묶음(insights.RANKING_VETERAN_GAMES)과 배치 완료가 같아져 "배치 완료(50경기 미만)" 묶음은 빈다.
+ */
 export const PLACEMENT_GAMES_MIN = 1;
-export const PLACEMENT_GAMES_MAX = 30;
+export const PLACEMENT_GAMES_MAX = 50;
 
 /** 모임 설정의 배치 경기 수. 저장한 적이 없으면 기본값이다. */
 export function placementGamesOf(settings: Pick<Settings, "placementGames">): number {

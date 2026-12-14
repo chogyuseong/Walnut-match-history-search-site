@@ -120,7 +120,7 @@ export interface Settings {
    */
   teamDiversity?: boolean;
   /**
-   * 배치 경기 수(1~30 정수, stats.ts PLACEMENT_GAMES_MIN/MAX). 공개 정보라 조회 응답에도 나간다.
+   * 배치 경기 수(1~50 정수, stats.ts PLACEMENT_GAMES_MIN/MAX). 공개 정보라 조회 응답에도 나간다.
    * 없음(undefined) = 한 번도 저장하지 않음 → 기본 10(placementGamesOf). 바꾸면 지난 경기까지 다시 계산된다.
    */
   placementGames?: number;

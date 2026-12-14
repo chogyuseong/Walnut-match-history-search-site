@@ -11,7 +11,7 @@ import { DEFAULT_TITLE_BANDS, standings } from "../src/shared/titles";
 import type { MatchView, Snapshot, Team } from "../src/shared/types";
 import { api, requestId, setupGroup, snapshot, type TestGroup } from "./helpers";
 
-// 배치 경기 수 설정(Settings.placementGames): 기본 10, 1~30. 계산 함수는 넘겨받은 값을 따른다.
+// 배치 경기 수 설정(Settings.placementGames): 기본 10, 1~50. 계산 함수는 넘겨받은 값을 따른다.
 
 function match(no: number, winner: Team): MatchView {
   const playedAt = new Date(Date.UTC(2026, 9, 1) + no * 3600_000).toISOString();
@@ -43,7 +43,7 @@ describe("배치 경기 수 설정(계산)", () => {
     expect(placementGamesOf({})).toBe(PLACEMENT_GAMES_DEFAULT);
     expect(placementGamesOf({})).toBe(10);
     expect(placementGamesOf({ placementGames: 5 })).toBe(5);
-    expect([PLACEMENT_GAMES_MIN, PLACEMENT_GAMES_MAX]).toEqual([1, 30]);
+    expect([PLACEMENT_GAMES_MIN, PLACEMENT_GAMES_MAX]).toEqual([1, 50]);
   });
 
   it("배치 경기 수는 MMR 계산 자체를 바꾸지 않는다(배치·티어·이변 판정에만 쓴다)", () => {
@@ -78,20 +78,20 @@ describe("배치 경기 수 설정 저장(서버)", () => {
     });
   }
 
-  it("1~30 정수만 받고, 저장한 값은 운영자·조회 응답 모두에 나간다", async () => {
+  it("1~50 정수만 받고, 저장한 값은 운영자·조회 응답 모두에 나간다", async () => {
     const g = await setupGroup(10);
     expect((await snapshot(g)).group.settings.placementGames).toBeUndefined();
-    for (const bad of [0, 31, 5.5, "10", null]) {
+    for (const bad of [0, 51, 5.5, "10", null]) {
       const res = await save(g, bad);
       expect(res.status).toBe(400);
       expect((res.body as { error: { code: string } }).error.code).toBe("INVALID_FIELD");
     }
     expect((await save(g, 1)).status).toBe(200);
     expect((await snapshot(g)).group.settings.placementGames).toBe(1);
-    expect((await save(g, 30)).status).toBe(200);
+    expect((await save(g, 50)).status).toBe(200);
     const snap = await snapshot(g);
-    expect(snap.group.settings.placementGames).toBe(30);
+    expect(snap.group.settings.placementGames).toBe(50);
     const view = await api<Snapshot>(null, "GET", `/api/view/${snap.group.viewToken}`);
-    expect(view.body.group.settings.placementGames).toBe(30);
+    expect(view.body.group.settings.placementGames).toBe(50);
   });
 });
