@@ -124,7 +124,7 @@ test("MMR 시작 점수를 바꾸면 랭킹 숫자와 티어가 다시 계산된
   const rows = page.getByRole("region", { name: "MMR 순위표" }).getByRole("listitem");
   await page.goto("/#/ranking");
   await expect(rows.first()).toContainText("1290");
-  await expect(rows.first().locator(".mmr-tier")).toHaveText("MMR 티어 실버");
+  await expect(rows.first().locator(".mmr-tier")).toHaveText("MMR 티어 실버 IV");
 
   await page.goto("/#/group");
   const section = page.getByRole("region", { name: "MMR 설정" });
@@ -135,7 +135,7 @@ test("MMR 시작 점수를 바꾸면 랭킹 숫자와 티어가 다시 계산된
 
   await page.goto("/#/ranking");
   await expect(rows.first()).toContainText("1590");
-  await expect(rows.first().locator(".mmr-tier")).toHaveText("MMR 티어 골드");
+  await expect(rows.first().locator(".mmr-tier")).toHaveText("MMR 티어 골드 IV");
   await expect(rows.last()).toContainText("1410");
   // 티어 분포는 요약 카드에서 순위표 아래 한 줄로 내렸다(디자인 4단계).
   await expect(page.locator(".mmr-tier-counts")).toHaveText("티어 분포 10명 · 골드 5 · 실버 5");

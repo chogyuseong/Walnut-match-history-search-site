@@ -6,6 +6,7 @@ import {
   DEFAULT_RATING_OPTIONS,
   RATING_TIERS,
   ratingBandOf,
+  ratingDivisionOf,
   ratingOptionsOf,
   ratingTierOf,
 } from "../src/shared/rating";
@@ -76,6 +77,28 @@ describe("MMR 티어 이름표(브론즈~다이아몬드, 경계 1250·1520·190
 
   it("배치 중이면 티어가 없다", () => {
     expect(ratingTierOf(2500, false)).toBeNull();
+    expect(ratingDivisionOf(2500, false)).toBeNull();
+  });
+
+  it("단계: 티어 구간을 IV~I로 4등분하고, 끝이 열린 브론즈·다이아몬드는 1000·2500까지로 본다", () => {
+    const div = (rating: number) => ratingDivisionOf(rating, true);
+    // 골드 1520~1899, 95점씩
+    expect([div(1520), div(1614), div(1615), div(1709), div(1710), div(1804), div(1805), div(1899)]).toEqual([
+      "IV",
+      "IV",
+      "III",
+      "III",
+      "II",
+      "II",
+      "I",
+      "I",
+    ]);
+    // 실버 67.5점 폭: 경계 1317.5는 정수 1318부터 III
+    expect([div(1250), div(1317), div(1318), div(1519)]).toEqual(["IV", "IV", "III", "I"]);
+    // 브론즈 1000 미만은 IV, 다이아몬드 2500 이상은 I
+    expect([div(0), div(1062), div(1063), div(1249)]).toEqual(["IV", "IV", "III", "I"]);
+    expect([div(2200), div(2275), div(2424), div(2425), div(3000)]).toEqual(["IV", "III", "II", "I", "I"]);
+    expect([div(1900), div(1975), div(2199)]).toEqual(["IV", "III", "I"]);
   });
 
   it("시작값을 바꿔도 구간 숫자는 그대로다(처음 놓이는 티어만 달라진다)", () => {

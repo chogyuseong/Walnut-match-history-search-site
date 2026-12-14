@@ -4,7 +4,7 @@
  * 윗줄은 지금 티어와 누적 승패, 아랫줄은 지금까지 가장 높았던 MMR의 티어다. MMR은 범위 필터와 무관한 누적 기준이라
  * 범위가 붙는 "요약" 카드와 나눠 두었다. 배치 중에는 휘장 대신 진행 판수를 쓴다(낮은 티어처럼 보이지 않게).
  */
-import { ratingTierOf, RATING_RECENT_GAMES, RATING_TIER_HELP, shownRating, signedDelta, type PersonRating } from "../shared/rating";
+import { ratingDivisionOf, ratingTierOf, RATING_RECENT_GAMES, RATING_TIER_HELP, shownRating, signedDelta, type PersonRating } from "../shared/rating";
 import { rateHueText, rateText } from "./format";
 import { TierEmblem } from "./rankBadges";
 import { Help } from "./screenKit";
@@ -36,7 +36,9 @@ export function TierCard(props: { rating: PersonRating; standing: TierStanding; 
         </div>
         <div>
           {tier ? (
-            <p className={`tier-card-name mmr-tier-tone-${tier.key}`}>{tier.name}</p>
+            <p className={`tier-card-name mmr-tier-tone-${tier.key}`}>
+              {tier.name} {ratingDivisionOf(rating.rating, placed)}
+            </p>
           ) : (
             <p className="tier-card-name">배치 진행 중</p>
           )}
@@ -60,7 +62,9 @@ export function TierCard(props: { rating: PersonRating; standing: TierStanding; 
             <TierEmblem rating={rating.peak} placed={placed} />
           </div>
           <div>
-            <p className={`tier-card-name mmr-tier-tone-${peakTier.key}`}>{peakTier.name}</p>
+            <p className={`tier-card-name mmr-tier-tone-${peakTier.key}`}>
+              {peakTier.name} {ratingDivisionOf(rating.peak, placed)}
+            </p>
             <p className="tier-card-sub">MMR {shownRating(rating.peak)}</p>
           </div>
           <span className="tier-card-badge">최고 기록</span>

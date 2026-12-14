@@ -508,7 +508,7 @@ export interface RatingTier {
  * 2026-12-13 사용자 결정으로 되돌렸다. 낱말은 여러 게임이 쓰는 일반 명사라 두고, 라이엇이 시정을 요청하면 S~D로 돌린다
  * (docs/라이엇-정책-웹사이트-조사-2026-11-16.md "2026-12-13 결정"). 그래서 도움말에 특정 게임·시즌을 들먹이지 않고,
  * 휘장(rankBadges.tsx TierEmblem)도 직접 그린 도형만 쓴다. key(s~d)는 CSS 클래스(.mmr-tier-*)라 이름을 바꿔도 그대로 둔다.
- * 준비 화면의 1~5티어(숫자)와 헷갈리지 않게 숫자를 쓰지 않는다.
+ * 준비 화면의 1~5티어(숫자)와 헷갈리지 않게 아라비아 숫자를 쓰지 않고, 티어 안 단계는 로마 숫자(IV~I)로 쓴다(ratingDivisionOf).
  * 경계 숫자를 바꾸면 모든 사람의 구간이 달라지니 사용자에게 먼저 묻는다.
  */
 export const RATING_TIERS: readonly RatingTier[] = [
@@ -520,13 +520,40 @@ export const RATING_TIERS: readonly RatingTier[] = [
 ];
 
 /** 티어 이름표 도움말 한 줄. 화면마다 같은 문장을 쓴다. */
-export const RATING_TIER_HELP = "MMR 구간은 1250·1520·1900·2200점을 경계로 낮은 쪽부터 브론즈·실버·골드·플래티넘·다이아몬드로 나눠요.";
+export const RATING_TIER_HELP =
+  "MMR 구간은 1250·1520·1900·2200점을 경계로 낮은 쪽부터 브론즈·실버·골드·플래티넘·다이아몬드로 나누고, 티어마다 다시 IV(낮음)~I(높음) 네 단계로 똑같이 나눠요.";
 
 /** MMR의 티어. 배치 중이면 null(점수가 아직 크게 흔들려 이름을 붙이지 않는다). 보이는 정수로 비교한다. */
 export function ratingTierOf(rating: number, placed: boolean): RatingTier | null {
   if (!placed) return null;
   const value = shownRating(rating);
   return RATING_TIERS.find((tier) => value >= tier.min)!;
+}
+
+/** 티어 안 단계 글자. 낮은 단계부터 적었다(2026-12-14 사용자 요청, IV가 가장 낮고 I이 가장 높다). */
+const RATING_DIVISIONS = ["IV", "III", "II", "I"] as const;
+export type RatingDivision = (typeof RATING_DIVISIONS)[number];
+
+/**
+ * 끝이 열린 두 티어를 네 칸으로 나누려고 둔 가상 끝값. 브론즈는 1000~1250, 다이아몬드는 2200~2500을 4등분하고,
+ * 그 밖(1000 미만, 2500 이상)은 맨 끝 단계(브론즈 IV, 다이아몬드 I)에 넣는다. 바꾸면 그 두 티어 사람들의 단계가 달라진다.
+ */
+const BRONZE_DIVISION_FLOOR = 1000;
+const DIAMOND_DIVISION_CEIL = 2500;
+
+/**
+ * 티어 안의 단계(IV~I). 배치 중이면 null. 티어 구간(위 경계는 바로 위 티어의 min)을 4등분해 보이는 정수로 비교하며,
+ * 단계 경계가 소수(실버 67.5점 폭 등)여도 "값 ≥ 경계"로 판단한다. 티어 경계를 바꾸면 단계 폭도 함께 바뀐다.
+ */
+export function ratingDivisionOf(rating: number, placed: boolean): RatingDivision | null {
+  const tier = ratingTierOf(rating, placed);
+  if (!tier) return null;
+  const index = RATING_TIERS.indexOf(tier);
+  const floor = Number.isFinite(tier.min) ? tier.min : BRONZE_DIVISION_FLOOR;
+  const ceil = RATING_TIERS[index - 1]?.min ?? DIAMOND_DIVISION_CEIL;
+  const step = (ceil - floor) / RATING_DIVISIONS.length;
+  const slot = Math.floor((shownRating(rating) - floor) / step);
+  return RATING_DIVISIONS[Math.min(Math.max(slot, 0), RATING_DIVISIONS.length - 1)]!;
 }
 
 export interface RatingTrendPoint {

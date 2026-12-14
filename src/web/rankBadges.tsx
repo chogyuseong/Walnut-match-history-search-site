@@ -1,7 +1,7 @@
 // 칭호 엠블럼·칭호 표식, MMR 티어 이름표, 배치·칭호 한 줄(StandingNote). 요약·랭킹·개인 통계·검색·칭호 설정이 쓴다.
 import type { ReactNode } from "react";
 import type { LaneRival } from "../shared/headToHead";
-import { ratingTierOf, type RatingTierKey } from "../shared/rating";
+import { ratingDivisionOf, ratingTierOf, type RatingTierKey } from "../shared/rating";
 import type { TitleGrade } from "../shared/titles";
 import type { Position } from "../shared/types";
 import { POSITION_LABEL, type ShownStanding } from "./format";
@@ -138,7 +138,8 @@ export function RivalBadge(props: { title: string }) {
 
 /**
  * MMR 티어 이름표(rating.ts RATING_TIERS, 브론즈~다이아몬드). 배치 중이면 그리지 않는다.
- * 순위표 칸이 좁아 짧은 이름(short, "다이아")을 쓴다. 칭호(TitleBadge)는 테두리형이라 이것은 채움형 네모로 두어 나란히 서도 구분되게 한다.
+ * 순위표 칸이 좁아 짧은 이름(short, "다이아")에 단계(IV~I)를 붙여 "다이아 II"처럼 쓴다.
+ * 칭호(TitleBadge)는 테두리형이라 이것은 채움형 네모로 두어 나란히 서도 구분되게 한다.
  */
 export function RatingTierBadge(props: { rating: number; placed: boolean }) {
   const tier = ratingTierOf(props.rating, props.placed);
@@ -146,7 +147,7 @@ export function RatingTierBadge(props: { rating: number; placed: boolean }) {
   return (
     <span className={`mmr-tier mmr-tier-${tier.key}`}>
       <span className="sr-only">MMR 티어 </span>
-      {tier.short}
+      {tier.short} {ratingDivisionOf(props.rating, props.placed)}
     </span>
   );
 }
