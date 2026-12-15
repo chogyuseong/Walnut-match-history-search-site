@@ -59,8 +59,13 @@ const UUID_PATTERN = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 const EMAIL_PATTERN = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g;
 /** 이름=값 꼴의 비밀값. */
 const SECRET_PAIR = /\b(token|password|passwd|pw|secret|cookie|sid|session|key|auth)(\s*[=:]\s*)("?)[^\s"&,;]+/gi;
-/** 토큰처럼 보이는 긴 문자열(영문 대소문자·숫자가 섞인 20자 이상). 파일 이름의 짧은 해시(8자 안팎)는 남는다. */
-const LONG_TOKEN = /\b(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{20,}\b/g;
+/**
+ * 토큰처럼 보이는 긴 문자열(영문 대소문자·숫자가 섞인 20자 이상). 파일 이름의 짧은 해시(8자 안팎)는 남는다.
+ * 경계를 \b로 두면 하이픈(-)이 낱말 글자가 아니라 "-"로 시작·끝나는 base64url 토큰의 끝 글자가 빠져 남았다.
+ * 앞 경계는 lookbehind 대신 앞 글자를 잡아(1번 묶음) 되돌려 쓴다: 이 파일은 화면 번들에도 들어가는데(errorReport.tsx)
+ * lookbehind는 Safari 16.4 미만에서 정규식 문법 오류라 모듈 전체가 깨진다.
+ */
+const LONG_TOKEN = /(^|[^A-Za-z0-9_-])(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{20,}(?![A-Za-z0-9_-])/g;
 
 /** 자유 글(메시지·스택)을 가리고 자른다. */
 export function scrubText(text: string, max: number): string {
@@ -76,7 +81,7 @@ export function scrubText(text: string, max: number): string {
     .replace(UUID_PATTERN, "[id]")
     .replace(EMAIL_PATTERN, "[email]")
     .replace(SECRET_PAIR, (_all, name: string, sep: string, quote: string) => `${name}${sep}${quote}[가림]`)
-    .replace(LONG_TOKEN, "[token]");
+    .replace(LONG_TOKEN, "$1[token]");
   return scrubbed.length > max ? `${scrubbed.slice(0, max - 1)}…` : scrubbed;
 }
 

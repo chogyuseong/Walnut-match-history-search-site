@@ -20,6 +20,14 @@ Claude에게 "배포-이어하기.txt 보고 이어서 해줘"라고 하면 된�
 
 [지금 상태와 다음 할 일 (2026-11-26)]
 
+- 12-15: 코드 품질 개선 1묶음 구현 끝, 커밋·배포 전(사용자가 쓴 개선 프롬프트를 코드와 대조해 추림).
+  배포 때 원격 D1에 migrations/0031(색인 하나, 자료 변경 없음)을 먼저 적용한다.
+  한 것: 처리방침 연락처에서 휴대전화 번호 빼기, changePassword 비밀번호 변경·세션 끊기를 batch 하나로,
+  error_logs (source, id) 색인(migrations/0031, 원격 적용은 사용자) + 오래된 행 지우기 쿼리, errorScrub LONG_TOKEN 경계(하이픈),
+  로그아웃 때 스냅숏 캐시·모임 세대 비우기, nav oldURL 빈 값 방어, championPicker 포커스 타이머 정리, 시간대별 Intl.DateTimeFormat 캐시.
+  2묶음(측정 뒤 결정): Prep 렌더 메모이제이션, bestCombos·hardestLaneRivals 한 번 순회.
+  뺌·보류: correctMatch live_version(전제 "500"이 틀림, 이미 409 ROTATION_CONFLICT), putDraftHandoff 점검 batch·shiftMatchDates·
+  loadedAt 리렌더·정렬 1200 대체값(효과 낮음), toSorted 교체(11-16에 ES2023으로 올린 결정, 지원 브라우저 범위부터 정해야 함).
 - 12-14(5): 운영 eb27f42b = staging 05678a69 = main b2a8c5f. 33커밋 QA 수정: 랭킹 티어 칸 5.25rem(768~1199px에서 이름표가 넘침),
   티어 카드 최고 티어는 배치 뒤 값·지금이 최고면 이름 옆 배지, E2E 색 전환 오탐, recommend↔draft 순환 import. DB 변경 없음.
   Claude가 staging → 운영 배포(사용자 "모든 권한, 끝까지"). E2E 191개 통과, 운영 /api/health 200, 예시 랭킹 768px 티어 칸 넘침 0·콘솔 오류 0.

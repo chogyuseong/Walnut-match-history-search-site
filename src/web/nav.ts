@@ -48,7 +48,8 @@ if (typeof window !== "undefined") {
     }
     cameBack = false;
     if (stack[stack.length - 1] !== hash) stack.push(hash);
-    const before = new URL(event.oldURL).hash;
+    // 일부 브라우저·합성 이벤트는 oldURL을 비워 보낸다. new URL("")은 TypeError라 그때는 다른 화면으로 본다.
+    const before = event.oldURL ? new URL(event.oldURL).hash : "";
     if (screenKey(before) !== screenKey(hash)) window.scrollTo(0, 0);
   });
 }

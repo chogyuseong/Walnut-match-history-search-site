@@ -1,5 +1,5 @@
 import { toCsv, toTsv, type CsvValue } from "../shared/csv";
-import { localDate, ratePercent, safeTimeZone, type PersonRecord } from "../shared/stats";
+import { dateTimeFormat, localDate, ratePercent, safeTimeZone, type PersonRecord } from "../shared/stats";
 import { POSITIONS, type MatchView, type Snapshot, type Team } from "../shared/types";
 import { knownSideOf, nameMap, POSITION_LABEL, STATE_LABEL, teamName, type ShownStanding } from "./format";
 
@@ -26,7 +26,7 @@ export const MATCH_CSV_HEADER: readonly string[] = [
 
 /** 사람이 읽는 모임 시간대 날짜·시각: "2026-11-07 21:30". */
 export function csvDateTime(iso: string, timeZone: string): string {
-  const time = new Intl.DateTimeFormat("en-GB", {
+  const time = dateTimeFormat("en-GB", {
     timeZone: safeTimeZone(timeZone),
     hour: "2-digit",
     minute: "2-digit",

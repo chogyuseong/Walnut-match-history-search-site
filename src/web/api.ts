@@ -31,6 +31,11 @@ function rememberGeneration(path: string, parsed: unknown): void {
   if (match && typeof generation === "number") generations.set(match[1]!, generation);
 }
 
+/** 로그아웃 때 부른다. 다음에 로그인한 계정이 앞 계정이 받은 세대를 실어 보내지 않게 한다. */
+export function clearGenerations(): void {
+  generations.clear();
+}
+
 function requestHeaders(method: string, path: string, hasBody: boolean): Record<string, string> {
   const headers: Record<string, string> = {};
   if (hasBody) headers["Content-Type"] = "application/json";

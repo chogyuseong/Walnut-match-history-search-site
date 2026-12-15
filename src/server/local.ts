@@ -27,7 +27,7 @@ import {
   RECOVERY_ALPHABET,
   usernameProblem,
 } from "../shared/account";
-import { constantTimeEqual, fromBase64Url, revokeSessions, toBase64Url, type SessionAccount } from "./auth";
+import { constantTimeEqual, fromBase64Url, toBase64Url, type SessionAccount } from "./auth";
 import type { Env } from "./env";
 import { ApiError, assertOnlyKeys, nowIso } from "./http";
 import { sha256Hex } from "./mutation";
@@ -484,14 +484,21 @@ export async function changePassword(env: Env, accountId: string, body: Body): P
   const row = await confirmCurrentPassword(env, accountId, body.currentPassword);
   const problem = passwordProblem(newPassword, row.subject);
   if (problem) throw new ApiError(400, "INVALID_CREDENTIALS_FORMAT", problem);
-  await env.DB.prepare("UPDATE local_credentials SET password_hash = ?2, updated_at = ?3 WHERE account_id = ?1")
-    .bind(accountId, await hashPassword(env, newPassword), nowIso())
-    .run();
-  await revokeSessions(env, accountId);
-  const epoch = await env.DB.prepare("SELECT session_epoch FROM accounts WHERE id = ?1")
-    .bind(accountId)
-    .first<{ session_epoch: number }>();
-  return { id: accountId, provider: LOCAL_PROVIDER, epoch: epoch!.session_epoch };
+  // 비밀번호 바꾸기와 다른 기기 세션 끊기(session_epoch + 1)를 한 batch로 묶는다. 따로 보내면 둘째가 실패했을 때
+  // 비밀번호만 바뀌고 옛 세션이 살아 있었다. 새 epoch는 RETURNING으로 받아 이 기기의 새 쿠키에 쓴다.
+  const passwordHash = await hashPassword(env, newPassword);
+  const [, revoked] = await env.DB.batch([
+    env.DB.prepare("UPDATE local_credentials SET password_hash = ?2, updated_at = ?3 WHERE account_id = ?1").bind(
+      accountId,
+      passwordHash,
+      nowIso(),
+    ),
+    env.DB.prepare("UPDATE accounts SET session_epoch = session_epoch + 1 WHERE id = ?1 RETURNING session_epoch").bind(
+      accountId,
+    ),
+  ]);
+  const epoch = (revoked!.results[0] as { session_epoch: number }).session_epoch;
+  return { id: accountId, provider: LOCAL_PROVIDER, epoch };
 }
 
 /** 로그인한 상태에서 복구 코드를 새로 받는다(지금 비밀번호 확인). 이전 코드는 바로 못 쓰게 된다. */

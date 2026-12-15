@@ -1,5 +1,5 @@
 import { FUTURE_TOLERANCE_MS } from "./backfill";
-import { DEFAULT_TIME_ZONE, safeTimeZone } from "./stats";
+import { dateTimeFormat, DEFAULT_TIME_ZONE, safeTimeZone } from "./stats";
 
 /**
  * 날짜 점검(2026-11-08). 사용자가 날짜·연도를 잘못 넣은 경기를 찾아 알려 준다. 아무것도 바꾸지 않는 순수 계산이다.
@@ -99,7 +99,7 @@ export function dateFindings<T>(
 
 /** 그 시각이 timeZone에서 보이는 벽시계 시각을 UTC로 가정한 밀리초(초·밀리초 포함). */
 function wallClockMs(ms: number, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
+  const parts = dateTimeFormat("en-US", {
     timeZone: safeTimeZone(timeZone),
     hourCycle: "h23",
     year: "numeric",

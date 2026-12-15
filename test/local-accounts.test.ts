@@ -8,6 +8,7 @@ import {
   FAILURE_LIMITS,
   FAILURE_TOTAL_LIMIT,
   FAILURE_TOTAL_LIMIT_THROTTLED,
+  changePassword,
   hashPassword,
   INVALID_LOGIN_MESSAGE,
 } from "../src/server/local";
@@ -488,6 +489,36 @@ describe("비밀번호 바꾸기·복구 코드", () => {
     expect((await me(s.cookie)).accountId).toBeNull();
     expect((await call("POST", "/api/auth/login", { username: s.username, password: PASSWORD })).status).toBe(400);
     expect((await call("POST", "/api/auth/login", { username: s.username, password: "brand new pw" })).status).toBe(200);
+  });
+
+  it("비밀번호 바꾸기와 세션 끊기는 한 batch다: 세션 끊기가 실패하면 비밀번호도 그대로다", async () => {
+    const s = await signup();
+    const account = (await env.DB.prepare("SELECT id, session_epoch FROM accounts WHERE provider = 'local' AND subject = ?1")
+      .bind(s.username)
+      .first<{ id: string; session_epoch: number }>())!;
+    const hashBefore = async () =>
+      (await env.DB.prepare("SELECT password_hash FROM local_credentials WHERE account_id = ?1")
+        .bind(account.id)
+        .first<{ password_hash: string }>())!.password_hash;
+    const before = await hashBefore();
+    // session_epoch를 올리는 문장만 실행 때 실패하는 문장으로 바꿔 끼운다(없는 열).
+    const real = env.DB;
+    const brokenDb = new Proxy(real, {
+      get(target, prop) {
+        if (prop === "prepare") {
+          return (sql: string) =>
+            target.prepare(sql.includes("session_epoch = session_epoch + 1") ? "UPDATE accounts SET no_such_column = 1 WHERE id = ?1" : sql);
+        }
+        const value = Reflect.get(target, prop);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    await expect(
+      changePassword({ ...env, DB: brokenDb } as unknown as Env, account.id, { currentPassword: PASSWORD, newPassword: "brand new pw" }),
+    ).rejects.toThrow();
+    expect(await hashBefore()).toBe(before);
+    const after = await env.DB.prepare("SELECT session_epoch FROM accounts WHERE id = ?1").bind(account.id).first<{ session_epoch: number }>();
+    expect(after!.session_epoch).toBe(account.session_epoch);
   });
 
   it("복구 코드로 비밀번호를 다시 정한다: 코드는 한 번만, 새 코드 발급, 기존 세션 끝", async () => {

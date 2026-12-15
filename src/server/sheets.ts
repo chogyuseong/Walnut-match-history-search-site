@@ -18,7 +18,7 @@
  */
 import { fingerprinter } from "../shared/sheetFingerprint";
 import type { SheetPlayer } from "../shared/sheetTable";
-import { localDate, safeTimeZone } from "../shared/stats";
+import { dateTimeFormat, localDate, safeTimeZone } from "../shared/stats";
 import type { Position, Team } from "../shared/types";
 import { fakeLoginEnabled, readSession } from "./auth";
 import type { Env } from "./env";
@@ -294,7 +294,7 @@ export type MatchFingerprint = ImportFingerprintRow & { matchId: string };
 
 /** 모임 시간대의 HH:MM. */
 function zonedHourMinute(iso: string, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: safeTimeZone(timeZone), hourCycle: "h23", hour: "2-digit", minute: "2-digit" }).format(
+  return dateTimeFormat("en-GB", { timeZone: safeTimeZone(timeZone), hourCycle: "h23", hour: "2-digit", minute: "2-digit" }).format(
     new Date(iso),
   );
 }

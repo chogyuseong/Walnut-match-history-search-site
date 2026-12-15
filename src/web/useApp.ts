@@ -3,7 +3,7 @@ import type { Draft, DraftPerson } from "../shared/draft";
 import { parseStoredDraft } from "../shared/storedDraft";
 import { remapDraft, remapPeople } from "../shared/merge";
 import type { Snapshot } from "../shared/types";
-import { ApiFailure, call, getWithEtag, mutate, newRequestId } from "./api";
+import { ApiFailure, call, clearGenerations, getWithEtag, mutate, newRequestId } from "./api";
 
 export const DRAFT_KEY = "naejeon.draft.v1";
 /** 마지막으로 연 모임 ID를 두는 localStorage 키. 초대·넘겨받기·복원 뒤 그 모임을 바로 열 때도 쓴다. */
@@ -369,6 +369,9 @@ export function useApp(enabled: boolean): AppValue {
     groupRef.current = null;
     setGroupId(null);
     snapshotSeq.current++;
+    // 304로 다시 쓰는 스냅숏과 모임 세대도 비운다. 같은 탭에서 다른 계정으로 들어와 같은 모임을 열 때 앞 계정 것을 쓰지 않게.
+    lastSnapshot.current = null;
+    clearGenerations();
     setSnapshot(null);
     setMe((m) => (m ? { ...m, accountId: null, groups: [], memberships: [] } : m));
   }, [me]);

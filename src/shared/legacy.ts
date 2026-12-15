@@ -16,7 +16,7 @@ import { FUTURE_TOLERANCE_MS } from "./backfill";
 import { cleanName, MAX_NAME_LENGTH, nameKey } from "./names";
 import { fingerprinter, hash64, playedAtTimes } from "./sheetFingerprint";
 import type { SheetError, SheetMatch, SheetPlayer } from "./sheetTable";
-import { localDate } from "./stats";
+import { dateTimeFormat, localDate } from "./stats";
 import { POSITIONS, type Position } from "./types";
 
 /* ------------------------------------------------------------------ */
@@ -351,7 +351,7 @@ function isSeoulNoon(time: number): boolean {
 }
 
 function hourMinute(time: number, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone, hourCycle: "h23", hour: "2-digit", minute: "2-digit" }).format(
+  return dateTimeFormat("en-GB", { timeZone, hourCycle: "h23", hour: "2-digit", minute: "2-digit" }).format(
     new Date(time),
   );
 }

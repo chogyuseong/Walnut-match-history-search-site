@@ -64,9 +64,11 @@ export async function recordError(env: Env, entry: ErrorEntry): Promise<void> {
       entry.browser,
     ),
     env.DB.prepare("DELETE FROM error_logs WHERE created_at < ?1").bind(cutoff),
+    // 같은 출처에서 (한도 + 1)번째로 새로운 기록을 경계로 그보다 오래된 것을 지운다. (source, id) 색인(migrations/0031)으로
+    // 경계 한 줄만 찾는다. 예전의 NOT IN 꼴은 넣을 때마다 표 전체를 읽었다. 한도 이하면 경계가 NULL이라 아무것도 지우지 않는다.
     env.DB.prepare(
       `DELETE FROM error_logs WHERE source = ?2
-         AND id NOT IN (SELECT id FROM error_logs WHERE source = ?2 ORDER BY id DESC LIMIT ?1)`,
+         AND id <= (SELECT id FROM error_logs WHERE source = ?2 ORDER BY id DESC LIMIT 1 OFFSET ?1)`,
     ).bind(ERROR_LOG_MAX_ROWS, entry.source),
   ]);
 }

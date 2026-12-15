@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { championName, championUsage, searchChampions } from "../shared/champions";
 import { TEAMS, type MatchView } from "../shared/types";
 import { ChampionPortrait } from "./championPortrait";
@@ -88,6 +88,9 @@ export function ChampionFields(props: {
  * Enter로 고르고 Esc로 목록을 닫는다. 목록은 떠 있는 상자가 아니라 칸 바로 밑에 끼워 넣어(문서 흐름) 좁은 화면에서
  * 창 밖으로 나가지 않는다.
  */
+/** 폰 화면 키보드가 다 올라올 때까지 기다리는 시간. 그 전에 끌어올리면 키보드가 자리를 잡으며 다시 가린다. */
+const KEYBOARD_SETTLE_MS = 300;
+
 function ChampionCombobox(props: {
   label: string;
   value: string | null;
@@ -101,6 +104,8 @@ function ChampionCombobox(props: {
   const listId = `${id}-list`;
   const optionId = (i: number) => `${id}-opt-${i}`;
   const row = useRef<HTMLDivElement>(null);
+  const keyboardScroll = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(keyboardScroll.current), []);
   const list = useRef<HTMLUListElement>(null);
   // null이면 입력 칸에 고른 챔피언 이름을 보여 준다. 칸에 초점이 오면 빈 검색어로 바꿔 바로 칠 수 있게 한다.
   const [query, setQuery] = useState<string | null>(null);
@@ -171,10 +176,18 @@ function ChampionCombobox(props: {
             setActive(0);
             // 폰에서는 화면 키보드가 올라온 뒤 이 칸을 창 위쪽으로 올려 목록이 키보드에 가리지 않게 한다.
             if (window.matchMedia("(max-width: 599px)").matches) {
-              setTimeout(() => row.current?.scrollIntoView({ block: "start", behavior: scrollBehavior() }), 300);
+              clearTimeout(keyboardScroll.current);
+              keyboardScroll.current = setTimeout(
+                () => row.current?.scrollIntoView({ block: "start", behavior: scrollBehavior() }),
+                KEYBOARD_SETTLE_MS,
+              );
             }
           }}
-          onBlur={() => setQuery(null)}
+          onBlur={() => {
+            // 키보드가 올라오기 전에 칸을 떠났으면 늦게 화면을 끌어올리지 않는다.
+            clearTimeout(keyboardScroll.current);
+            setQuery(null);
+          }}
           onChange={(e) => {
             setQuery(e.target.value);
             setActive(0);

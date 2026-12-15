@@ -73,6 +73,14 @@ describe("가림 처리(공용 함수)", () => {
     expect(scrubText("at f (https://x.test/assets/index-B4xY3kL9.js:1:234)", 500)).toBe(
       "at f (https://x.test/assets/index-B4xY3kL9.js:1:234)",
     );
+    // 하이픈으로 시작·끝나는 토큰도 통째로 가린다(\b 경계였을 때는 앞뒤 "-"가 남았다). 이어 붙은 두 토큰도 따로 가린다.
+    expect(scrubText(`bad -${TOKEN}- end`, 500)).toBe("bad [token] end");
+    expect(scrubText(`(${TOKEN} ${TOKEN})`, 500)).toBe("([token] [token])");
+    expect(scrubText(`${TOKEN}`, 500)).toBe("[token]");
+    // 숫자나 영문만 있는 긴 값, 20자 미만은 그대로다.
+    expect(scrubText("1234567890123456789012345 abcdefghijklmnopqrstuvwxyz short-abc123", 500)).toBe(
+      "1234567890123456789012345 abcdefghijklmnopqrstuvwxyz short-abc123",
+    );
     const long = scrubText("가".repeat(5000), ERROR_MESSAGE_MAX);
     expect(long.length).toBe(ERROR_MESSAGE_MAX);
     expect(browserKind("Mozilla/5.0 (iPhone) AppleWebKit Version/17 Mobile Safari/604.1")).toBe("Safari 모바일");
@@ -230,6 +238,38 @@ describe("보관 한도", () => {
     await recordError(env as unknown as Env, { ...entry, source: "server", message: "서버 새 오류" });
     expect(await count("server")).toBe(4);
     expect(await count("client")).toBe(ERROR_LOG_MAX_ROWS);
+  });
+
+  it("딱 한도까지 차면 하나도 지우지 않고, 한 건 넘으면 가장 오래된 한 건만 지운다", async () => {
+    await env.DB.prepare("DELETE FROM error_logs").run();
+    const now = new Date().toISOString();
+    await env.DB.batch(
+      Array.from({ length: ERROR_LOG_MAX_ROWS - 1 }, (_, i) =>
+        env.DB.prepare(
+          "INSERT INTO error_logs (created_at, source, kind, message) VALUES (?1, 'client', 'error', ?2)",
+        ).bind(now, `채움 ${i}`),
+      ),
+    );
+    const entry = { source: "client", kind: "error", stack: null, path: null, appVersion: null, browser: null } as const;
+    await recordError(env as unknown as Env, { ...entry, message: "한도째" });
+    let all = await rows();
+    expect(all.length).toBe(ERROR_LOG_MAX_ROWS);
+    expect(all[0]!.message).toBe("채움 0");
+
+    await recordError(env as unknown as Env, { ...entry, message: "한도 넘음" });
+    all = await rows();
+    expect(all.length).toBe(ERROR_LOG_MAX_ROWS);
+    expect(all[0]!.message).toBe("채움 1");
+    expect(all.at(-1)!.message).toBe("한도 넘음");
+  });
+
+  it("건수 한도의 경계 찾기는 (source, id) 색인을 쓴다(표 전체를 읽지 않는다)", async () => {
+    const plan = await env.DB.prepare(
+      "EXPLAIN QUERY PLAN SELECT id FROM error_logs WHERE source = ?1 ORDER BY id DESC LIMIT 1 OFFSET ?2",
+    )
+      .bind("client", ERROR_LOG_MAX_ROWS)
+      .all<{ detail: string }>();
+    expect(plan.results.map((r) => r.detail).join(" ")).toContain("idx_error_logs_source_id");
   });
 });
 
