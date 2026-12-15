@@ -20,8 +20,10 @@ Claude에게 "배포-이어하기.txt 보고 이어서 해줘"라고 하면 된�
 
 [지금 상태와 다음 할 일 (2026-11-26)]
 
-- 12-15: 코드 품질 개선 1묶음 구현 끝, 커밋·배포 전(사용자가 쓴 개선 프롬프트를 코드와 대조해 추림).
-  배포 때 원격 D1에 migrations/0031(색인 하나, 자료 변경 없음)을 먼저 적용한다.
+- 12-15: 운영 41bd87ea = staging 49ab38ce = main 89890d7. 코드 품질 개선 1묶음. 두 D1 모두 0031(error_logs 색인) 적용(✅).
+  Claude가 staging → 운영 배포(사용자 승인). 운영 /api/health 200·첫 화면 200, 새 처리방침 조각(Privacy-ja7dwEQ9)에 번호 없음.
+  staging은 화면 오류 보고가 새 정리 쿼리로 저장되고 하이픈 토큰이 통째로 [token]인 것까지 확인(시험 행 1건 남음).
+  처리방침의 옛 조각(번호 들어 있음)은 keep-old-assets로 다음 배포 한 번 더 남고, 번호는 git 기록에도 남아 있다.
   한 것: 처리방침 연락처에서 휴대전화 번호 빼기, changePassword 비밀번호 변경·세션 끊기를 batch 하나로,
   error_logs (source, id) 색인(migrations/0031, 원격 적용은 사용자) + 오래된 행 지우기 쿼리, errorScrub LONG_TOKEN 경계(하이픈),
   로그아웃 때 스냅숏 캐시·모임 세대 비우기, nav oldURL 빈 값 방어, championPicker 포커스 타이머 정리, 시간대별 Intl.DateTimeFormat 캐시.
