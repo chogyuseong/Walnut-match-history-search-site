@@ -83,13 +83,23 @@
 }
 @media (min-width: 768px) {
   .rank-grid {
-    grid-template-columns: 2rem minmax(0, 1fr) 3.5rem 4.75rem 3.75rem 6.75rem;
+    grid-template-columns: 2rem minmax(0, 1fr) 3.5rem 4.75rem 3.75rem 8.5rem;
     grid-template-areas: none;
     gap: 0 var(--space-2);
   }
   .rank-row > :is(.c-rank, .c-who, .c-mmr),
   .rank-row :is(.c-rate, .c-wins, .c-games) {
     grid-area: auto;
+  }
+  /* 티어 이름 길이와 상관없이 MMR 숫자가 한 줄로 서게 이름표 폭을 가장 긴 "플래티넘 IV"에 맞춘다. */
+  .rank-row > .c-mmr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 5.25rem;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .rank-row .mmr-tier {
+    text-align: center;
   }
   .rank-row > .c-who {
     display: flex;
@@ -142,6 +152,18 @@
     grid-template-columns: minmax(0, 1fr);
     position: sticky;
     top: calc(var(--topbar-height) + var(--space-4));
+  }
+  /* 모든 경기가 "오늘의 결과"에 있으면 왼쪽 단이 빈다. 빈 단을 두지 않고 랭킹 상위·요즘 흐름이 두 단을 나눠 쓴다. */
+  .dashboard:has(> .dash-main:empty) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dashboard > .dash-main:empty {
+    display: none;
+  }
+  .dashboard > .dash-main:empty + .dash-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+    position: static;
   }
 }
 /* 이전 경기 표: 번호 · 일시 · 결과 · 블루 다섯 · 레드 다섯.

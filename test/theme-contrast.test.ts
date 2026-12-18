@@ -142,6 +142,22 @@ describe("테마 색 대비", () => {
         expect(get("--ih-on-win")).toBe(name === "dark" ? "#0f172a" : "#ffffff");
       });
 
+      // 기록이 적을 때의 예상 승률 막대(.forecast-bar.muted): 바탕만 진영 색 45% + 화면 배경으로 흐리고 글자는 본문색이다.
+      it("흐린 예상 승률 막대 위 글자 4.5:1", () => {
+        const percent = Number(/\.forecast-bar\.muted \.fc-seg \{[^}]*var\(--fc-tone\) (\d+)%, var\(--ih-bg\)/.exec(css)?.[1]);
+        expect(percent).toBeGreaterThan(0);
+        const faded = (tone: string) =>
+          "#" +
+          [1, 3, 5]
+            .map((i) => {
+              const [front, back] = [tone, get("--ih-bg")].map((hex) => parseInt(hex.slice(i, i + 2), 16)) as [number, number];
+              return Math.round((front * percent + back * (100 - percent)) / 100).toString(16).padStart(2, "0");
+            })
+            .join("");
+        for (const tone of ["--ih-win-accent", "--ih-loss-accent"])
+          expect(contrast(get("--ih-text"), faded(get(tone))), `${name}: ${tone}`).toBeGreaterThanOrEqual(4.5);
+      });
+
       it("라인 색 글자 vs 바탕·패널 4.5:1", () => {
         for (const pos of ["top", "jungle", "mid", "adc", "support"])
           for (const bg of ["--ih-bg", "--ih-panel"]) atLeast(`--pos-${pos}`, bg, 4.5);

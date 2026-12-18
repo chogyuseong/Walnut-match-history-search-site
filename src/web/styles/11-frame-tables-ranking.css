@@ -564,6 +564,11 @@ input[type="search"].filter-search {
   .mmr-cards .stat-card-title {
     font-size: var(--text-body);
   }
+  /* 1위 카드의 이름만 44px 버튼이라, 나란히 선 카드끼리 이름·수치 줄이 어긋나지 않게 높이를 맞춘다. */
+  .mmr-cards .stat-card-lead {
+    min-height: 44px;
+    align-content: center;
+  }
 }
 .mmr-cards .stat-card-lead,
 .mmr-cards .stat-card-name,

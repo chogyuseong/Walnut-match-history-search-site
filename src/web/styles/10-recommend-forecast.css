@@ -150,9 +150,10 @@
 .fc-seg.fc-tone-B {
   justify-content: flex-end;
 }
-/* MMR이 쌓이지 않아 예상이 부정확하면 막대를 흐리게. */
+/* MMR이 쌓이지 않아 예상이 부정확하면 바탕만 흐리게. opacity로 낮추면 글자까지 묻혀 읽을 수 없다. */
 .forecast-bar.muted .fc-seg {
-  opacity: 0.45;
+  background: color-mix(in srgb, var(--fc-tone) 45%, var(--ih-bg));
+  color: var(--ih-text);
 }
 /* 50% 눈금 */
 .fc-mid {

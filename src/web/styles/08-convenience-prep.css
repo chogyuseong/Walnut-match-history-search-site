@@ -361,6 +361,11 @@ button.row.drop-target,
 .team li + li.row {
   border-top-color: var(--ih-line);
 }
+/* 구분선만 보이는 줄은 모서리를 편다. 둥글면 선 양끝이 아래로 말린다. 네 변이 다 보이는 줄(고름·놓을 자리)은 둥근 채 둔다. */
+.team li + li > button.row:where(:not(.picked, .drop-target, .swap-target)),
+.team li + li.row {
+  border-radius: 0;
+}
 /* 경기 상세 팀 상자(screenKit MatchTeams)에서 "어려운 상대" 배지가 붙은 줄: 팀 짜기 줄(button.row)처럼 배지가 아랫줄로
    내려간다. 감지 않으면 390px에서 배지가 이름 칸을 0까지 눌러 이름이 사라졌다. 배지 없는 줄은 이름 말줄임 그대로 둔다. */
 .team li.row:has(> .rival-tag) {

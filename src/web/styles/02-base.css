@@ -291,6 +291,8 @@ input[type="checkbox"] {
   height: 20px;
   min-height: 0;
   flex: none;
+  /* 정하지 않으면 브라우저 기본 파랑이 되어 블루 진영 색과 헷갈린다. */
+  accent-color: var(--ih-primary);
 }
 label {
   display: block;

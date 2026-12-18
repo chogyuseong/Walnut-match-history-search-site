@@ -47,8 +47,25 @@ main:focus {
 }
 /* 제목 옆 버튼 줄(오늘의 결과 "오늘 요약 공유·결과 이미지"): h2와 같은 위아래 8px.
    44px 버튼이 줄 높이를 다 차지해 여백이 없으면 바로 아래 경기 카드에 붙는다. */
-.section-head > .button-row {
+.section-head > :is(.button-row, .segmented) {
   margin: var(--space-2) 0;
+}
+/* 안내 글·탭과 표·목록·카드가 바로 이어지는 자리. p와 .list는 기본 여백이 0이라 글이 테두리에 닿는다.
+   부모가 이미 gap을 주는 구역(모임 묶음 등)까지 벌어지지 않게 자리를 하나씩 적는다. */
+.rank-rule,
+.rank-rule + *,
+.rating-rule + .search-results,
+.mmr-shift-note + *,
+.mmr-table + .hint,
+.ct-cards + .hint,
+.hint + .series-list,
+.name-form > .input-row + .hint,
+.backfill fieldset > * + .hint,
+.screen > section > :is(.hint, .memo-text) + .secondary,
+.cmp-games > .segmented + *,
+.person-screen .inline-label + .hint,
+.person-screen .hint + .list-card {
+  margin-top: var(--space-2);
 }
 .sub-head {
   margin: var(--space-2) 0 var(--space-2);

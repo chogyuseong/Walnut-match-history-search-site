@@ -50,13 +50,13 @@
   }
 }
 
-/* 모임 탭의 묶음(접고 펴기). 묶음 제목은 구역 제목(h2)과 같은 크기, 묶음 안의 구역은 선으로 나눈다.
+/* 모임 탭의 묶음(접고 펴기). 묶음 제목은 구역 제목 크기(20px), 묶음 안의 구역 제목은 16px이고 선으로 나눈다.
    구역 바로 가기(.block-nav)로 옮겨 올 때 묶음 머리가 위에 붙는 상단 바 밑에 숨지 않게 scroll-margin을 둔다. */
 .group-block {
   padding: var(--space-1) var(--space-4) var(--space-3);
   scroll-margin-top: calc(var(--topbar-height) + var(--space-4));
 }
-/* 묶음 머리는 안쪽 구역 제목(h2, 20px/600)보다 약해 보이면 안 되므로 같은 굵기로 둔다. */
+/* 안쪽 구역 제목(아래 .group-block-body h2)과 크기가 같으면 어디까지가 한 묶음인지 안 보인다. */
 .group-block > summary {
   min-height: 44px;
   font-size: var(--text-section);
@@ -108,6 +108,7 @@
 }
 .group-block-body h2 {
   margin: 0;
+  font-size: var(--text-body);
 }
 .danger-block {
   border-color: var(--ih-danger);

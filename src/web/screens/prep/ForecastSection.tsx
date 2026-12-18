@@ -256,9 +256,11 @@ function PersonCell(props: {
         {person.participantId === null ? "기록 없음" : `MMR ${shownRating(person.rating)}`}
         {person.participantId !== null && person.games < placementGames && " · 배치 중"}
         {" · "}
-        {line.games === 0
-          ? `${lineName} 첫 경기`
-          : `${lineName} ${ratePercent(line.wins, line.games)}% (${line.games}경기)`}
+        <span className="nowrap">
+          {line.games === 0
+            ? `${lineName} 첫 경기`
+            : `${lineName} ${ratePercent(line.wins, line.games)}% (${line.games}경기)`}
+        </span>
       </span>
     </span>
   );

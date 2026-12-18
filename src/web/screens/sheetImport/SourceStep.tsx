@@ -133,7 +133,8 @@ export function SourceStep(props: {
           <p className="hint">시트 내용은 서버에 저장하지 않아요. 확인을 마치고 가져올 때 경기만 저장해요.</p>
           <p className="hint">
             기존 사이트(구글 시트 + Apps Script)에서 옮겨 온다면 라인·날짜를 그대로 가져오는 쪽이 더
-            정확해요.{" "}
+            정확해요.
+            <br />
             <button type="button" className="link" onClick={() => go("/legacy-import")}>
               기존 사이트에서 옮기기
             </button>
