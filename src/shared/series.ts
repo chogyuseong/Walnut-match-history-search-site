@@ -161,10 +161,21 @@ export function seriesBadgeText(score: SeriesScore, match: MatchView): string {
 }
 
 /**
- * 시리즈 한 줄 요약: "결승 · 3판 2선승 · 2:1". 점수는 기준 판(seriesReferenceOf)의 팀 A였던 사람들 쪽이 앞이다.
+ * 시리즈 전체 점수를 블루:레드 순으로 쓸 때의 두 팀 순서(score.teams·wins의 색인). 진영은 판마다 바뀔 수 있어 한 판을
+ * 기준으로 삼는다: 보고 있는 경기(at), 없거나 구성이 다르면 점수에 드는 가장 최근 판. 목록 맨 위 경기의 배지와 순서가 같아진다.
  */
-export function seriesLine(score: SeriesScore): string {
-  return `${seriesTitle(score.series)} · ${SERIES_FORMAT_LABEL[score.series.format]} · ${score.wins[0]}:${score.wins[1]}`;
+export function seriesBlueFirst(score: SeriesScore, at?: MatchView): [0 | 1, 0 | 1] {
+  const latest = score.games.filter((g) => g.status === "counted" || g.status === "pending").at(-1)?.match;
+  const base = at && seriesWinsForMatch(score, at) ? at : latest;
+  if (!base) return [0, 1];
+  const blue = teamKey(base.roster, base.teamASide === "red" ? "B" : "A");
+  return blue === score.teams[1].join(",") ? [1, 0] : [0, 1];
+}
+
+/** 시리즈 한 줄 요약: "결승 · 3판 2선승 · 2:1". 점수는 블루:레드 순이다(기준 판은 seriesBlueFirst). */
+export function seriesLine(score: SeriesScore, at?: MatchView): string {
+  const [blue, red] = seriesBlueFirst(score, at);
+  return `${seriesTitle(score.series)} · ${SERIES_FORMAT_LABEL[score.series.format]} · ${score.wins[blue]}:${score.wins[red]}`;
 }
 
 /**

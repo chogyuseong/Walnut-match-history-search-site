@@ -45,7 +45,9 @@ describe("시리즈 점수", () => {
     const score = seriesScore(series("bo5", games, "결승"), games);
     expect(score.wins).toEqual([2, 1]);
     expect(score.winner).toBeNull();
-    expect(seriesLine(score)).toBe("결승 · 5판 3선승 · 2:1");
+    // 마지막 판의 블루(팀 A)는 Y라 Y의 1승이 앞이다.
+    expect(seriesLine(score)).toBe("결승 · 5판 3선승 · 1:2");
+    expect(seriesLine(score, games[0])).toBe("결승 · 5판 3선승 · 2:1");
   });
 
   it("구성이 달라진 판(넣은 뒤 참가자 교체 등)은 점수에서 빼고 센다. 진행 중 판은 기다린다", () => {
@@ -93,5 +95,8 @@ describe("시리즈 배지", () => {
     expect(seriesBadgeText(score, unknown)).toBe("결승 · 4:0");
     // 구성이 달라 점수에 안 들어가는 판은 어느 쪽 점수인지 정할 수 없어 이름만.
     expect(seriesBadgeText(score, changed)).toBe("결승");
+    // 한 줄 요약은 보고 있는 경기 기준, 그 경기의 구성이 다르면 점수에 드는 가장 최근 판 기준.
+    expect(seriesLine(score, redX)).toBe("결승 · 자유 · 0:4");
+    expect(seriesLine(score, changed)).toBe(seriesLine(score));
   });
 });

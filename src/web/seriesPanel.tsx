@@ -6,6 +6,7 @@ import {
   SERIES_TEAMS_DIFFER_TEXT,
   SERIES_WINS_NEEDED,
   seriesBadgeText,
+  seriesBlueFirst,
   seriesIndex,
   seriesLine,
   seriesReference,
@@ -96,6 +97,8 @@ export function SeriesSummary(props: {
 }) {
   const score = seriesScore(props.series, props.snapshot.matches);
   const names = seriesTeamNames(score.teams, props.nameOf);
+  const current = score.games.find((g) => g.match.id === props.currentId)?.match;
+  const [blue, red] = seriesBlueFirst(score, current);
   const need = SERIES_WINS_NEEDED[props.series.format];
   const dropped = score.games.filter((g) => g.status === "dropped").length;
   const decided = decidingGame(score, need);
@@ -109,10 +112,10 @@ export function SeriesSummary(props: {
   return (
     <div className="series-summary">
       <p className="series-line">
-        <strong>{seriesLine(score)}</strong>
+        <strong>{seriesLine(score, current)}</strong>
       </p>
       <p className="series-score">
-        {names[0]} {score.wins[0]} : {score.wins[1]} {names[1]}
+        {names[blue]} {score.wins[blue]} : {score.wins[red]} {names[red]}
         <span className="hint"> · {outcome}</span>
       </p>
       <ol className="series-games" aria-label={`${seriesTitle(props.series)}의 판`}>

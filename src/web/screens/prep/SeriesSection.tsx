@@ -7,6 +7,7 @@ import {
   SERIES_FORMAT_LABEL,
   SERIES_NAME_MAX,
   SERIES_WINS_NEEDED,
+  seriesBlueFirst,
   seriesIndex,
   seriesLine,
   seriesScore,
@@ -89,7 +90,7 @@ export function SeriesSection(props: {
             {withJosa(seriesTitle(finished.series), "은", "는")}{" "}
             {withJosa(SERIES_FORMAT_LABEL[finished.series.format], "이라", "라")}{" "}
             {withJosa(seriesTeamNames(finished.teams, nameMap(snapshot))[finished.winner!], "이", "가")}{" "}
-            {SERIES_WINS_NEEDED[finished.series.format]}승을 채워 이미 끝났어요({finished.wins[0]}:{finished.wins[1]}).
+            {SERIES_WINS_NEEDED[finished.series.format]}승을 채워 이미 끝났어요({seriesBlueFirst(finished).map((i) => finished.wins[i]).join(":")}).
           </p>
           <p>판을 더 이어서 한다면 시작하기 전에 형식을 바꿔 주세요. 그대로 시작하면 기록에 "끝난 뒤" 판으로 남아요.</p>
           <div className="button-row">
