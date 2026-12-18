@@ -130,9 +130,34 @@ export function seriesScore(series: SeriesView, matches: readonly MatchView[]): 
   return { series, teams, wins, games, winner, overflow, mismatched };
 }
 
+/**
+ * 시리즈의 지금 점수를 이 경기의 팀 A·B 쪽으로 옮긴 것. 진영은 판마다 바뀔 수 있어, 경기 하나 옆에 점수를 쓸 때는
+ * 기준 판 순서(score.wins)를 그대로 쓰면 이긴 팀이 진 것처럼 보인다. 구성이 달라진 판은 어느 쪽 점수인지 정할 수 없어 null.
+ */
+export function seriesWinsForMatch(score: SeriesScore, match: MatchView): Record<Team, number> | null {
+  const [zero, one] = score.teams.map((ids) => ids.join(","));
+  const a = teamKey(match.roster, "A");
+  const b = teamKey(match.roster, "B");
+  if (a === zero && b === one) return { A: score.wins[0], B: score.wins[1] };
+  if (a === one && b === zero) return { A: score.wins[1], B: score.wins[0] };
+  return null;
+}
+
 /** 시리즈 이름(없으면 "시리즈"). */
 export function seriesTitle(series: SeriesView): string {
   return series.name ?? "시리즈";
+}
+
+/**
+ * 경기 카드의 짧은 배지: "결승 · 2:1"(이름이 없으면 "시리즈 · 2:1"). 점수는 이 경기의 블루:레드 순이다(전광판과 같은 기준).
+ * 중간에 진영을 바꾼 시리즈는 판마다 숫자 순서가 다르다. 구성이 달라 점수에서 뺀 판은 이름만 쓴다.
+ * 진영을 모르는 경기는 화면에서 팀 A를 블루팀으로 부르므로(web/format.ts sideColorOf) 여기서도 A가 앞이다.
+ */
+export function seriesBadgeText(score: SeriesScore, match: MatchView): string {
+  const wins = seriesWinsForMatch(score, match);
+  const title = seriesTitle(score.series);
+  if (!wins) return title;
+  return match.teamASide === "red" ? `${title} · ${wins.B}:${wins.A}` : `${title} · ${wins.A}:${wins.B}`;
 }
 
 /**

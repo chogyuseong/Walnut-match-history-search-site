@@ -5,13 +5,14 @@ import {
   SERIES_NAME_MAX,
   SERIES_TEAMS_DIFFER_TEXT,
   SERIES_WINS_NEEDED,
+  seriesBadgeText,
   seriesIndex,
   seriesLine,
   seriesReference,
   seriesScore,
   seriesTeamNames,
   seriesTitle,
-  teamKey,
+  seriesWinsForMatch,
   type SeriesScore,
 } from "../shared/series";
 import { SERIES_FORMATS, type MatchView, type SeriesFormat, type SeriesView, type Snapshot, type Team } from "../shared/types";
@@ -26,19 +27,14 @@ import type { AppValue } from "./useApp";
  * 모두 스냅숏에 이미 있는 값으로 그려 불러오는 동안 높이가 바뀌지 않는다.
  */
 
-/** 경기 카드의 짧은 배지: "결승 · 2:1"(이름이 없으면 "시리즈 · 2:1"). */
-export function seriesBadgeText(score: SeriesScore): string {
-  return `${seriesTitle(score.series)} · ${score.wins[0]}:${score.wins[1]}`;
-}
-
 /** 경기 ID → 카드 배지 글. 카드 목록을 그리는 화면이 한 번 만들어 쓴다. */
 export function useSeriesBadges(snapshot: Snapshot | null): (matchId: string) => string | null {
   return useMemo(() => {
     const index = seriesIndex(snapshot?.series);
     const cache = new Map<string, string>();
     for (const s of snapshot?.series ?? []) {
-      const text = seriesBadgeText(seriesScore(s, snapshot!.matches));
-      for (const id of s.matchIds) cache.set(id, text);
+      const score = seriesScore(s, snapshot!.matches);
+      for (const { match } of score.games) cache.set(match.id, seriesBadgeText(score, match));
     }
     return (matchId: string) => (index.has(matchId) ? (cache.get(matchId) ?? null) : null);
   }, [snapshot]);
@@ -46,7 +42,6 @@ export function useSeriesBadges(snapshot: Snapshot | null): (matchId: string) =>
 
 /**
  * 요약 화면 전광판 가운데 숫자: 이 경기가 속한 시리즈의 지금 점수를 이 경기의 팀 A·B 쪽으로 옮긴 것.
- * 시리즈 점수(seriesScore)는 기준 판의 팀 A였던 사람들 쪽이 앞이라, 이 경기에서 그 사람들이 팀 B면 뒤집는다.
  * 시리즈에 없거나 구성이 달라 점수에서 뺀 판(mismatch·dropped)이면 null(전광판은 숫자 없이 승패만 쓴다).
  */
 export function seriesScoreOfMatch(
@@ -58,11 +53,8 @@ export function seriesScoreOfMatch(
   const score = seriesScore(series, snapshot.matches);
   const game = score.games.find((g) => g.match.id === match.id);
   if (!game || game.status === "mismatch" || game.status === "dropped") return null;
-  const aIsFirst = teamKey(match.roster, "A") === score.teams[0].join(",");
-  return {
-    title: seriesTitle(series),
-    wins: aIsFirst ? { A: score.wins[0], B: score.wins[1] } : { A: score.wins[1], B: score.wins[0] },
-  };
+  const wins = seriesWinsForMatch(score, match);
+  return wins && { title: seriesTitle(series), wins };
 }
 
 /** 판 하나의 결과 칸 글. 점수에 들어가지 않는 판은 그 까닭을 함께 쓴다. */

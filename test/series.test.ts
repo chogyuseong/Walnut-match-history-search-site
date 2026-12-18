@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compositionKey, seriesLine, seriesScore, seriesTeamNames } from "../src/shared/series";
+import { compositionKey, seriesBadgeText, seriesLine, seriesScore, seriesTeamNames } from "../src/shared/series";
 import type { MatchView, SeriesView } from "../src/shared/types";
 
 // 시리즈 점수 계산(src/shared/series.ts). 사람 기준 팀, 제외 판·구성 다른 판 처리.
@@ -74,5 +74,24 @@ describe("시리즈 점수", () => {
     expect(seriesTeamNames([["a", "b"], ["f", "g"]], nameOf)).toEqual(["가람팀", "나래팀"]);
     expect(seriesTeamNames([["a"], ["a"]], nameOf)).toEqual(["팀 1", "팀 2"]);
     expect(seriesTeamNames([[], []], nameOf)).toEqual(["팀 1", "팀 2"]);
+  });
+});
+
+describe("시리즈 배지", () => {
+  it("배지 점수는 그 경기의 블루:레드 순이다. 진영을 바꾼 판은 숫자 순서도 바뀐다", () => {
+    const blueX = game(X, Y, "A");
+    const redX = { ...game(X, Y, "A"), teamASide: "red" as const };
+    const swapped = game(Y, X, "B");
+    const unknown = { ...game(X, Y, "A"), teamASide: null };
+    const changed = game(["a", "b", "c", "d", "z"], Y, "A");
+    const games = [blueX, redX, swapped, unknown, changed];
+    const score = seriesScore(series("free", games, "결승"), games);
+    expect(seriesBadgeText(score, blueX)).toBe("결승 · 4:0");
+    expect(seriesBadgeText(score, redX)).toBe("결승 · 0:4");
+    expect(seriesBadgeText(score, swapped)).toBe("결승 · 0:4");
+    // 진영을 모르는 경기는 팀 A를 블루팀으로 부른다(format.ts sideColorOf).
+    expect(seriesBadgeText(score, unknown)).toBe("결승 · 4:0");
+    // 구성이 달라 점수에 안 들어가는 판은 어느 쪽 점수인지 정할 수 없어 이름만.
+    expect(seriesBadgeText(score, changed)).toBe("결승");
   });
 });
