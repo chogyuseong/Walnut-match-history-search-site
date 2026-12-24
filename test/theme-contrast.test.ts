@@ -66,8 +66,8 @@ const THEMES = [
 
 describe("테마 색 대비", () => {
   it("토큰을 읽었다", () => {
-    expect(dark.get("--ih-bg")).toBe("#0f172a");
-    expect(light.get("--ih-bg")).toBe("#f8fafc");
+    expect(dark.get("--ih-bg")).toBe("#131416");
+    expect(light.get("--ih-bg")).toBe("#f7f7f5");
     expect(dark.get("--pos-top")).toMatch(/^#/);
     expect(vizDark.get("--viz-track")).toMatch(/^#/);
     expect(vizLight.get("--viz-track")).toMatch(/^#/);
@@ -111,7 +111,7 @@ describe("테마 색 대비", () => {
           for (const bg of ["--ih-bg", "--ih-panel", "--ih-subtle"]) atLeast(fg, bg, 4.5);
       });
 
-      it("강조 글자(링크·고른 칸) vs 화면 배경·패널·선택 배경 4.5:1", () => {
+      it("강조 글자(고른 메뉴·칸, 올린 링크) vs 화면 배경·패널·선택 배경 4.5:1", () => {
         for (const bg of ["--ih-bg", "--ih-panel", "--ih-selected"]) atLeast("--ih-accent", bg, 4.5);
       });
 
@@ -133,13 +133,13 @@ describe("테마 색 대비", () => {
       });
 
       // 승·패 수 막대(.wl-count-*, MMR 랭킹 "경기"·챔피언 티어 "판"): 채운 칸 안의 승·패 수는 --ih-on-win·--ih-on-loss 글자다.
-      // 다크는 #0f172a(흰 글자는 승 채움 위 3.4:1이라 안 된다), 라이트는 흰색. 막대는 표 칸(패널·화면 배경) 위의 그래픽이라 3:1.
+      // 다크는 #131416(흰 글자는 승 채움 위 3.4:1이라 안 된다), 라이트는 흰색. 막대는 표 칸(패널·화면 배경) 위의 그래픽이라 3:1.
       it("승·패 수 막대: 채움 위 숫자 4.5:1, 채움 vs 패널·화면 배경 3:1", () => {
         atLeast("--ih-on-win", "--ih-win-accent", 4.5);
         atLeast("--ih-on-loss", "--ih-loss-accent", 4.5);
         for (const fill of ["--ih-win-accent", "--ih-loss-accent"])
           for (const bg of ["--ih-panel", "--ih-bg"]) atLeast(fill, bg, 3);
-        expect(get("--ih-on-win")).toBe(name === "dark" ? "#0f172a" : "#ffffff");
+        expect(get("--ih-on-win")).toBe(name === "dark" ? "#131416" : "#ffffff");
       });
 
       // 기록이 적을 때의 예상 승률 막대(.forecast-bar.muted): 바탕만 진영 색 45% + 화면 배경으로 흐리고 글자는 본문색이다.

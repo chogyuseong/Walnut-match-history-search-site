@@ -363,3 +363,42 @@ test("자료 적음 막대는 라이트·다크 모두 속 빈 테두리 막대"
     expect(look, theme).toEqual({ bg: "rgba(0, 0, 0, 0)", border: "1px" });
   }
 });
+
+for (const theme of ["dark", "light"] as const) {
+  test(`골드와 등급 색을 아껴 쓴다(${theme}): 목록 칭호·이동 링크는 보조 글자색, 고른 메뉴만 골드`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem("naejeon.theme", t), theme);
+    await page.goto("/#/demo/ranking");
+    const chips = page.locator(".mmr-list .title-chip.compact");
+    await expect(chips.first()).toBeVisible();
+    // 토큰 값을 여기 다시 적지 않는다. 화면에 풀린 값을 읽어 비교한다.
+    const token = (name: string) =>
+      page.evaluate((n) => {
+        const probe = document.body.appendChild(document.createElement("i"));
+        probe.style.setProperty("color", `var(${n})`);
+        const color = getComputedStyle(probe).color;
+        probe.remove();
+        return color;
+      }, name);
+    const quiet = await token("--ih-text-secondary");
+    const gold = await token("--ih-accent");
+    expect(quiet).not.toBe(gold);
+
+    const chipColors = await chips.evaluateAll((nodes) => nodes.map((n) => getComputedStyle(n).color));
+    expect(new Set(chipColors)).toEqual(new Set([quiet]));
+    expect(await colorOf(page, ".topbar-feedback", "color")).toBe(quiet);
+    const move = page.getByRole("button", { name: /^챔피언 티어/ });
+    await expect(move).toHaveCSS("color", quiet);
+    await move.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(move).toHaveCSS("color", gold);
+    await expect(page.locator('.viewer-nav [aria-current="page"], .tabs [aria-current="page"]').first()).toHaveCSS("color", gold);
+
+    // 이름 옆 심볼은 글자색을 따르고, 한 사람을 보는 화면에서는 칭호 등급 색이 그대로다.
+    const mark = page.locator(".brand .brand-mark");
+    await expect(mark).toBeVisible();
+    await expect(mark).toHaveCSS("fill", await token("--ih-text"));
+    await page.goto("/#/demo/p/demo-p03?scope=all");
+    await expect(page.locator(".person-summary .title-chip")).not.toHaveCSS("color", quiet);
+  });
+}

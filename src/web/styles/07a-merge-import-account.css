@@ -295,7 +295,9 @@ body:has(.intro) .topbar-login {
   min-height: 44px;
   min-width: 44px;
   padding: 0 var(--space-1);
-  color: var(--ih-accent);
+  color: var(--ih-text-secondary);
+  text-decoration-color: var(--ih-control-border);
+  text-underline-offset: 4px;
   font-size: var(--text-label);
   white-space: nowrap;
 }

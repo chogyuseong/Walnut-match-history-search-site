@@ -42,7 +42,7 @@ const FEATURES: { icon: LineIconName; title: string; text: string; shot?: IntroS
     icon: "ranking",
     title: "전적과 랭킹",
     text: "경기 결과를 저장하면 승률 랭킹, 라인별 기록, 함께 뛴 사람별 기록이 쌓여요.",
-    shot: { name: "ranking", alt: "MMR 랭킹 화면 예시: 순위, 이름, MMR, 경기 수와 승률, 최근 10경기 승패가 줄마다 보인다", height: 398 },
+    shot: { name: "ranking", alt: "MMR 랭킹 화면 예시: 순위, 이름, MMR, 경기 수와 승률, 최근 10경기 승패가 줄마다 보인다", height: 402 },
   },
   {
     icon: "link",

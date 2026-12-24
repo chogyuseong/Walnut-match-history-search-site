@@ -431,6 +431,16 @@ table {
   font-size: var(--text-body);
   font-weight: 600;
   white-space: nowrap;
+  gap: var(--space-2);
+}
+.brand-mark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+.brand-mark-back {
+  opacity: 0.55;
 }
 .brand:focus-visible {
   outline: 2px solid var(--ih-accent);

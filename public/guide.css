@@ -5,26 +5,26 @@
  * 앱은 테마를 기기에 저장해 고르지만 이 글은 스크립트가 없어서 기기 설정(prefers-color-scheme)을 따른다. 기본은 앱과 같은 다크.
  */
 :root {
-  --bg: #0f172a;
-  --panel: #1e293b;
-  --text: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --line: #475569;
-  --control-line: #64748b;
+  --bg: #131416;
+  --panel: #1d1f22;
+  --text: #f5f5f3;
+  --text-secondary: #c6c8cc;
+  --line: #43474d;
+  --control-line: #767b83;
   --accent: #e3b04b;
   --primary-bg: #e3b04b;
   --primary-hover: #d9a23a;
-  --primary-text: #0f172a;
+  --primary-text: #131416;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #f8fafc;
+    --bg: #f7f7f5;
     --panel: #ffffff;
-    --text: #0f172a;
-    --text-secondary: #475569;
-    --line: #cbd5e1;
-    --control-line: #64748b;
+    --text: #17181a;
+    --text-secondary: #53555a;
+    --line: #d0d0cb;
+    --control-line: #72736f;
     --accent: #8f6414;
     --primary-bg: #9a6c12;
     --primary-hover: #855c0e;
@@ -109,7 +109,13 @@ section {
   border-top: 1px solid var(--line);
 }
 
+/* 앱의 .link와 같다: 평소 보조 글자색 + 또렷한 밑줄, 올리면 골드. */
 a {
+  color: var(--text-secondary);
+  text-decoration-color: var(--control-line);
+  text-underline-offset: 4px;
+}
+a:hover {
   color: var(--accent);
 }
 a:focus-visible {

@@ -4,7 +4,7 @@
 // 주의
 // - 1200×630은 카카오톡·페이스북 권장 비율(1.91:1)이다. 크기를 바꾸면 index.html og:image:width/height도 바꾼다.
 // - 카카오톡은 미리보기를 자기 서버에 오래 담아 둔다. 그림을 바꾼 뒤에는 카카오 개발자 사이트 "공유 디버거"에서 캐시를 지워야 새 그림이 보인다.
-// - 색은 CLAUDE.md 5절 다크 테마 값 그대로다(바탕 #0F172A, 패널 #1E293B, 강조 골드 #E3B04B). 블루·레드는 진영 뜻으로만 쓴다.
+// - 색은 CLAUDE.md 5절 다크 테마 값 그대로다(바탕 #131416, 패널 #1D1F22, 강조 골드 #E3B04B). 블루·레드는 진영 뜻으로만 쓴다.
 // - 글꼴은 Pretendard CDN을 받아 그린다. 인터넷이 없으면 기본 글꼴로 그려지니 결과 그림을 눈으로 확인한다.
 import { chromium } from "playwright";
 import { fileURLToPath } from "node:url";
@@ -17,19 +17,19 @@ const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <style>
   * { box-sizing: border-box; margin: 0; }
-  body { width: ${WIDTH}px; height: ${HEIGHT}px; background: #0F172A; color: #F8FAFC;
+  body { width: ${WIDTH}px; height: ${HEIGHT}px; background: #131416; color: #F5F5F3;
          font-family: Pretendard, system-ui, sans-serif; padding: 64px; display: flex; gap: 64px; align-items: center; }
   .copy { flex: 1; }
   .brand { font-size: 32px; font-weight: 600; color: #E3B04B; }
   h1 { font-size: 64px; font-weight: 600; line-height: 1.25; margin-top: 24px; }
-  p { font-size: 28px; color: #CBD5E1; line-height: 1.5; margin-top: 24px; }
-  .board { width: 400px; background: #1E293B; border: 1px solid #475569; border-radius: 8px; padding: 24px; }
+  p { font-size: 28px; color: #C6C8CC; line-height: 1.5; margin-top: 24px; }
+  .board { width: 400px; background: #1D1F22; border: 1px solid #43474D; border-radius: 8px; padding: 24px; }
   .side { display: flex; flex-direction: column; gap: 8px; }
-  .side + .side { margin-top: 24px; padding-top: 24px; border-top: 1px solid #475569; }
+  .side + .side { margin-top: 24px; padding-top: 24px; border-top: 1px solid #43474D; }
   .head { font-size: 22px; font-weight: 600; }
   .blue .head { color: #60A5FA; } .red .head { color: #F87171; }
-  .row { display: flex; justify-content: space-between; font-size: 22px; color: #CBD5E1; }
-  .row b { font-weight: 500; color: #F8FAFC; }
+  .row { display: flex; justify-content: space-between; font-size: 22px; color: #C6C8CC; }
+  .row b { font-weight: 500; color: #F5F5F3; }
 </style></head><body>
   <div class="copy">
     <div class="brand">내전로그</div>

@@ -198,37 +198,42 @@ summary:focus-visible,
 .link:not(:disabled):active {
   border-color: transparent;
   background: none;
-  color: var(--ih-accent);
+  color: var(--ih-text-secondary);
 }
+/* 골드는 주 버튼과 고른 칸에만 남긴다. 글자가 회색이라 누를 수 있다는 표시는 밑줄뿐이므로 밑줄은 구분선 색이 아니라
+   3:1이 되는 컨트롤 경계색으로 둔다. 옅게 바꾸면 설명 글과 구별되지 않는다. */
 .link {
   border: none;
   padding: var(--space-2) var(--space-1);
   text-decoration: underline;
+  text-decoration-color: var(--ih-control-border);
+  text-underline-offset: 4px;
+  transition: color var(--motion);
   min-height: var(--control-height);
   min-width: var(--control-height);
 }
 /*
- * 표·목록 줄마다 있는 사람 이름 링크(MMR 랭킹 표·1위 카드·챔피언 펼친 줄). 이름이 모두 골드면 강조가 배경처럼 깔려
- * "중요한 하나"를 가리키지 못한다(2026-11-17 unslop). 평소에는 본문 글자색 + 옅은 밑줄(누를 수 있다는 표시),
- * 마우스를 올리면(위 .link:hover) 또는 키보드 초점이면 강조색. 화면 위쪽의 이동 링크("… 보기 →")는 .link 그대로 골드다.
+ * 사람 이름 링크(MMR 랭킹 표·1위 카드·챔피언 펼친 줄·개인 기록의 동료와 상대). 이름은 읽을 내용이라 이동 링크(.link, 보조
+ * 글자색)보다 진한 본문 글자색이고, 줄마다 되풀이되므로 밑줄은 옅게 둔다. 올리거나 키보드 초점이면 .link와 같이 강조색.
  */
 .link.name-link {
   color: var(--ih-text);
   text-decoration-color: var(--ih-line);
-  text-underline-offset: 4px;
-  transition: color var(--motion);
 }
+.link:focus-visible,
 .link.name-link:focus-visible {
   color: var(--ih-accent);
   text-decoration-color: currentColor;
 }
 @media (hover: hover) and (pointer: fine) {
+  .link:not(:disabled):hover,
   .link.name-link:not(:disabled):hover {
     color: var(--ih-accent);
     text-decoration-color: currentColor;
   }
 }
 @media (hover: none), (pointer: coarse) {
+  .link:not(:disabled):active,
   .link.name-link:not(:disabled):active {
     color: var(--ih-accent);
     text-decoration-color: currentColor;
@@ -428,7 +433,7 @@ details.help > summary {
   padding: 0;
   font-size: var(--text-label);
   font-weight: 600;
-  color: var(--ih-accent);
+  color: var(--ih-text-secondary);
 }
 details.help > .help-body {
   display: grid;

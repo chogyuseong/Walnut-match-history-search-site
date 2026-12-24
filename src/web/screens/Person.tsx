@@ -320,7 +320,7 @@ export function Person(props: {
     ) : pair ? (
       <>
         <span className="tile-name-row">
-          <button type="button" className="link tile-link" onClick={() => props.openPerson(pair.participantId)}>
+          <button type="button" className="link name-link tile-link" onClick={() => props.openPerson(pair.participantId)}>
             {nameOf(pair.participantId)}
           </button>
           {badge}

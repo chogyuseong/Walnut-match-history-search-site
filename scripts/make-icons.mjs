@@ -6,7 +6,7 @@
 // - apple-touch-icon은 투명 없이 꽉 채워야 한다. iOS가 모서리를 알아서 둥글게 깎는다.
 // - favicon.ico는 브라우저·검색엔진이 링크 태그 없이도 /favicon.ico로 찾아서 둔다. 안에는 PNG 한 장을 그대로 담는다(ICO는 PNG를 품을 수 있다).
 // - 사파리·카카오톡은 아이콘을 오래 담아 둔다. 바꾼 뒤 바로 안 바뀌면 방문 기록·홈 화면 아이콘을 지우고 다시 확인한다.
-// - 색은 CLAUDE.md 5절 다크 테마 값(바탕 #0F172A, 강조 골드 #E3B04B). 라이엇 로고·게임 그림은 쓰지 않는다.
+// - 색은 CLAUDE.md 5절 다크 테마 값(바탕 #131416, 강조 골드 #E3B04B). 라이엇 로고·게임 그림은 쓰지 않는다.
 import { chromium } from "playwright";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -26,7 +26,7 @@ const iconHtml = ({ size, glyph, ratio }) => `<!doctype html><html lang="ko"><he
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
 <style>
   * { margin: 0; }
-  body { width: ${size}px; height: ${size}px; background: #0F172A; color: #E3B04B; display: grid; place-items: center;
+  body { width: ${size}px; height: ${size}px; background: #131416; color: #E3B04B; display: grid; place-items: center;
          font-family: Pretendard, system-ui, sans-serif; font-weight: 600; font-size: ${Math.round(size * ratio)}px; line-height: 1; }
 </style></head><body>${glyph}</body></html>`;
 

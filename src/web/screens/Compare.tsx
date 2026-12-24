@@ -327,7 +327,7 @@ export function Compare(props: {
     const recentTally = tallyOf(recent);
     return (
       <article className={`cmp-card cmp-${side}`} aria-label={`${name} 요약`}>
-        <button type="button" className="link cmp-name" onClick={() => props.openPerson(id)}>
+        <button type="button" className="link name-link cmp-name" onClick={() => props.openPerson(id)}>
           {name}
         </button>
         <p className="cmp-card-rate">

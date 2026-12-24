@@ -321,7 +321,16 @@ function NotFound() {
 function TopBar(props: { homeLink?: boolean; nav?: ReactNode; actions?: ReactNode; feedbackNarrowOnly?: boolean }) {
   const [theme, setTheme] = useState<Theme>(readTheme);
   const nextTheme: Theme = theme === "dark" ? "light" : "dark";
-  const mark = <span>{SITE_NAME}</span>;
+  // 심볼: 비스듬한 틈을 두고 마주 선 두 팀. 글자색을 따르며 진영 색이나 골드로 칠하지 않는다. 이름이 옆에 있어 읽기에서는 숨긴다.
+  const mark = (
+    <>
+      <svg className="brand-mark" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+        <path d="M2 3h9L6.5 17H2z" />
+        <path className="brand-mark-back" d="M13.5 3H18v14H9z" />
+      </svg>
+      <span>{SITE_NAME}</span>
+    </>
+  );
   return (
     <>
     {/* 키보드로 들어오면 첫 칸. 상단 바·메뉴 6~7칸을 건너 본문(main)에 초점을 둔다. 주소가 해시 라우팅(#/…)이라

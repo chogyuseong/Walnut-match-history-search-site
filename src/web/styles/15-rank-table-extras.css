@@ -8,7 +8,7 @@
 
 /* 승·패 수 막대(rateMeters.tsx WinLossCount, MMR 랭킹 "경기"·챔피언 티어 "판" 열). CLAUDE.md 5절 예외(2026-12-13):
    승패 뜻 색(--ih-win-accent·--ih-loss-accent)을 이 막대 채움에만 쓰고 칸 안 숫자를 늘 함께 둔다. 새 색은 없다.
-   숫자 글자는 --ih-on-win·--ih-on-loss(다크 #0f172a, 라이트 흰색, test/theme-contrast.test.ts "승·패 수 막대").
+   숫자 글자는 --ih-on-win·--ih-on-loss(다크 #131416, 라이트 흰색, test/theme-contrast.test.ts "승·패 수 막대").
    768px 미만은 막대 대신 "12승 8패" 글자. 폭 7rem은 rateMeters.tsx COUNT_BAR_REM과 같이 바꾼다.
    막대 밖으로 뺀 "1승"·"0패"는 최근 승패 글자(.form-dot.win·.loss)의 색을 그대로 쓴다. */
 .wl-count-graphic {
