@@ -1,8 +1,8 @@
 # 이 저장소의 작업 규칙
 
 이 파일과 `.claude/agents/`, `.claude/settings.json`은 git에 올라가 있어 클론하면 그대로 적용된다.
-`.claude/settings.json`이 정하는 것: 메인 기본 모델 opus, effort medium(env `CLAUDE_CODE_EFFORT_LEVEL`로 고정), 모델을 적지 않은 서브에이전트의 기본값 sonnet. 프로젝트 설정이 개인 설정(`~/.claude/settings.json`)보다 우선하고 실행할 때마다 다시 적용된다. 서브에이전트는 각 정의 파일의 `model:`이 기본값보다 우선한다.
-모델 분담은 개인 전역 규칙(`~/.claude/CLAUDE.md`의 "모델·effort 사용 기준 (Claude Pro, Opus 중심, effort medium 고정)")과 같다. 전역 규칙이 없는 PC에서 클론해도 같게 돌도록 아래에 다시 적고, `fast-worker`·`fable-designer`도 전역 정의와 같은 내용으로 저장소에 둔다. 둘 중 하나를 고치면 다른 쪽도 맞춘다.
+`.claude/settings.json`이 정하는 것: 메인 기본 모델 opus, effort medium(기본값일 뿐이라 세션에서 `/effort high`로 올릴 수 있다. env `CLAUDE_CODE_EFFORT_LEVEL`로 고정하면 `/effort`가 먹지 않으니 넣지 않는다), 모델을 적지 않은 서브에이전트의 기본값 sonnet. 프로젝트 설정이 개인 설정(`~/.claude/settings.json`)보다 우선하고 실행할 때마다 다시 적용된다. 서브에이전트는 각 정의 파일의 `model:`이 기본값보다 우선한다.
+모델 분담은 개인 전역 규칙(`~/.claude/CLAUDE.md`의 "모델·effort 사용 기준 (Claude Pro)")과 같다. 전역 규칙이 없는 PC에서 클론해도 같게 돌도록 아래에 다시 적고, `fast-worker`·`fable-designer`도 전역 정의와 같은 내용으로 저장소에 둔다. 둘 중 하나를 고치면 다른 쪽도 맞춘다.
 화면 디자인 규칙은 저장소 맨 위 `CLAUDE.md`에 따로 있다.
 
 ## 모델 분담
@@ -17,7 +17,11 @@ Claude Pro 기준이다(2026-12-14 사용자 결정으로 Opus 중심으로 바�
 - Fable 5.2는 Pro에서 사용 크레딧(실제 돈)으로만 쓸 수 있다. 쓰지 않고, 쓰자고 제안하지도 않는다. 사용자가 직접 `fable-designer`를 쓰자고 하면 크레딧으로 결제된다는 점을 한 번 알리고, 동의할 때만 쓴다.
 - 한두 줄 수정, 파일 한두 개 읽기처럼 위임하는 게 더 오래 걸리는 일은 직접 한다.
 - 스펙이 명확해도 D1 마이그레이션이나 성능 최적화는 서브에이전트에게 넘기지 않고 메인이 직접 한다.
-- effort는 무조건 medium이다. low·high·xhigh·max는 쓰지 않고 쓰자고 제안하지도 않으며, `/effort` 명령도 안내하지 않는다. 막히면 effort 대신 접근 방법을 바꾼다.
+- effort는 medium이 기본이다. xhigh·max는 제안하지 않는다. high는 아래 경우에만 이유를 한 줄로 말하며 제안하고, 사용자가 `/effort high`를 입력할 때까지 기다린다. 그 작업이 끝나면 `/effort medium`으로 되돌리라고 알린다.
+  - 여러 파일이 얽힌 기존 코드의 버그 수정이나 리팩터링
+  - 결제, 로그인, 권한, DB 마이그레이션처럼 실수의 피해가 큰 작업
+  - medium에서 파일을 빠뜨렸거나, 테스트를 안 돌렸거나, 작업을 중간에 멈췄을 때
+  - 요청이 모호하거나 정보가 부족한 것이 원인이면 high를 제안하지 말고 필요한 정보를 묻는다.
 - 모델은 `/model`로 바꾸지 않는다(저장된 기본값까지 바뀐다). 새 터미널에서 `cc`(Opus medium)·`ccs`(Sonnet medium)·`ccp`(opusplan, 주간 한도가 부족할 때)로 연다. 이 단축 명령어는 개인 셸 설정에 있어 클론으로 따라오지 않는다.
 
 ### 막혔을 때

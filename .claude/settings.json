@@ -2,7 +2,6 @@
   "model": "opus",
   "effortLevel": "medium",
   "env": {
-    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
-    "CLAUDE_CODE_EFFORT_LEVEL": "medium"
+    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
   }
 }
