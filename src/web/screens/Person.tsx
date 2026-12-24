@@ -40,7 +40,7 @@ import { FormDots, Meter, RateBar, RateRing, WinLossBar } from "../rateMeters";
 import { PosLabel } from "../roleIcon";
 import { ComboBadge, RivalBadge, TitleBadge } from "../rankBadges";
 import { RatingTrendLine, TrendLine } from "../trendLines";
-import { TierCard } from "../tierCard";
+import { ProfileTier } from "../tierCard";
 import { ScopeBasis, ScopePicker, scopeSuffix, useRouteScope } from "../routeScope";
 
 function rate(tally: Tally): string {
@@ -359,8 +359,7 @@ export function Person(props: {
   const positioned = POSITIONS.reduce((n, p) => n + (detail.byPosition[p]?.games ?? 0), 0);
 
   return (
-    // key: 사람을 옮겨 가도 이 부품은 그대로라, 화면을 새로 만들어야 새 사람의 고리·막대가 다시 그려진다.
-    <div className="screen cols person-screen" key={participantId} ref={screen}>
+    <div className="screen cols person-screen" ref={screen}>
       <ScreenHead
         back={<BackLink label="← 기록" fallback={props.back} />}
         title={person.name}
@@ -394,61 +393,56 @@ export function Person(props: {
       </FilterBar>
       <ScopeBasis snapshot={snapshot} scope={scope} matches={joined} countPrefix="참여 " />
 
-      {rating && rating.games > 0 && (
-        <TierCard rating={rating} standing={placement} placementGames={placementGames} />
-      )}
-
       <section className="card person-summary full" aria-label="요약">
-        {/* 범위는 이 첫 제목과 화면 설명에만 쓴다. 아래 제목마다 "(2026 시즌)"을 붙이면 같은 말이 여덟 번 되풀이된다. */}
-        <h2>요약 ({scopeLabel})</h2>
-        <div className="ps-head">
-          <div className="ps-hero">
-            <RateRing wins={detail.summary.wins} games={detail.summary.games} />
-            <div className="ps-main">
-              {/* 승률 숫자는 바로 왼쪽 고리 가운데에 크게 있어 이 줄에서는 화면 읽기용으로만 둔다(고리는 aria-hidden).
-                  같은 62%가 나란히 두 번 보이지 않게 하려는 것이고, 경기가 없으면 고리가 없으니 "기록 없음"을 그대로 쓴다. */}
-              <p className="summary-line">
-                {detail.summary.games === 0 ? (
-                  line(detail.summary)
-                ) : (
-                  <>
-                    <span className="sr-only">{rate(detail.summary)} · </span>
-                    {detail.summary.wins}승 {detail.summary.losses}패 ({detail.summary.games}경기)
-                  </>
-                )}
-              </p>
-              <p className="hint">
-                {placement.done
-                  ? `배치 완료 · 누적 ${placement.games}경기 (누적 기준)`
-                  : `배치 진행 중 · ${placement.games}/${placementGames}경기 (누적 기준)`}
-              </p>
-              {placement.title && (
-                <p className="hint">
-                  칭호 <TitleBadge name={placement.title} grade={placement.grade} />
+        {/* 이름은 바로 위 화면 제목이라 되풀이하지 않는다. 두 칸이 저마다 무엇을 센 값인지 머리에 적는다(왼쪽 누적, 오른쪽 고른 범위). */}
+        <h2 className="sr-only">요약 ({scopeLabel})</h2>
+        <div className="profile-pair">
+          <ProfileTier
+            rating={rating && rating.games > 0 ? rating : null}
+            standing={placement}
+            placementGames={placementGames}
+            title={placement.title && <TitleBadge name={placement.title} grade={placement.grade} />}
+          />
+          <div className="profile-rate">
+            <p className="tile-label">전적 · {scopeLabel}</p>
+            <div className="ps-hero">
+              <RateRing wins={detail.summary.wins} games={detail.summary.games} />
+              <div className="ps-main">
+                {/* 승률 숫자는 바로 왼쪽 고리 가운데에 크게 있어 이 줄에서는 화면 읽기용으로만 둔다(고리는 aria-hidden).
+                    같은 62%가 나란히 두 번 보이지 않게 하려는 것이고, 경기가 없으면 고리가 없으니 "기록 없음"을 그대로 쓴다. */}
+                <p className="summary-line">
+                  {detail.summary.games === 0 ? (
+                    line(detail.summary)
+                  ) : (
+                    <>
+                      <span className="sr-only">{rate(detail.summary)} · </span>
+                      {detail.summary.wins}승 {detail.summary.losses}패 ({detail.summary.games}경기)
+                    </>
+                  )}
                 </p>
-              )}
+                {recent10.length > 0 && (
+                  <div className="ps-form">
+                    <span className="tile-label">최근 {recent10.length}경기 (왼쪽이 최근)</span>
+                    <FormDots results={recent10} />
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-          {recent10.length > 0 && (
-            <div className="ps-form">
-              <span className="tile-label">최근 {recent10.length}경기 (왼쪽이 최근)</span>
-              <FormDots results={recent10} />
-            </div>
-          )}
         </div>
-        {/* ─ 추이 두 장: 넓은 화면(768px~)은 승률·MMR을 반씩 한 줄에 나란히, 좁으면 하나씩 쌓인다(.trend-pair) ─ */}
+        {/* ─ 추이 두 장: 위 두 칸과 짝을 맞춰 왼쪽 MMR·오른쪽 승률. 좁으면 하나씩 쌓인다(.trend-pair) ─ */}
         {(trend.length >= 2 || detail.summary.games > 0 || (rating && rating.games >= 2)) && (
           <div className="trend-pair">
+            {/* MMR 추이는 범위와 무관한 누적 기준이다(승률 추이는 고른 범위). 2경기부터 그린다. */}
+            {rating && rating.games >= 2 && <RatingTrendLine points={ratingPoints} start={ratingOptions.start} now={rating.rating} />}
             {trend.length >= 2 ? (
               <TrendLine points={trend} />
             ) : detail.summary.games > 0 ? (
-              // 옆(또는 아래) MMR 그래프를 승률 추이로 오해하지 않게 함께 적는다(2026-11-08 화면 점검).
+              // 옆(또는 위) MMR 그래프를 승률 추이로 오해하지 않게 함께 적는다(2026-11-08 화면 점검).
               <p className="hint">
                 승률 추이는 {SMALL_SAMPLE + 1}경기부터 그려요{rating && rating.games >= 2 ? "(옆은 MMR 추이)" : ""}.
               </p>
             ) : null}
-            {/* MMR 추이는 범위와 무관한 누적 기준이다(승률 추이는 고른 범위). 2경기부터 그린다. */}
-            {rating && rating.games >= 2 && <RatingTrendLine points={ratingPoints} start={ratingOptions.start} />}
           </div>
         )}
       </section>
@@ -511,7 +505,7 @@ export function Person(props: {
             사람에서 골라요. 가장 승률 높은 라인은 {SMALL_SAMPLE}경기 이상 뛴 라인 중에서 골라요. 승률은
             모두 {person.name} 기준이에요. 이변 승은 경기 직전 팀 평균 MMR(누적)이 상대보다 {UPSET_MMR_GAP}점 이상 낮은 팀으로 이긴
             경기이고, 약팀일 때 승률은 팀 평균 MMR이 상대보다 낮았던 경기의 승률이에요(모든 모임이 같은 점수 기준). 출석률은 처음 온 날부터 센 모임 날 중 온
-            비율이에요. MMR은 시작 {ratingOptions.start}점에서 팀원·상대까지 감안해 전체 기록으로 계산하고, 3연승·3연패부터 그 경기를 더 무겁게 세어요(최대 1.5배). {RATING_TIER_HELP}
+            비율이에요. MMR은 시작 {ratingOptions.start}점에서 팀원·상대까지 감안해 전체 기록으로 계산하고, 3연승·3연패부터 그 경기를 더 무겁게 세어요(최대 1.5배). {RATING_TIER_HELP} 배치 중에는 티어를 붙이지 않아요.
           </Help>
         </section>
       )}

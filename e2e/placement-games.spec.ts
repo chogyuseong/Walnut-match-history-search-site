@@ -69,7 +69,7 @@ test("배치 경기 수를 바꾸면 개인 통계의 배치 문구가 그 수�
 
   const summary = page.getByRole("region", { name: "요약" });
   await page.goto(`/#/p/${first.id}`);
-  await expect(summary).toContainText("배치 진행 중 · 2/10경기 (누적 기준)");
+  await expect(summary).toContainText("배치 진행 중 2/10");
 
   await page.goto("/#/group");
   const section = page.getByRole("region", { name: "MMR 설정" });
@@ -85,7 +85,7 @@ test("배치 경기 수를 바꾸면 개인 통계의 배치 문구가 그 수�
   expect((await snapshotOf(request, group.id)).group.settings.placementGames).toBe(3);
 
   await page.goto(`/#/p/${first.id}`);
-  await expect(summary).toContainText("배치 진행 중 · 2/3경기 (누적 기준)");
+  await expect(summary).toContainText("배치 진행 중 2/3");
 
   // 2로 낮추면 지난 두 경기만으로 배치가 끝난다.
   await page.goto("/#/group");
@@ -93,7 +93,9 @@ test("배치 경기 수를 바꾸면 개인 통계의 배치 문구가 그 수�
   await save.click();
   await expect(page.getByRole("status").filter({ hasText: "MMR 설정을 저장했어요" })).toBeVisible();
   await page.goto(`/#/p/${first.id}`);
-  await expect(summary).toContainText("배치 완료 · 누적 2경기 (누적 기준)");
+  await expect(summary).toContainText("내전 티어 · 누적 2경기");
+  await expect(summary).not.toContainText("배치 진행 중");
+  await expect(summary.locator(".tier-emblem")).toBeVisible();
 });
 
 // 두 판 모두 팀 A 승(기본 시작 1200): 전체 기록 일괄 계산(rating.ts)으로 이긴 팀 ≈ 1290.5(실버), 진 팀 ≈ 1109.5.

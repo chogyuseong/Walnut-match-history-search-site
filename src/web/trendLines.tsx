@@ -74,10 +74,12 @@ export function TrendLine(props: { points: readonly { game: number; rate: number
  * MMR 추이(작은 선 그래프). TrendLine과 같은 모양·클래스이고, 가운데 기준선이 시작값(모임 설정)이다.
  * 세로축은 시작값을 가운데에 두고 위아래를 같은 폭으로 잡는다(최소 ±50). 처음·끝 값은 글자로 함께 적는다.
  * points: 0경기째(시작값)부터. rating.ts ratingTrend의 결과.
+ * now: 지금 MMR. 마지막 경기 직후 값은 그 뒤 모두를 다시 맞춘 지금 값과 몇 점 다를 수 있어(rating.ts 머리말), 끝점을 지금 값으로
+ * 바꿔 그린다. 안 그러면 바로 옆에 적힌 MMR과 그래프 끝 숫자가 어긋나 보인다.
  */
-export function RatingTrendLine(props: { points: readonly { game: number; rating: number }[]; start: number }) {
-  const { points } = props;
-  if (points.length < 2) return null;
+export function RatingTrendLine(props: { points: readonly { game: number; rating: number }[]; start: number; now: number }) {
+  if (props.points.length < 2) return null;
+  const points = props.points.map((p, i) => (i === props.points.length - 1 ? { ...p, rating: props.now } : p));
   const W = 300;
   const H = 72;
   const MID = props.start;
@@ -100,7 +102,7 @@ export function RatingTrendLine(props: { points: readonly { game: number; rating
           viewBox={`0 0 ${W} ${H}`}
           preserveAspectRatio="none"
           role="img"
-          aria-label={`MMR 추이: ${at(first.game)} ${n(first.rating)}에서 ${last.game}경기째 ${n(last.rating)}, 위아래 끝 ${n(MID + spread)} / ${n(MID - spread)}`}
+          aria-label={`MMR 추이: ${at(first.game)} ${n(first.rating)}에서 지금 ${n(last.rating)}, 위아래 끝 ${n(MID + spread)} / ${n(MID - spread)}`}
         >
           <rect x="0" y="0" width={W} height={H} className="trend-bg" />
           <line x1="0" x2={W} y1={H / 2} y2={H / 2} className="trend-mid" vectorEffect="non-scaling-stroke" />
@@ -110,7 +112,7 @@ export function RatingTrendLine(props: { points: readonly { game: number; rating
       <figcaption className="trend-caption">
         <span>MMR 추이</span>
         <span>
-          {at(first.game)} {n(first.rating)} → <strong>{last.game}경기째 {n(last.rating)}</strong>
+          {at(first.game)} {n(first.rating)} → <strong>지금 {n(last.rating)}</strong>
         </span>
       </figcaption>
     </figure>

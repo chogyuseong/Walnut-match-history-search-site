@@ -1,109 +1,98 @@
 /* MMR 티어 색과 티어 휘장. MMR 랭킹 순위표(Ranking.tsx)와 개인 기록 요약(Person.tsx)이 직접 불러온다. styles.css의 @import 목록에
    넣지 않는 것은 첫 화면 CSS 예산(scripts/check-bundle.mjs, brotli 97KB) 여유가 거의 없어서다(15-rank-table-extras.css와 같은 방식).
 
-   티어 색(CLAUDE.md 5절 예외, 2026-12-13 사용자 요청): MMR 숫자(.mmr-tier-tone-*)·순위표와 개인 요약의 티어 글자(.mmr-tier-*)·
+   티어 색(CLAUDE.md 5절 예외, 2026-12-13 사용자 요청): MMR 숫자(.mmr-tier-tone-*)·순위표의 티어 글자(.mmr-tier-*)·
    개인 기록 휘장(.tier-emblem.mmr-tier-tone-*)을 같은 색으로 칠한다. 이름(브론즈~다이아몬드)에 맞는 색을 이미 있는 토큰에서 골라
    새 색은 없다: 브론즈 주황(--rate-hue-2)·실버 보조 글자(--ih-text-secondary)·골드 노랑(--rate-hue-3)·플래티넘 청록(--title-3)·
    다이아몬드 하늘(--title-4). 모두 theme-contrast.test.ts가 바탕·패널·보조 면 위 4.5:1을 검사하는 토큰이다.
    골드 노랑은 강조색(--ih-accent)과 가까운 계열이지만 티어 이름 "골드"의 뜻 색이라 사용자 결정으로 쓴다(CLAUDE.md 5절).
    요약·검색 등 다른 화면의 티어 글자는 색 없이 그대로다. key(s~d)는 RATING_TIERS(rating.ts)와 맞춘다. */
-:is(.mmr-list, .tier-card) .mmr-tier-s,
+.mmr-list .mmr-tier-s,
 .mmr-tier-tone-s {
   color: var(--title-4);
 }
-:is(.mmr-list, .tier-card) .mmr-tier-a,
+.mmr-list .mmr-tier-a,
 .mmr-tier-tone-a {
   color: var(--title-3);
 }
-:is(.mmr-list, .tier-card) .mmr-tier-b,
+.mmr-list .mmr-tier-b,
 .mmr-tier-tone-b {
   color: var(--rate-hue-3);
 }
-:is(.mmr-list, .tier-card) .mmr-tier-c,
+.mmr-list .mmr-tier-c,
 .mmr-tier-tone-c {
   color: var(--ih-text-secondary);
 }
-:is(.mmr-list, .tier-card) .mmr-tier-d,
+.mmr-list .mmr-tier-d,
 .mmr-tier-tone-d {
   color: var(--rate-hue-2);
 }
 
-/* 개인 기록의 내전 티어 카드(tierCard.tsx). 왼쪽 휘장 칸, 가운데 티어 이름·점수, 오른쪽 승패·승률(지금 줄) 또는
-   "최고" 표시(최고 줄). 휘장은 채운 도형이고 그라데이션 없이 같은 색의 진하기로만 층을 나눈다. */
-.tier-card-row {
+/* 개인 기록 맨 위 프로필: 왼쪽 티어(tierCard.tsx ProfileTier), 오른쪽 승률 고리(Person.tsx). 두 칸은 아래 추이 두 장(.trend-pair)과
+   폭·간격이 같아 티어 아래에 MMR 추이가, 고리 아래에 승률 추이가 온다. 한쪽 간격만 바꾸면 세로선이 어긋난다. */
+.profile-pair,
+.person-summary .trend-pair {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-5) var(--space-6);
 }
-.tier-card-row + .tier-card-row {
-  margin-top: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--ih-line);
+.card.person-summary {
+  gap: var(--space-5);
 }
-.tier-card-row p {
+@media (min-width: 768px) {
+  .profile-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.profile-pair > div {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.profile-pair p {
   margin: 0;
 }
-.tier-card-frame {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 80px;
-  height: 80px;
+/* 휘장 칸은 옆 승률 고리(104px)와 크기를 맞춘다. 휘장은 채운 도형이고 그라데이션 없이 같은 색의 진하기로만 층을 나눈다. */
+.tier-frame {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
   border-radius: 8px;
   background: var(--ih-subtle);
 }
-.tier-card-row.is-peak .tier-card-frame {
-  height: 48px;
-  background: none;
-}
-.tier-card-name {
-  font-size: var(--text-screen);
-  font-weight: 600;
-  line-height: 1.3;
-}
-.tier-card-row.is-peak .tier-card-name {
-  font-size: var(--text-body);
-  line-height: 1.5;
-}
-.tier-card-sub {
-  font-size: var(--text-label);
-  color: var(--ih-text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-.tier-card-record {
-  text-align: right;
-}
-.tier-card-badge {
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--ih-line);
-  border-radius: 4px;
-  font-size: var(--text-meta);
-  font-weight: 500;
-  color: var(--ih-text-secondary);
-}
-/* 지금이 최고 기록일 때 24px 티어 이름 옆에 붙는 배지. 이름의 티어 색을 물려받지 않게 색은 위 규칙 그대로 둔다.
-   좁은 폭(360px)에서는 배지가 이름 아래로 내려가는데, 들여쓰기 없이 왼쪽에 붙도록 여백 대신 flex 간격을 쓴다. */
-.tier-card-name:has(.is-inline) {
+/* 좁은 폭(360px)에서는 배지가 이름 아래로 내려가는데, 들여쓰기 없이 왼쪽에 붙도록 여백 대신 flex 간격을 쓴다. */
+.tier-name {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
+  font-size: var(--text-screen);
+  font-weight: 600;
+  line-height: 1.3;
 }
-.tier-card-badge.is-inline {
+.tier-sub {
+  font-size: var(--text-label);
+  color: var(--ih-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.tier-badge {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--ih-line);
+  border-radius: 4px;
+  font-size: var(--text-meta);
+  font-weight: 400;
   line-height: 1.5;
+  color: var(--ih-text-secondary);
   white-space: nowrap;
 }
 .tier-emblem {
-  width: 72px;
-  height: 72px;
+  width: 96px;
+  height: 96px;
   fill: currentColor;
   /* 조립될 때 부품이 그림 틀 밖에서 들어온다. */
   overflow: visible;
-}
-.tier-card-row.is-peak .tier-emblem {
-  width: 40px;
-  height: 40px;
 }
 .tier-emblem :is(.emblem-wing-left, .emblem-wing-right) {
   opacity: 0.6;

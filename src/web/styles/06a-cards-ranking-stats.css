@@ -452,14 +452,7 @@ main:focus {
   gap: var(--space-2);
 }
 
-/* 개인 통계 요약 */
-.person-summary .ps-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
-}
+/* 개인 통계 요약(위 두 칸의 배치는 16-mmr-tier.css .profile-pair) */
 .ps-main {
   display: flex;
   flex-direction: column;

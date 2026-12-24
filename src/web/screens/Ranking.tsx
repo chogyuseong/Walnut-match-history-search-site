@@ -410,7 +410,7 @@ export function Ranking(props: {
                       </div>
                       {open && rating && (
                         <div id={trendId} className="mmr-trend">
-                          <RatingTrendLine points={ratingTrend(rating.history)} start={ratingOptions.start} />
+                          <RatingTrendLine points={ratingTrend(rating.history)} start={ratingOptions.start} now={rating.rating} />
                         </div>
                       )}
                     </li>

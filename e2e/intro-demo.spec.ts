@@ -223,3 +223,18 @@ test("기록: 390px 첫 화면에 순위가 보이고, 기간 고르기는 네 �
   }
   expect(new Set(shapes).size, shapes.join(" | ")).toBe(1);
 });
+
+test("개인 기록: 티어·승률이 한 카드에 있고, 적힌 MMR과 추이 끝 숫자가 같다", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/#/demo/p/demo-p03?scope=all");
+  const profile = page.getByRole("region", { name: "요약", exact: true });
+  const tier = profile.getByRole("group", { name: "내전 티어" });
+  const now = /MMR (\d+)/.exec(await tier.innerText())![1]!;
+  await expect(profile.getByRole("img", { name: /^MMR 추이/ })).toHaveAttribute("aria-label", new RegExp(`지금 ${now},`));
+
+  // 넓은 화면에서는 휘장과 고리가 같은 줄에 나란히 있다.
+  const emblem = (await tier.locator(".tier-frame").boundingBox())!;
+  const ring = (await profile.locator(".ring").boundingBox())!;
+  expect(Math.abs(emblem.y - ring.y)).toBeLessThanOrEqual(1);
+  expect(ring.x).toBeGreaterThan(emblem.x + emblem.width);
+});

@@ -265,11 +265,11 @@ test("개인 통계: 폰에서는 승률 고리가 하단 메뉴 위로 올라�
 
 test("개인 통계: 티어 휘장은 보일 때 방패부터 차례로 조립되고, 다른 사람으로 넘어가면 다시 조립된다", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.setViewportSize({ width: 360, height: 640 });
+  await page.setViewportSize({ width: 360, height: 520 });
   await page.goto("/#/demo/ranking");
   await page.locator(".mmr-lead-card .stat-card-name").click();
   const emblem = page.locator(".tier-emblem").first();
-  // 이 크기에서는 휘장이 하단 메뉴에 걸쳐 있다. 가려진 채 조립이 끝나면 안 된다.
+  // 이렇게 낮은 화면에서는 휘장이 하단 메뉴 뒤에 있다(640px이면 처음부터 보여 바로 조립된다). 가려진 채 조립이 끝나면 안 된다.
   await expect(emblem).toHaveAttribute("data-seen", "wait");
   const order = await emblem.evaluate(async (el) => {
     const parts = [...el.querySelectorAll("path")];

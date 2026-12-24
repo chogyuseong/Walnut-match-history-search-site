@@ -218,7 +218,7 @@ test("연도 필터: 경기가 있는 해만 고를 수 있고 모임 시간대�
   await page.getByLabel("연도 선택").selectOption({ label: "2025년" });
   const summary = page.getByRole("region", { name: "요약" });
   await expect(summary).toContainText("100% · 2승 0패 (2경기)");
-  await expect(summary).toContainText("배치 진행 중 · 3/10경기 (누적 기준)");
+  await expect(summary).toContainText("배치 진행 중 3/10");
 
   // 그래프: 범위 목록에 연도가 있다.
   await page.goto("/#/graphs");
