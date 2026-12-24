@@ -484,6 +484,9 @@ table {
 .viewer-nav > span > .link:not(:disabled):hover,
 .tabs button:not(:disabled):active,
 .viewer-nav > span > .link:not(:disabled):active {
+  /* 칸을 한 층 올려 두어, 고른 표시(::before)가 옆 칸을 지나 미끄러질 때 그 칸의 글자를 가리지 않는다. */
+  position: relative;
+  z-index: 1;
   min-height: var(--control-height);
   border: none;
   border-radius: var(--radius-control);
@@ -516,8 +519,18 @@ table {
 .viewer-nav > span > .link[aria-current="page"]:hover,
 .tabs button[aria-current="page"]:active,
 .viewer-nav > span > .link[aria-current="page"]:active {
-  background: var(--ih-selected);
+  z-index: 0;
   color: var(--ih-accent);
+}
+/* 고른 표시는 칸 바탕이 아니라 따로 그린다. 화면을 옮기면 navSlide.ts가 이것만 앞 칸 자리에서 끌어온다. */
+.tabs button[aria-current="page"]::before,
+.viewer-nav > span > .link[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--ih-selected);
 }
 /* 조회·예시 메뉴 줄: 모임 이름 + 화면 칸. 좁은 화면에서는 화면 칸 묶음(> span)만 아래 메뉴로 내려가고 이름은 위에 남는다.
    줄은 창 폭 전체(main.bleed)이고, 좌우 여백 --bleed-inline이 글자를 본문(1200px 칸 + 여백)의 정렬선에 맞춘다. */

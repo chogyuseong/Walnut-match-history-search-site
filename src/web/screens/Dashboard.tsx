@@ -11,15 +11,17 @@ import {
   streakText,
   trends,
 } from "../../shared/insights";
-import { isCounted, placementGamesOf } from "../../shared/stats";
+import { isCounted, placementGamesOf, ratePercent } from "../../shared/stats";
 import type { MatchView, Snapshot, Team } from "../../shared/types";
 import { formatDate, formatTime, knownSideOf, nameMap, rankClass, rateHueText, rateText, resultLine, sideColorOf, standingsOf, teamName, teamRoster } from "../format";
 import { MatchCard, MatchScoreboard, useExpectations } from "../matchCard";
 import { seriesScoreOfMatch, useSeriesBadges } from "../seriesPanel";
 import { DataTable, type TableColumn } from "../dataTable";
+import { CountUp, rise } from "../motionParts";
 import { FormDots } from "../rateMeters";
 import { StandingNote } from "../rankBadges";
 import { useMediaQuery } from "../screenKit";
+import "../styles/19-dashboard.css";
 
 /** 결과를 저장한 경기가 없을 때(모임 링크·예시의 요약 탭). 무엇이 쌓이는지만 짧게 알려준다.
  *  운영자 오늘 화면은 이 패널 대신 "지금 할 일" 안내 하나만 둔다(Today.tsx). */
@@ -114,7 +116,7 @@ export function Dashboard(props: {
           />
         )}
         {recent.length > 0 && (
-          <section className="dash-recent" aria-label={olderOnly ? "이전 경기" : "최근 경기"}>
+          <section className="dash-recent rise" style={rise(2)} aria-label={olderOnly ? "이전 경기" : "최근 경기"}>
             <div className="section-head">
               <h2>{olderOnly ? "이전 경기" : "최근 경기"}</h2>
               <button type="button" className="link" onClick={() => props.openRanking(ALL_RECORDS_QUERY)}>
@@ -161,8 +163,27 @@ export function Dashboard(props: {
           </div>
           <p className="sub-head">칭호와 배치는 누적 기준</p>
           <ul className="list list-card dash-rank-list">
-            {top.map((r) => (
-              <li key={r.participantId}>
+            {top.map((r, place) => place === 0 ? (
+              // 1위는 이 화면의 주인공이라 이름과 승률을 크게 따로 짠다. 나머지 넷은 한 줄씩이다.
+              <li key={r.participantId} className="rise">
+                <button type="button" className="list-row rank-lead" onClick={() => props.openPerson(r.participantId)}>
+                  <span className="rank-lead-name">
+                    <span className={rankClass(r.rank)}>{r.rank}</span> <span className="rank-person">{r.name}</span>
+                  </span>
+                  <span className={`rank-lead-rate ${rateHueText(r.wins, r.games)}`}>
+                    <CountUp value={ratePercent(r.wins, r.games)} suffix="%" />
+                  </span>
+                  <span className="rank-lead-record">
+                    {r.wins}승 {r.games - r.wins}패 ({r.games}경기)
+                  </span>
+                  <span className="rank-lead-note hint">
+                    <StandingNote standing={placement.get(r.participantId)} placementGames={placementGames} compact basisInHeading />
+                    <FormDots results={recentResults(forms.get(r.participantId))} />
+                  </span>
+                </button>
+              </li>
+            ) : (
+              <li key={r.participantId} className="rise" style={rise(place)}>
                 <button
                   type="button"
                   className="list-row rank-row"
@@ -200,8 +221,8 @@ export function Dashboard(props: {
             <p className="hint">지금 {HOT_STREAK_MIN}연승 이상인 사람이 없어요.</p>
           ) : (
             <ul className="list list-card">
-              {flow.hotStreaks.map((row) => (
-                <li key={row.participantId}>
+              {flow.hotStreaks.map((row, i) => (
+                <li key={row.participantId} className="rise" style={rise(i)}>
                   <button
                     type="button"
                     className="list-row"
@@ -221,8 +242,8 @@ export function Dashboard(props: {
             <p className="hint">최근 {RECENT_FORM_GAMES}경기를 채운 사람이 아직 없어요.</p>
           ) : (
             <ul className="list list-card">
-              {flow.recentBest.map((row) => (
-                <li key={row.participantId}>
+              {flow.recentBest.map((row, i) => (
+                <li key={row.participantId} className="rise" style={rise(i)}>
                   <button
                     type="button"
                     className="list-row"

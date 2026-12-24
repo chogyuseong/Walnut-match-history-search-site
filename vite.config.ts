@@ -32,7 +32,7 @@ export default defineConfig({
             // includeDependenciesRecursively를 끄지 않으면 부품이 부르는 ui.tsx·format.ts까지 이 조각으로 끌려 와 첫 화면이 이 조각을 받게 된다.
             {
               name: "screenKit",
-              test: /[\\/]src[\\/]web[\\/](screenKit|roleIcon|routeScope|rankBadges|trendLines|rateMeters)\.tsx$/,
+              test: /[\\/]src[\\/]web[\\/](screenKit|roleIcon|routeScope|rankBadges|trendLines|rateMeters|motionParts)\.tsx$/,
               includeDependenciesRecursively: false,
             },
           ],

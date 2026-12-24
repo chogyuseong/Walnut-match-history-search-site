@@ -1,0 +1,137 @@
+/* 여러 화면이 함께 쓰는 움직임(CLAUDE.md 6절 "움직임"). 첫 화면 용량 예산이 빠듯해 styles.css에 넣지 않고
+   screenKit.tsx가 가져온다(화면 조각과 함께 받는다). 그래서 다른 스타일보다 늦게 실려 같은 우선순위면 이긴다.
+   자리를 옮기는 것은 모두 아래 미디어 쿼리 안에 둔다. 밖에 두면 "동작 줄이기"를 켠 사람에게도 움직인다. */
+
+/* 세어 올라가는 숫자(motionParts.tsx CountUp). 정수로 등록해야 브라우저가 중간 값을 이어 준다. */
+@property --count {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+.count-up {
+  position: relative;
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 화면이 바뀔 때 본문이 옅게 나타난다. 옮기지 않고 투명도만 쓴다. 본문을 옮기면 그 안의 화면 고정 요소(하단 행동 줄)가
+     움직이는 동안 창이 아니라 본문을 기준으로 놓여 튄다. */
+  .screen {
+    animation: motion-fade var(--motion-move) var(--ease-out) backwards;
+  }
+  /* 차례로 올라오는 카드·줄. 순번은 motionParts.tsx rise(i)가 --i로 준다. 목록이 길어도 180ms 뒤에는 모두 출발한다. */
+  .rise {
+    animation: motion-rise var(--motion-enter) var(--ease-out) backwards;
+    animation-delay: min(calc(var(--i, 0) * var(--motion-stagger)), var(--motion-stagger-max));
+  }
+  /* 양옆에서 들어온다: 전광판의 두 팀이 가운데로 마주 선다. */
+  .from-left {
+    animation: motion-from-left var(--motion-enter) var(--ease-out) backwards;
+  }
+  .from-right {
+    animation: motion-from-right var(--motion-enter) var(--ease-out) backwards;
+  }
+  /* 막대가 차오른다. 폭이 아니라 scale로 늘려 배치를 다시 계산하지 않는다. */
+  .grow-x {
+    transform-origin: left;
+    animation: motion-grow-x var(--motion-enter) var(--ease-out) backwards;
+  }
+  .grow-x.to-left {
+    transform-origin: right;
+  }
+
+  /* 누르면 살짝 눌린다. 줄 전체가 버튼인 목록은 넓어서 줄어드는 폭이 커 보이므로 단추 모양에만 건다. */
+  :is(.primary, .secondary, .tabs button, .viewer-nav > span > .link) {
+    transition:
+      background-color var(--motion),
+      border-color var(--motion),
+      color var(--motion),
+      transform var(--motion);
+  }
+  :is(.primary, .secondary, .tabs button, .viewer-nav > span > .link):not(:disabled):active {
+    transform: scale(0.97);
+  }
+  /* 누를 수 있는 카드: 마우스를 올리면 2px 떠오른다. 터치에는 호버가 없어 걸지 않는다. */
+  .lift {
+    transition:
+      border-color var(--motion),
+      transform var(--motion-move) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .lift:hover {
+      transform: translateY(-2px);
+      border-color: var(--ih-control-border);
+    }
+  }
+
+  .dialog[open],
+  .toast {
+    animation: motion-rise var(--motion-move) var(--ease-out) backwards;
+  }
+  .dialog[open]::backdrop {
+    animation: motion-fade var(--motion-move) var(--ease-out) backwards;
+  }
+
+  /* 세는 동안에는 진짜 글자를 투명하게 하고 그 자리에 ::after가 세는 숫자를 겹쳐 그린다. 끝나면 ::after가 숨고 진짜 글자가
+     보인다. content의 "/ ''"는 화면 읽기 프로그램이 겹친 숫자를 읽지 않게 한다. 이 문법을 모르면 세지 않고 끝값만 보인다. */
+  @supports (content: "0" / "") {
+    .count-up {
+      animation: motion-count-hide var(--motion-count);
+    }
+    .count-up::after {
+      content: counter(count) attr(data-suffix) / "";
+      --count: var(--to);
+      counter-reset: count var(--count);
+      position: absolute;
+      inset: 0;
+      white-space: nowrap;
+      visibility: hidden;
+      -webkit-text-fill-color: currentColor;
+      animation: motion-count var(--motion-count) var(--ease-out);
+    }
+  }
+}
+
+@keyframes motion-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes motion-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+@keyframes motion-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes motion-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes motion-count-hide {
+  from,
+  to {
+    -webkit-text-fill-color: transparent;
+  }
+}
+@keyframes motion-count {
+  from {
+    --count: 0;
+    visibility: visible;
+  }
+  to {
+    visibility: visible;
+  }
+}

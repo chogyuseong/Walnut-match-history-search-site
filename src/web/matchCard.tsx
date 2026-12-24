@@ -256,7 +256,7 @@ export function MatchScoreboard(props: {
     const won = isCounted(match) ? match.winnerTeam === team : null;
     const shownSide = sideColorOf(team, match.teamASide);
     return (
-      <div className={`sb-side ${end} sb-${shownSide}`} aria-hidden="true">
+      <div className={`sb-side ${end} sb-${shownSide} from-${end}`} aria-hidden="true">
         <span className="sb-side-name">{SIDE_LABEL[shownSide]}</span>
         {won !== null && <span className={won ? "sb-verdict win" : "sb-verdict"}>{won ? "승리" : "패배"}</span>}
       </div>
@@ -266,7 +266,7 @@ export function MatchScoreboard(props: {
     const won = isCounted(match) ? match.winnerTeam === t : null;
     return (
       <div
-        className={`sb-team ${end}${won === null ? "" : won ? " is-win" : " is-loss"}`}
+        className={`sb-team from-${end} ${end}${won === null ? "" : won ? " is-win" : " is-loss"}`}
         role="group"
         aria-label={`${teamName(t, match.teamASide)}${won === null ? "" : won ? " 승리" : " 패배"}`}
       >
@@ -289,10 +289,10 @@ export function MatchScoreboard(props: {
   };
 
   return (
-    <article className={`scoreboard tone-${matchTone(match)}`} aria-label={`최근 경기 ${match.matchNo}경기`}>
+    <article className={`scoreboard lift tone-${matchTone(match)}`} aria-label={`최근 경기 ${match.matchNo}경기`}>
       <div className="sb-stripe" aria-hidden="true">
-        <span className="sb-stripe-blue" />
-        <span className="sb-stripe-red" />
+        <span className="sb-stripe-blue grow-x to-left" />
+        <span className="sb-stripe-red grow-x" />
       </div>
       <button type="button" className="sb-main" onClick={props.onOpen}>
         <span className="sb-kicker">
@@ -321,7 +321,7 @@ export function MatchScoreboard(props: {
       <div className="sb-score">
         {side(left, "left")}
         {series ? (
-          <p className="sb-series">
+          <p className="sb-series rise">
             <span className="sr-only">시리즈 점수 </span>
             <span className={series.wins[left] < series.wins[right] ? "sb-series-num trail" : "sb-series-num"}>
               {series.wins[left]}

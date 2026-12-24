@@ -1,7 +1,9 @@
 import { useId, useState } from "react";
+import { rise } from "../motionParts";
 import { LineIcon, type LineIconName } from "../ui";
 import { go } from "../useApp";
 import { LoginDialog } from "./Login";
+import { TeamSplitDemo } from "./TeamSplitDemo";
 
 /** 이 기기에 남은 이 사이트의 기억이 없는지(테마만 고른 경우는 처음으로 본다). */
 export function isFirstVisit(): boolean {
@@ -26,13 +28,15 @@ export function isFirstVisit(): boolean {
 type IntroShot = { name: string; alt: string; height: number };
 const SHOT_WIDTH = 390;
 
-/** 소개에 적는 기능. 모두 지금 있는 기능만 적는다. 넷을 넘기지 않는다(첫 화면은 행동이 먼저다). */
-const FEATURES: { icon: LineIconName; title: string; text: string; shot: IntroShot }[] = [
+/**
+ * 소개에 적는 기능. 모두 지금 있는 기능만 적는다. 넷을 넘기지 않는다(첫 화면은 행동이 먼저다).
+ * shot이 없는 것은 사진 대신 움직이는 시연(TeamSplitDemo)을 보여 준다.
+ */
+const FEATURES: { icon: LineIconName; title: string; text: string; shot?: IntroShot }[] = [
   {
     icon: "group",
     title: "팀 짜기",
     text: "10명을 넣으면 티어로 실력을 맞춘 두 팀을 추천하고, 서포터를 돌아가며 맡도록 순서를 챙겨요.",
-    shot: { name: "prep", alt: "팀 짜기 화면 예시: 블루팀·레드팀에 탑부터 서폿까지 라인별로 다섯 명씩 배치돼 있다", height: 300 },
   },
   {
     icon: "ranking",
@@ -98,12 +102,12 @@ export function Intro() {
   return (
     <section className="intro" aria-label="이 사이트 소개">
       <div className="intro-hero">
-        <h1>우리 모임 내전,<br /> <span>팀 짜기부터 전적 관리까지</span> 한곳에서</h1>
-        <p className="intro-lead">
+        <h1 className="rise">우리 모임 내전,<br /> <span>팀 짜기부터 전적 관리까지</span> 한곳에서</h1>
+        <p className="intro-lead rise" style={rise(1)}>
           리그 오브 레전드의 사용자 설정 게임(내전)은 라이엇 전적에 남지 않아요. 여기서 팀을 짜고 결과를 기록하면 모임의
           전적과 통계가 쌓이고, 이름으로 전적을 검색할 수 있어요.
         </p>
-        <div className="intro-actions">
+        <div className="intro-actions rise" style={rise(2)}>
           <button type="button" className="primary" onClick={() => go("/pick")}>
             <LineIcon name="group" small /> 로그인 없이 팀 짜기
           </button>
@@ -114,7 +118,7 @@ export function Intro() {
             로그인하고 모임 만들기
           </button>
         </div>
-        <p className="intro-note">팀 짜기와 명단 복사는 로그인 없이 돼요. 경기 결과를 저장할 때만 로그인해요.</p>
+        <p className="intro-note rise" style={rise(3)}>팀 짜기와 명단 복사는 로그인 없이 돼요. 경기 결과를 저장할 때만 로그인해요.</p>
       </div>
       <section className="intro-features" aria-labelledby={featuresTitle}>
         <h2 id={featuresTitle}>모임에서 이렇게 써요</h2>
@@ -135,7 +139,10 @@ export function Intro() {
         </ul>
         <div id={previewId} className="intro-preview">
           <p aria-live="polite">{feature.text}</p>
-          <IntroShotImages shot={feature.shot} />
+          {/* key: 기능을 바꾸면 새로 만들어 등장 움직임이 다시 돈다. 설명 글은 aria-live라 그대로 두고 글자만 바꾼다. */}
+          <div key={feature.title} className="rise">
+            {feature.shot ? <IntroShotImages shot={feature.shot} /> : <TeamSplitDemo />}
+          </div>
         </div>
       </section>
       {loginOpen && (

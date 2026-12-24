@@ -11,6 +11,8 @@ import { TEAMS, type MatchView, type Snapshot } from "../shared/types";
 import { TEAM_MARK, teamBoxClass, teamName, teamRoster } from "./format";
 import { PosLabel } from "./roleIcon";
 import { useKeyboardOpen } from "./ui";
+// 공통 움직임. 거의 모든 화면이 이 파일을 쓰므로 여기서 가져오면 화면 조각과 함께 와서, 첫 그림부터 움직임이 붙는다.
+import "./styles/17-motion.css";
 
 /**
  * 누적 경기 수, 진영별 승률, 참가자 수를 한 줄로 보여준다. 확정된 경기가 없으면 그리지 않는다.
@@ -39,8 +41,8 @@ export function KpiStrip(props: { snapshot: Snapshot; hideGames?: boolean }) {
         <span className="kpi-sides">
           블루 : 레드 승률<strong className="blue">{blueRate}%</strong>
           <span className="kpi-split" aria-hidden="true">
-            <span className="kpi-split-blue" style={{ flexGrow: blueRate }} />
-            <span className="kpi-split-red" style={{ flexGrow: 100 - blueRate }} />
+            <span className="kpi-split-blue grow-x" style={{ flexGrow: blueRate }} />
+            <span className="kpi-split-red grow-x to-left" style={{ flexGrow: 100 - blueRate }} />
           </span>
           <span className="sr-only"> : </span>
           <strong className="red">{100 - blueRate}%</strong>

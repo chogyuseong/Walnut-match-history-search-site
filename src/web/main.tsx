@@ -24,3 +24,5 @@ createRoot(document.getElementById("root")!).render(
 );
 // 마크(배지) 설명 말풍선(data-tip). 첫 화면 예산에 넣지 않으려고 그린 뒤에 따로 받는다(src/web/markTips.ts).
 void import("./markTips");
+// 메뉴의 고른 표시가 새 칸으로 미끄러지는 움직임(src/web/navSlide.ts). 없어도 메뉴는 그대로 쓸 수 있다.
+void import("./navSlide");
