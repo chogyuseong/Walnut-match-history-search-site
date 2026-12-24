@@ -139,7 +139,6 @@ export function ForecastSection(props: {
         <span className="fc-seg fc-tone-B" style={{ flexGrow: red }}>
           레드 {red}%
         </span>
-        <span className="fc-mid" aria-hidden="true" />
       </div>
       <p className="hint">
         팀 평균 MMR {shownRating(A.average)} : {shownRating(B.average)}

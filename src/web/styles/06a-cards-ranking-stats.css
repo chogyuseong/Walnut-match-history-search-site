@@ -698,10 +698,9 @@ main:focus {
 }
 
 /* 개인 통계·검색의 작은 막대와 승률 고리. 그림은 보조이고 값은 옆 숫자로 함께 적는다.
-   승률 막대는 3단 색 + 50% 기준선, 5경기 미만은 속 빈 테두리 막대(색이 아니라 모양으로 "자료 적음"). */
+   승률 막대는 3단 색, 5경기 미만은 속 빈 테두리 막대(색이 아니라 모양으로 "자료 적음"). */
 /* 막대 높이 5px(작은 막대 4px). 숫자 옆 보조 그림이라 낮게 둔다. */
 .meter {
-  position: relative;
   display: block;
   height: 5px;
   min-width: 0;
@@ -733,18 +732,8 @@ main:focus {
   background: transparent;
   border: 1px solid var(--ih-text-secondary);
 }
-.meter-mid {
-  position: absolute;
-  left: 50%;
-  top: -2px;
-  bottom: -2px;
-  width: 1px;
-  background: var(--ih-text);
-  opacity: 0.55;
-}
 /* 승·패 비율: 승은 승리 색 채움, 패는 패배 색 테두리만(속 빈 막대, 색이 아니라 모양으로도 구분). */
 .wl-bar {
-  position: relative;
   display: flex;
   height: 5px;
   min-width: 0;
@@ -762,10 +751,6 @@ main:focus {
 .wl-loss {
   border: 1px solid var(--ih-loss-accent);
   border-left-width: 0;
-}
-.wl-bar .meter-mid {
-  top: 0;
-  bottom: 0;
 }
 /* 막대를 둔 목록 줄: 첫 줄은 이름·숫자, 막대는 다음 줄 전체 폭. */
 .list-row.has-bar {
@@ -838,11 +823,6 @@ main:focus {
 }
 .ring-fill.tone-muted {
   stroke: var(--ih-text-secondary);
-}
-.ring-mid {
-  stroke: var(--ih-text);
-  stroke-width: 2;
-  opacity: 0.6;
 }
 .ring-text {
   position: absolute;

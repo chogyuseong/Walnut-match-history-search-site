@@ -129,7 +129,6 @@
 }
 /* 분할 막대: 숫자가 막대 안에 들어가도록 높이 28px, 한쪽이 아주 작아도 숫자가 보이게 최소 폭 4.5em. */
 .forecast-bar {
-  position: relative;
   display: flex;
   height: 28px;
   border-radius: 6px;
@@ -154,16 +153,6 @@
 .forecast-bar.muted .fc-seg {
   background: color-mix(in srgb, var(--fc-tone) 45%, var(--ih-bg));
   color: var(--ih-text);
-}
-/* 50% 눈금 */
-.fc-mid {
-  position: absolute;
-  /* 2px 선의 가운데가 50%에 오게 왼쪽 끝을 1px 당긴다(데이터 좌표). */
-  left: calc(50% - 1px);
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: var(--ih-panel);
 }
 .forecast .hint {
   margin: 0;

@@ -123,7 +123,7 @@ export function FairnessSection({ fairness }: { fairness: ReturnType<typeof fair
                 {fairness.favoriteGames > 0 && <span className="season-unit">%</span>}
               </dd>
               {fairness.favoriteGames > 0 && (
-                <Meter value={fairness.favoriteWins / fairness.favoriteGames} tone="share" mid small />
+                <Meter value={fairness.favoriteWins / fairness.favoriteGames} tone="share" small />
               )}
             </div>
             <div className="fair-tile-skew">

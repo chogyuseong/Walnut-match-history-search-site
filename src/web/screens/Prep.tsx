@@ -495,7 +495,6 @@ function BalanceLine(props: { rank: SplitRank; forecast: DraftForecast; onStep: 
           <span className="bl-bar" ref={bar} role="img" aria-label={`예상 승률 블루 ${blue}% : 레드 ${red}%`}>
             <span className="bl-fill side-A" style={{ flexGrow: blue }} />
             <span className="bl-fill side-B" style={{ flexGrow: red }} />
-            <span className="bl-half" />
           </span>
           <span className="bl-pct side-B">{red}% 레드</span>
         </div>

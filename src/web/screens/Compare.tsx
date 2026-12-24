@@ -99,7 +99,6 @@ function RateMeter(props: { tally: Tally; className?: string }) {
         className={`meter-fill ${heat || "tone-muted"}`}
         style={{ width: `${tally.games === 0 ? 0 : (tally.wins / tally.games) * 100}%` }}
       />
-      <span className="meter-mid" />
     </span>
   );
 }

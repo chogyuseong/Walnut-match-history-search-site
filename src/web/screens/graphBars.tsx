@@ -17,7 +17,7 @@ function percent(wins: number, games: number): number {
 }
 
 /**
- * 승률 막대 한 줄. 0~100% 한 축이고 50% 위치에 기준선을 둔다.
+ * 승률 막대 한 줄. 0~100% 한 축이다.
  * 값은 글자로 함께 쓰고(색에만 의존하지 않음), 글자는 막대와 같은 승률 3단 색을 따른다.
  * series(승률) 막대만 3단 색을 따르고 5경기 미만은 속 빈 테두리 막대 + "자료 적음" 글자다. 진영 막대(blue·red)는 진영 색 그대로.
  */
@@ -75,7 +75,6 @@ export function RateBar(props: {
           className={`bar-fill ${fill}`}
           style={{ width: `${percent(wins, games)}%` }}
         />
-        <span className="bar-mid" />
       </span>
     </>
   );

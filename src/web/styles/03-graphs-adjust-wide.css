@@ -119,7 +119,6 @@
 }
 /* 막대 두께 6px. */
 .bar-track {
-  position: relative;
   display: block;
   height: 6px;
   background: var(--viz-track);
@@ -172,15 +171,6 @@
 }
 .ring-fill[class*="rate-hue-"] {
   stroke: var(--rate-hue);
-}
-/* 50% 기준선 */
-.bar-mid {
-  position: absolute;
-  left: 50%;
-  top: -2px;
-  bottom: -2px;
-  width: 1px;
-  background: var(--ih-text-secondary);
 }
 .legend {
   list-style: none;

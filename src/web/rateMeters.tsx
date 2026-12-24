@@ -33,13 +33,11 @@ export type MeterTone = "rate" | "blue" | "red" | "share";
  * 가로 막대 하나. value는 0~1.
  * tone: rate(승률) · blue/red(진영 색) · share(비중, 중립색). muted면 색 없이 속 빈 막대로 그린다.
  * heat: 승률 3단 클래스(heatClass). 승률 막대만 준다.
- * mid: 50% 기준선.
  */
 export function Meter(props: {
   value: number;
   tone?: MeterTone;
   heat?: string;
-  mid?: boolean;
   muted?: boolean;
   small?: boolean;
 }) {
@@ -49,13 +47,12 @@ export function Meter(props: {
   return (
     <span className={props.small ? "meter meter-sm viz-root" : "meter viz-root"} aria-hidden="true">
       <span className={`meter-fill tone-${tone}${heat}`} style={{ width: `${width}%` }} />
-      {props.mid && <span className="meter-mid" />}
     </span>
   );
 }
 
 /**
- * 승률 막대(50% 기준선 포함). 기록이 없으면 빈 막대다.
+ * 승률 막대. 기록이 없으면 빈 막대다.
  * 승률 막대는 승률 3단(heatClass: 높음(55% 이상) 강조색 · 45~54% 주요 글자 · 낮음 보조 글자)을 따르고,
  * SMALL_SAMPLE경기 미만이면 속 빈 막대로 그린다(rateTier·"자료 적음"과 같은 규칙).
  * 진영 막대(blue·red)는 진영을 가리키는 색이라 표본·승률과 관계없이 진영 색을 쓴다.
@@ -75,22 +72,20 @@ export function RateBar(props: {
       value={games === 0 ? 0 : wins / games}
       tone={tone}
       heat={tone === "rate" ? (props.hued ? rateHueClass(wins, games) : heatClass(wins, games)) : undefined}
-      mid
       muted={tone === "rate" && games < SMALL_SAMPLE}
       small={props.small}
     />
   );
 }
 
-/** 승·패 비율 막대. 왼쪽이 승(승리 색 채움), 오른쪽이 패(패배 색 테두리만, 속 빈 막대). 가운데 50% 기준선. */
+/** 승·패 비율 막대. 왼쪽이 승(승리 색 채움), 오른쪽이 패(패배 색 테두리만, 속 빈 막대). */
 export function WinLossBar(props: { wins: number; losses: number }) {
   const { wins, losses } = props;
-  if (wins + losses === 0) return <Meter value={0} mid />;
+  if (wins + losses === 0) return <Meter value={0} />;
   return (
     <span className="wl-bar" aria-hidden="true">
       <span className="wl-win" style={{ flexGrow: wins }} />
       <span className="wl-loss" style={{ flexGrow: losses }} />
-      <span className="meter-mid" />
     </span>
   );
 }
@@ -154,7 +149,7 @@ export function WinLossCount(props: { wins: number; losses: number }) {
 }
 
 /**
- * 승률 고리(도넛). 채운 호가 승률이고 아래쪽 눈금이 50%다. 가운데에 승률을 크게 적는다.
+ * 승률 고리(도넛). 12시에서 시계 방향으로 채운 호가 승률이라 6시가 50%다. 가운데에 승률을 크게 적는다.
  * 호와 가운데 숫자는 승률 여섯 색(rateHueClass, 개인별 승률 막대와 같다). 5경기 미만은 색 없이.
  * 숫자는 바로 옆 요약 줄에도 그대로 있으므로 고리 전체를 화면 읽기에서 숨긴다.
  */
@@ -180,7 +175,6 @@ export function RateRing(props: { wins: number; games: number }) {
           // 호의 길이. 0에서 차오를 때 이만큼 밀어 숨긴 데서 출발한다(17-motion.css motion-fill-ring).
           style={{ "--arc": arc } as CSSProperties}
         />
-        <line className="ring-mid" x1="34" x2="34" y1={34 + R - 7} y2={34 + R + 7} />
       </svg>
       <span className="ring-text">
         <strong className={muted ? rateTier(wins, games) : `rate ${rateHueClass(wins, games)}`}>{ratePercent(wins, games)}%</strong>
