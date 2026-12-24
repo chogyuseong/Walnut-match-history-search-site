@@ -3,11 +3,11 @@
 // 모임 링크(Viewer.tsx)가 같이 쓴다. 부품은 graphBars·graphProfile·graphCommentary·graphFairness·graphFigures에 있다.
 import { RANKING_GROUP_LABEL, RANKING_VETERAN_GAMES, rankingGroup, sortRankingBy } from "../../shared/insights";
 import { useMemo, useState, type ReactNode } from "react";
-import { isCounted, localDate, matchesInScope, matchYears, personRecordsByLine, placementGamesOf, scopeLabel as scopeLabelOf, playerLineMatrix, ratePercent, sideTotals, SMALL_SAMPLE, type PersonRecord } from "../../shared/stats";
+import { isCounted, localDate, matchesInScope, personRecordsByLine, placementGamesOf, scopeLabel as scopeLabelOf, playerLineMatrix, ratePercent, sideTotals, SMALL_SAMPLE, type PersonRecord } from "../../shared/stats";
 import { POSITIONS, type Position, type Snapshot } from "../../shared/types";
 import { nameMap, percentText, POSITION_LABEL, standingsOf } from "../format";
-import { BackLink, InfoTip, ScreenHead } from "../screenKit";
-import { ScopeBasis, scopeFromValue, scopeSuffix, useRouteScope, scopeValue } from "../routeScope";
+import { BackLink, FilterBar, InfoTip, ScreenHead } from "../screenKit";
+import { ScopeBasis, ScopePicker, scopeSuffix, useRouteScope } from "../routeScope";
 import { useExpectations } from "../matchCard";
 import { fairnessReport } from "../../shared/upset";
 import { attendanceReport } from "../../shared/attendance";
@@ -108,7 +108,6 @@ export function Graphs(props: {
   const choosePlayer = (id: string) => (props.choosePlayer ? props.choosePlayer(id) : setLocalPlayer(id));
 
   const scopeLabel = scopeLabelOf(snapshot, scope);
-  const years = useMemo(() => matchYears(snapshot), [snapshot]);
   const scoped = useMemo(() => matchesInScope(snapshot, scope), [snapshot, scope]);
   // 새 그림 계산(src/shared/graphs.ts). MMR은 범위와 무관한 누적, 참석·이야기는 이 범위.
   // 순위 변동·달력은 그 보기를 열었을 때만 계산한다(경기 수 × 사람 수라 다른 보기에서는 아깝다).
@@ -227,28 +226,8 @@ export function Graphs(props: {
 
       {/* 도구 띠: 왼쪽 고르기, 오른쪽 요약 글과 도움말(2026-11-08 재구성. 예전에는 필터·요약·도움말이 따로 흩어져 있었다). */}
       <div className="graph-tools">
-        <div className="filter-row" role="group" aria-label="필터">
-          <label>
-            범위
-            <select
-              aria-label="범위"
-              value={scopeValue(scope)}
-              onChange={(e) => setScope(scopeFromValue(e.target.value))}
-            >
-              <option value="all">전체</option>
-              <option value="today">오늘</option>
-              {snapshot.seasons.map((s) => (
-                <option key={s.id} value={`season:${s.id}`}>
-                  {s.name}
-                </option>
-              ))}
-              {years.map((y) => (
-                <option key={y} value={`year:${y}`}>
-                  {y}년
-                </option>
-              ))}
-            </select>
-          </label>
+        <FilterBar label="필터">
+          <ScopePicker snapshot={snapshot} scope={scope} onChange={setScope} />
           <label>
             라인
             <select aria-label="라인" value={line} onChange={(e) => setLine(e.target.value as Position | "")}>
@@ -276,7 +255,7 @@ export function Graphs(props: {
               ))}
             </select>
           </label>
-        </div>
+        </FilterBar>
         {(playerId !== "" || fewCount > 0) && (
         <div className="graph-meta">
           <p className="hint">

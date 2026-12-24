@@ -337,7 +337,7 @@ test("그래프 분석", async ({ page }) => {
   await expect(row02.getByRole("cell").nth(1)).toHaveClass(/heat-h4/);
 
   // 범위를 오늘로 바꿔도 같은 경기다(모두 오늘 세션). 지난 시즌이 없으니 전체와 같다.
-  await page.getByLabel("범위", { exact: true }).selectOption({ label: "오늘" });
+  await page.getByRole("group", { name: "범위" }).getByRole("button", { name: "오늘", exact: true }).click();
   await expect(page.getByText(/오늘 · 확정 11경기/)).toBeVisible();
 
   // 막대를 누르면 개인 통계로 간다. 고른 플레이어(선수02)의 막대 줄은 강조한다.

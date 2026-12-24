@@ -1,12 +1,7 @@
 /* 요약(Dashboard.tsx)의 전광판, 랭킹 상위·요즘 흐름, 위쪽 지표 띠. 첫 화면 용량 예산을 지키려고 styles.css가 아니라 Dashboard.tsx가
    가져온다. 배치(두 단, 순서)는 12-records-dashboard-champions.css에 있다. */
-/* 요약의 목록과 위쪽 지표 띠: 상자를 두르지 않고 구분선만 둔다. 전광판 하나만 바탕을 가져 눈이 먼저 가게 한다.
+/* 요약의 목록: 상자를 두르지 않고 구분선만 둔다. 전광판 하나만 바탕을 가져 눈이 먼저 가게 한다.
    줄 글자를 제목과 같은 왼쪽 선에 맞추려고 좌우 여백이 없어서, 호버 때 줄 바탕 대신 이름 색을 바꾼다. */
-.home-screen .kpi {
-  padding: 0;
-  border: none;
-  background: none;
-}
 /* 상자가 없으니 간격이 구역을 나눈다. 12px이면 태블릿 폭에서 두 단의 글자가 한 줄로 이어져 보인다. */
 .dash-grid {
   gap: var(--space-5) var(--space-6);
@@ -157,7 +152,7 @@
 }
 .sb-kicker {
   color: var(--ih-text-secondary);
-  font-weight: 500;
+  font-weight: 400;
   transition: color var(--motion);
 }
 .sb-extra {
@@ -262,7 +257,7 @@
   width: auto;
   gap: var(--space-1);
   font-size: var(--text-meta);
-  font-weight: 500;
+  font-weight: 400;
 }
 .sb-name,
 .sb-name:not(:disabled):hover,

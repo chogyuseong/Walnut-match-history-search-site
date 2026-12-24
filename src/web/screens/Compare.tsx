@@ -45,7 +45,7 @@ import {
 } from "../format";
 import { MatchCard, useExpectations } from "../matchCard";
 import { useSeriesBadges } from "../seriesPanel";
-import { BackLink, ScreenHead } from "../screenKit";
+import { BackLink, FilterBar, ScreenHead } from "../screenKit";
 import { FormDots } from "../rateMeters";
 import { PosLabel } from "../roleIcon";
 import { readRouteParams, ScopeBasis, ScopePicker, useRouteScope } from "../routeScope";
@@ -395,14 +395,16 @@ export function Compare(props: {
           </button>
           {pickSelect("b")}
         </div>
-        <ScopePicker
-          snapshot={snapshot}
-          scope={scope}
-          onChange={(next) => {
-            setScope(next);
-            setShown(FIRST_PAGE);
-          }}
-        />
+        <FilterBar label="보기 조건">
+          <ScopePicker
+            snapshot={snapshot}
+            scope={scope}
+            onChange={(next) => {
+              setScope(next);
+              setShown(FIRST_PAGE);
+            }}
+          />
+        </FilterBar>
       </div>
       {/* 두 사람의 경기 수가 달라 한 숫자로 쓰지 않는다. 각자 경기 수는 위 카드에 있다. */}
       <ScopeBasis snapshot={snapshot} scope={scope} noCount />

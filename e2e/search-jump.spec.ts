@@ -121,6 +121,10 @@ test.describe("390×844 터치", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
   test("결과가 화면 아래에 조금만 걸쳐 있어도 Enter면 위로 올린다", async ({ page }) => {
+    // 844px 높이에서는 목록이 맨 위에서도 하단 탭보다 한참 위에 있어 "조금만 걸친" 자리를 만들 수 없다. 낮은 폰에서 본다.
+    // 화면을 연 뒤에 줄이면 앱이 글자판이 열린 것으로 보고 닫히기를 기다리므로 처음부터 이 높이로 연다.
+    const height = 640;
+    await page.setViewportSize({ width: 390, height });
     await setup(page);
     await page.goto("/#/records");
     await page.getByRole("button", { name: "전체", exact: true }).click();
@@ -128,17 +132,18 @@ test.describe("390×844 터치", () => {
     const search = ranking.getByLabel("이름 검색");
     await search.fill("선수");
     // 결과 머리와 첫 줄 정도만 하단 탭 위에 걸치게 내려 둔다(예전 기준에서는 움직이지 않던 자리).
+    const peek = height - 200;
     const results = ranking.locator(".search-results");
-    await results.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 600));
+    await results.evaluate((el, top) => window.scrollBy(0, el.getBoundingClientRect().top - top), peek);
     await search.focus();
     const startTop = await results.evaluate((el) => el.getBoundingClientRect().top);
-    expect(Math.abs(startTop - 600)).toBeLessThanOrEqual(1);
+    expect(Math.abs(startTop - peek)).toBeLessThanOrEqual(1);
     await search.press("Enter");
     await scrollSettled(page);
     await expectBlurred(page, search);
     const first = ranking.getByRole("listitem").first();
     await expectRevealed(first, "기록 랭킹 첫 줄");
-    expect(await first.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(844 / 3);
+    expect(await first.evaluate((el) => el.getBoundingClientRect().top)).toBeLessThan(height / 3);
   });
 
   test("한 명만 맞으면 그 사람 화면이 맨 위에서 열린다", async ({ page }) => {

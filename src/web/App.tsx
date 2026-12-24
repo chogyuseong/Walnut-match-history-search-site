@@ -609,7 +609,7 @@ function OperatorScreen(props: { route: string[] }) {
     if (!app.snapshot) return <p className="screen">기록이 없어요.</p>;
     return (
       <Person
-        key={id} // 다른 사람으로 넘어가면 새로 연다. 펼친 목록이 이어지지 않고 휘장·고리도 다시 움직인다(Viewer.tsx도 같다).
+        key={id} // 다른 사람으로 넘어가면 새로 연다. 안 그러면 펼친 목록이 다음 사람에게 이어진다(Viewer.tsx도 같다).
         snapshot={app.snapshot}
         participantId={id}
         back={() => go("/records")}

@@ -51,6 +51,10 @@
 /* 폰에서는 행동 줄이 제목 아래로 내려온다. 맨 앞이 글자 링크("챔피언 티어 →")면 터치 영역 좌우 여백 때문에
    글자가 제목보다 4px 안쪽에서 시작해 어긋나 보이므로 왼쪽 여백만 뺀다(.page-back .link와 같은 처리). */
 @media (max-width: 767px) {
+  .page-title {
+    /* 버튼이 하나면(기록의 "그래프 분석") 제목 옆에 남는다. 256px이면 늘 아래로 밀려 한 줄을 더 먹었다. */
+    flex-basis: 12rem;
+  }
   .page-actions > .link:first-child {
     padding-left: 0;
   }
@@ -86,8 +90,8 @@
   font-size: var(--text-label);
   font-variant-numeric: tabular-nums;
 }
-/* 기준 줄(screenKit ScopeBasis): 범위 고르기 바로 아래, 모든 통계 화면에서 같은 꼴. "기준" 머리 + 두 줄 본문.
-   첫 줄(범위·확정 경기 수)만 주요 글자색으로 두고 둘째 줄 규칙은 보조 글자색이다. 숫자가 나란히 바뀌니 tabular-nums. */
+/* 기준 줄(screenKit ScopeBasis): 범위 고르기 바로 아래, 모든 통계 화면에서 같은 꼴. "기준" 머리 + 한 줄 본문.
+   범위·확정 경기 수만 주요 글자색으로 두고 뒤에 붙는 규칙은 보조 글자색이다. 숫자가 나란히 바뀌니 tabular-nums. */
 .scope-basis {
   display: flex;
   align-items: baseline;
@@ -99,12 +103,7 @@
 }
 .scope-basis-head {
   flex: none;
-  font-weight: 500;
-}
-.scope-basis-body {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+  font-weight: 400;
 }
 .scope-basis-main {
   color: var(--ih-text);
@@ -196,7 +195,7 @@ input[type="search"].filter-search {
 .stat-card-title {
   color: var(--ih-text-secondary);
   font-size: var(--text-meta);
-  font-weight: 500;
+  font-weight: 400;
 }
 .stat-card-lead {
   min-width: 0;

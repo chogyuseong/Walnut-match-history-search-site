@@ -174,11 +174,9 @@ label:has(> select) {
   justify-content: space-between;
   gap: var(--space-1) var(--space-4);
 }
-.graph-tools > .filter-row {
+.graph-tools > .filter-bar {
   flex: 1 1 auto;
   min-width: 0;
-  gap: var(--space-2) var(--space-4);
-  padding: var(--space-1) 0;
 }
 /* 필터 오른쪽의 요약 글 한 줄(범위·경기 수·참가자 수). */
 .graph-meta {

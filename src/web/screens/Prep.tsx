@@ -273,9 +273,9 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
           ← 오늘
         </button>
         <h1>다음 경기 준비</h1>
+        {/* "이 기기에만 있어요" + 다른 기기로 넘기기(제목 옆 한 줄), 또는 넘긴·넘겨받을 편성 안내(제목 아래 전체 폭). */}
+        <HandoffNote app={app} where="prep" />
       </header>
-      {/* "이 기기에만 있어요" + 다른 기기로 넘기기, 또는 넘긴·넘겨받을 편성 안내. */}
-      <HandoffNote app={app} where="prep" />
 
       {/* 넘겨받은 편성을 저장하지 못했으면 서버 사본이 남아 있다(draftHandoff.ts takeHandoff). 그때는 다시 이어받을 길을 적는다. */}
       {!app.storageOk && (

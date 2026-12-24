@@ -199,3 +199,27 @@ test("예시 모임 상단 [피드백]을 키보드로 누르면 초점이 본�
   // 누른 버튼이 상단 바와 함께 바뀌어 초점이 body로 떨어지던 것(QA-12). 이제 main이 받는다.
   await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toBe("MAIN");
 });
+
+test("기록: 390px 첫 화면에 순위가 보이고, 기간 고르기는 네 화면에서 같은 모양이다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#/demo/records?scope=today");
+  // 제목·필터·기준 줄이 길어지면 첫 순위가 하단 메뉴(약 780px) 뒤로 밀린다.
+  const first = page.locator(".rank-person").first();
+  await expect(first).toBeVisible();
+  const box = (await first.boundingBox())!;
+  expect(box.y + box.height).toBeLessThan(780);
+
+  const shapes = [];
+  for (const path of ["records?scope=all", "graphs", "p/demo-p03", "compare/demo-p03/demo-p01"]) {
+    await page.goto(`/#/demo/${path}`);
+    const all = page.getByRole("group", { name: "범위" }).getByRole("button", { name: "전체", exact: true });
+    await expect(all).toHaveAttribute("aria-pressed", "true");
+    // 고른 칸의 색이 바뀌는 중(120ms)에 재면 화면마다 값이 달라진다.
+    await all.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    shapes.push(await all.evaluate((el) => {
+      const own = getComputedStyle(el);
+      return [Math.round(el.getBoundingClientRect().height), own.borderRadius, own.outlineWidth, own.backgroundColor].join(" ");
+    }));
+  }
+  expect(new Set(shapes).size, shapes.join(" | ")).toBe(1);
+});

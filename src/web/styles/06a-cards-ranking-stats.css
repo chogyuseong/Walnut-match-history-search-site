@@ -139,7 +139,7 @@ main:focus {
   flex: none;
   color: var(--ih-text-secondary);
   font-size: var(--text-label);
-  font-weight: 500;
+  font-weight: 400;
   white-space: nowrap;
 }
 .mc-result {
@@ -309,7 +309,7 @@ main:focus {
   flex-wrap: wrap;
   gap: 0;
   font-size: var(--text-label);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.5;
 }
 .form-dot.win {
@@ -325,7 +325,7 @@ main:focus {
 }
 .streak {
   font-size: var(--text-label);
-  font-weight: 500;
+  font-weight: 400;
   white-space: nowrap;
 }
 .streak.win {
@@ -473,7 +473,7 @@ main:focus {
 }
 .tile-label {
   font-size: var(--text-label);
-  font-weight: 500;
+  font-weight: 400;
   color: var(--ih-text-secondary);
 }
 /* 개인 통계 "세부 기록": 요약 카드에서 내린 라인·동료 칸과 이변·출석 줄. */
@@ -880,7 +880,7 @@ main:focus {
   background: var(--ih-subtle);
   color: var(--ih-text);
   font-size: var(--text-label);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.5;
   white-space: nowrap;
   vertical-align: middle;
@@ -920,7 +920,7 @@ main:focus {
   align-items: center;
   color: var(--ih-text-secondary);
   font-size: var(--text-label);
-  font-weight: 500;
+  font-weight: 400;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }

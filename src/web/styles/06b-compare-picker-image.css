@@ -203,7 +203,7 @@
 .cmp-swap {
   padding-inline: var(--space-3);
 }
-.cmp-tools .scope-picker {
+.cmp-tools > .filter-bar {
   flex: 1 1 16rem;
   min-width: 0;
 }
@@ -246,8 +246,8 @@
     grid-template-columns: minmax(8rem, 14rem) auto minmax(8rem, 14rem);
     flex: 0 1 auto;
   }
-  .cmp-tools .scope-picker {
-    flex: 0 1 22rem;
+  .cmp-tools > .filter-bar {
+    flex: 0 1 auto;
   }
 }
 

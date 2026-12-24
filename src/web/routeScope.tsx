@@ -6,7 +6,7 @@ import { isCounted, matchesInScope, matchYears, scopeLabel, type Scope } from ".
 import type { MatchView, Snapshot } from "../shared/types";
 
 /**
- * 범위 고르기: 오늘 · 시즌 · 연도 · 전체. 기록·개인 통계가 함께 쓴다(그래프는 같은 값을 목록으로 고른다).
+ * 범위 고르기: 오늘 · 시즌 · 연도 · 전체. 범위가 있는 모든 화면이 FilterBar 안에 넣어 같은 모양으로 쓴다.
  * 연도는 경기가 있는 해만, 모임 시간대 기준으로 나온다.
  */
 export function ScopePicker(props: {
@@ -195,7 +195,8 @@ export function scopeFromValue(value: string): Scope {
  * (범위가 없는 화면은 화면 머리 바로 아래) 같은 자리·같은 말로 둔다. 화면을 옮겨 다닐 때 승률·경기 수가 달라지는
  * 까닭(범위가 다름, MMR은 누적, 결과 미입력·제외는 안 셈)을 한곳에서 읽게 하려는 것이라, 화면마다 문구를 따로 만들지 않는다.
  *
- * 1줄: "오늘|시즌 이름|2026년|전체 누적 · (참여) 확정 N경기". 2줄: 누적 값 안내와 세지 않은 경기.
+ * 한 줄: "오늘|시즌 이름|2026년|전체 누적 · (참여) 확정 N경기", 이어서 세지 않은 경기(있을 때만)와 누적 값 안내(전체가 아닐 때만).
+ * "결과 미입력은 세지 않아요" 같은 규칙을 뺀 경기가 없을 때도 늘 적어 두었더니 화면마다 두 줄을 먹고 읽히지 않았다.
  * matches를 주면 그 경기로 센다(개인 통계는 그 사람이 뛴 경기). 비우면 범위 안 모임 경기 전체다.
  * 세는 규칙은 stats.ts isCounted(확정 + 승리 팀 있음)와 같아야 한다. 규칙을 바꾸면 여기 숫자도 따라 바뀐다.
  */
@@ -221,23 +222,19 @@ export function ScopeBasis(props: {
     ["전적 제외", pool.filter((m) => m.state === "excluded").length],
   ] as const;
   const shownSkips = skipped.filter(([, n]) => n > 0);
-  const skipText =
-    props.noCount || shownSkips.length === 0
-      ? "결과 미입력·전적 제외 경기는 세지 않아요"
-      : `${shownSkips.map(([label, n]) => `${label} ${n}`).join("·")}경기는 세지 않아요`;
   const label = scope.kind === "all" ? "전체 누적" : scopeLabel(snapshot, scope);
   return (
     <p className="scope-basis">
       <span className="scope-basis-head">기준</span>
-      <span className="scope-basis-body">
+      <span>
         <span className="scope-basis-main">
           {label}
           {!props.noCount && ` · ${props.countPrefix ?? ""}확정 ${counted}경기`}
         </span>
-        <span>
-          {scope.kind === "all" ? "" : "MMR·칭호·배치는 누적 · "}
-          {skipText}
-        </span>
+        {!props.noCount &&
+          shownSkips.length > 0 &&
+          ` · ${shownSkips.map(([label, n]) => `${label} ${n}`).join("·")}경기는 세지 않아요`}
+        {scope.kind !== "all" && " · MMR·칭호·배치는 누적"}
       </span>
     </p>
   );

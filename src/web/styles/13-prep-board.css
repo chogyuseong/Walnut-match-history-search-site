@@ -31,16 +31,20 @@
   align-items: flex-end;
   text-align: right;
 }
+/* 팀 이름은 바로 아래 편성판 머리에 있어 읽기 프로그램에만 남긴다. 어느 쪽 숫자인지는 자리와 진영 색이 말한다. */
 .bl-label {
-  font-size: var(--text-label);
-  font-weight: 500;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
 }
-.bl-team.side-A .bl-label,
+.bl-team.side-A .bl-avg,
 .bl-pct.side-A {
   color: var(--ih-win-text);
 }
-.bl-team.side-B .bl-label,
+.bl-team.side-B .bl-avg,
 .bl-pct.side-B {
   color: var(--ih-loss-text);
 }
@@ -128,7 +132,6 @@
   .bl-row {
     gap: var(--space-2);
   }
-  .bl-label,
   .bl-unit,
   .bl-total {
     position: absolute;
@@ -140,12 +143,6 @@
   }
   .bl-avg {
     font-size: var(--text-body);
-  }
-  .bl-team.side-A .bl-avg {
-    color: var(--ih-win-text);
-  }
-  .bl-team.side-B .bl-avg {
-    color: var(--ih-loss-text);
   }
   .bl-step {
     gap: 0;

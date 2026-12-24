@@ -685,7 +685,7 @@ button.row.picked:active {
   width: 3.7em;
   color: var(--ih-text-secondary);
   font-size: var(--text-label);
-  font-weight: 500;
+  font-weight: 400;
 }
 /* 긴 이름은 한 줄로 자르고 말줄임표. 전체 이름은 title과 확인 창에서 볼 수 있다. */
 .name {
@@ -1007,6 +1007,7 @@ details > *:not(summary) {
 }
 .stat {
   flex: none;
+  font-weight: 400;
   max-width: 62%;
   text-align: right;
 }
