@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { historyOf, isCompleteDraft, type DraftPerson } from "../../shared/draft";
 import { draftForecast, forecastBluePercent, FULL_PERCENT, type DraftForecast } from "../../shared/forecast";
 import type { NightDraft } from "../../shared/nightPool";
@@ -12,6 +12,7 @@ import { UNCALIBRATED } from "../../shared/upset";
 import { josa } from "../../shared/names";
 import { draftRosterText, nameMap, POSITION_LABEL, standingsOf } from "../format";
 import { bestCombos } from "../../shared/bestCombos";
+import { prefersStill, ROW_SLIDE } from "../motionParts";
 import { BackLink, StickyAction, useMediaQuery } from "../screenKit";
 import { CopyButton, ErrorNote } from "../ui";
 import { go, useAppValue, type AppValue } from "../useApp";
@@ -458,6 +459,7 @@ function BalanceLine(props: { rank: SplitRank; forecast: DraftForecast; onStep: 
   const ties = rank.ties > 1 ? `(공동 ${rank.ties}개)` : "";
   const blue = forecastBluePercent(forecast);
   const red = FULL_PERCENT - blue;
+  const bar = useShareSlide(blue);
   return (
     <section className="balance-line" aria-label="두 팀 요약">
       <div className="bl-row">
@@ -490,7 +492,7 @@ function BalanceLine(props: { rank: SplitRank; forecast: DraftForecast; onStep: 
       {forecast.reliable && (
         <div className="bl-forecast">
           <span className="bl-pct side-A">블루 {blue}%</span>
-          <span className="bl-bar" role="img" aria-label={`예상 승률 블루 ${blue}% : 레드 ${red}%`}>
+          <span className="bl-bar" ref={bar} role="img" aria-label={`예상 승률 블루 ${blue}% : 레드 ${red}%`}>
             <span className="bl-fill side-A" style={{ flexGrow: blue }} />
             <span className="bl-fill side-B" style={{ flexGrow: red }} />
             <span className="bl-half" />
@@ -500,6 +502,27 @@ function BalanceLine(props: { rank: SplitRank; forecast: DraftForecast; onStep: 
       )}
     </section>
   );
+}
+
+/**
+ * 편성이 바뀌면 예상 승률 막대의 경계가 앞 비율에서 새 비율로 옮겨 간다. 폭은 바로 새 값이고 두 칸을 양 끝에서 scaleX로만
+ * 늘이고 줄인다(13-prep-board.css .bl-fill의 transform-origin). 두 칸의 합이 늘 100이라 움직이는 동안에도 틈이 없다.
+ */
+function useShareSlide(blue: number) {
+  const bar = useRef<HTMLSpanElement>(null);
+  const shown = useRef(blue);
+  useLayoutEffect(() => {
+    const before = shown.current;
+    shown.current = blue;
+    if (before === blue || !bar.current || prefersStill()) return;
+    const stretch = (side: string, from: number, to: number) => {
+      // 0%인 칸은 폭이 없어 늘일 것도 없다.
+      if (to > 0) bar.current!.querySelector(side)!.animate([{ transform: `scaleX(${from / to})` }, { transform: "none" }], ROW_SLIDE);
+    };
+    stretch(".side-A", before, blue);
+    stretch(".side-B", FULL_PERCENT - before, FULL_PERCENT - blue);
+  }, [blue]);
+  return bar;
 }
 
 /** 요약 판 단추의 화살표(16px, 선 1.5px). 글자 ◀▶는 기기에 따라 그림 문자로 그려져 쓰지 않는다. */

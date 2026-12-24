@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef } from "react";
+import { Fragment, useLayoutEffect, useRef, type RefObject } from "react";
 import "../../styles/13-prep-board.css";
 import type { Draft } from "../../../shared/draft";
 import { avoids } from "../../../shared/avoid";
@@ -7,6 +7,7 @@ import { ComboBadge, laneRivalTitle, RivalBadge } from "../../rankBadges";
 import { drawStatus, supportCountOf, type RotationContext } from "../../../shared/rotation";
 import { POSITIONS, TEAMS } from "../../../shared/types";
 import { POSITION_LABEL, TEAM_MARK, teamBoxClass } from "../../format";
+import { prefersStill, ROW_SLIDE } from "../../motionParts";
 import { PosLabel, RoleIcon } from "../../roleIcon";
 import { shownRating } from "../../../shared/rating";
 import type { LaneForecast } from "../../../shared/forecast";
@@ -59,7 +60,7 @@ export function TeamBoards(props: {
   const moved = movedKeys(draft);
   const paired = comboMarks(draft, props.combos, nameOf);
   const outmatched = rivalMarks(draft, props.laneRivals);
-  useSlideOnReorder(draft.slots.map((s) => `${s.team}:${s.position}:${s.key}`).join("|"));
+  const boards = useSlideOnReorder(draft.slots.map((s) => `${s.team}:${s.position}:${s.key}`).join("|"));
   // 바뀐 자리는 점선 테두리(styles.css .row.moved)로만 보인다. 처음에는 "바뀜" 글자 꼬리표였는데, 좁은 팀 상자에서
   // 꼬리표가 아랫줄로 내려가 누를 때마다 줄 높이가 바뀌고 팀 상자 전체가 출렁였다. 테두리는 높이를 바꾸지 않는다.
   // 옅은 골드 바탕·실선은 "고른 사람" 표시라 쓰지 않는다. 낭독기에는 aria-description("방금 자리가 바뀜")으로 알린다.
@@ -76,13 +77,16 @@ export function TeamBoards(props: {
       .filter(Boolean)
       .join(" ");
   return (
-    <div className="teams prep-teams">
+    <div className="teams prep-teams" ref={boards}>
       {TEAMS.map((team, teamIndex) => {
         const status = drawStatus(draft, team, ctx);
         return (
           <Fragment key={team}>
           {teamIndex === 1 && <LaneColumn lanes={props.lanes} />}
-          <section className={teamBoxClass(team, "blue")} aria-label={prepTeamName(team)}>
+          <section
+            className={`${teamBoxClass(team, "blue")} ${team === "A" ? "from-left" : "from-right"}`}
+            aria-label={prepTeamName(team)}
+          >
             <h3>
               <span aria-hidden="true">{TEAM_MARK[team]}</span> {prepTeamName(team)}
             </h3>
@@ -212,43 +216,35 @@ function LaneColumn(props: { lanes?: readonly LaneForecast[] }) {
 }
 
 /**
- * 자리 바뀜 애니메이션(FLIP, 2026-11-08). 섞기·자리 바꾸기·끌어다 놓기 뒤 각 사람의 줄이 예전 자리에서 새 자리로
- * 0.22초 미끄러져 "누가 어디로 갔는지" 보인다. data-flip-key로 줄을 찾고 Web Animations API만 쓴다(의존성 없음).
- * 움직임 줄이기 설정이면 건너뛴다. 기능과 무관한 꾸밈이라 실패해도 조용히 넘어간다.
+ * 섞기·자리 바꾸기·끌어다 놓기 뒤 각 사람이 앞자리에서 새 자리로 미끄러져 "누가 어디로 갔는지" 보인다.
+ * 줄(li)은 자리마다 하나로 고정이고 안의 사람만 바뀐다. 그래서 자리마다 직전에 앉은 사람만 기억해 두고, 바뀐 순간 그 자리가
+ * 어디 보이는지를 그 사람의 출발점으로 쓴다. 창 좌표를 저장해 두면 그 사이 스크롤한 만큼 엉뚱한 곳에서 출발한다.
+ * 미끄러지는 중에 또 섞으면 멈추기 전 자리에서 이어 간다.
  */
-function useSlideOnReorder(signature: string) {
-  const previous = useRef<Map<string, DOMRect>>(new Map());
-  const previousWidth = useRef<number>(0);
+function useSlideOnReorder(signature: string): RefObject<HTMLDivElement | null> {
+  const boards = useRef<HTMLDivElement>(null);
+  const seated = useRef<Map<HTMLElement, string>>(new Map());
   useLayoutEffect(() => {
-    const nodes = document.querySelectorAll<HTMLElement>(".teams [data-flip-key]");
-    const current = new Map<string, DOMRect>();
-    for (const node of nodes) current.set(node.dataset.flipKey!, node.getBoundingClientRect());
-    const width = document.querySelector<HTMLElement>(".teams")?.getBoundingClientRect().width ?? 0;
-    const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // 화면 폭이 바뀌었으면 이전 좌표가 낡은 것이라(다른 배치) 미끄러뜨리지 않는다.
-    const sameLayout = previousWidth.current === width;
-    previousWidth.current = width;
-    if (!reduce && sameLayout && previous.current.size > 0) {
-      for (const node of nodes) {
-        const before = previous.current.get(node.dataset.flipKey!);
-        const after = current.get(node.dataset.flipKey!);
-        if (!before || !after) continue;
-        const dx = before.left - after.left;
-        const dy = before.top - after.top;
-        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
-        if (Math.abs(dx) > 800 || Math.abs(dy) > 1200) continue;
-        try {
-          node.animate(
-            [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }],
-            { duration: 220, easing: "cubic-bezier(0.2, 0, 0, 1)" },
-          );
-        } catch {
-          // 애니메이션을 지원하지 않는 환경이면 그냥 둔다.
-        }
-      }
+    const seats = [...boards.current!.querySelectorAll<HTMLElement>("[data-flip-key]")];
+    const from = new Map<string, DOMRect>();
+    for (const seat of seats) {
+      const person = seated.current.get(seat);
+      if (person) from.set(person, seat.getBoundingClientRect());
     }
-    previous.current = current;
+    seated.current = new Map(seats.map((seat) => [seat, seat.dataset.flipKey!]));
+    if (prefersStill()) return;
+    for (const seat of seats) for (const slide of seat.getAnimations()) if (slide.id === ROW_SLIDE.id) slide.cancel();
+    const to = seats.map((seat) => seat.getBoundingClientRect());
+    seats.forEach((seat, i) => {
+      const before = from.get(seat.dataset.flipKey!);
+      if (!before) return;
+      const dx = before.left - to[i]!.left;
+      const dy = before.top - to[i]!.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      seat.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0px, 0px)" }], ROW_SLIDE);
+    });
   }, [signature]);
+  return boards;
 }
 
 /** 사람을 골랐을 때의 행동 줄(조건 걸기·고정·교체·취소). 고르지 않았으면 안내 한 줄. */

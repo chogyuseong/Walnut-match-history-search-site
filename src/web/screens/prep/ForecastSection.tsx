@@ -25,6 +25,7 @@ import type { Team } from "../../../shared/types";
 import { BALANCED_MMR_GAP, CALIBRATION_PRIOR_GAMES, UPSET_MMR_GAP } from "../../../shared/upset";
 import { POSITION_LABEL } from "../../format";
 import { Help, InfoTip } from "../../screenKit";
+import { rise } from "../../motionParts";
 import { PosLabel } from "../../roleIcon";
 import { prepTeamName } from "./common";
 
@@ -152,8 +153,8 @@ export function ForecastSection(props: {
 
       {/* ─ 라인별 표. 칸 배치는 판 폭에 따라 CSS 컨테이너 쿼리가 바꾼다(.fc-lane) ─ */}
       <ul className="list list-card forecast-lanes" aria-label="라인별 우위">
-        {forecast.lanes.map((lane) => (
-          <li key={lane.position} className="fc-lane" title={laneTitle(lane, nameOf)}>
+        {forecast.lanes.map((lane, i) => (
+          <li key={lane.position} className="fc-lane rise" style={rise(i)} title={laneTitle(lane, nameOf)}>
             <span className="fc-pos">
               <PosLabel position={lane.position} />
             </span>

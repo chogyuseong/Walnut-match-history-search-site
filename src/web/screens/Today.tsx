@@ -287,9 +287,10 @@ export function Today() {
             )}
           </div>
           <ul className="list match-cards">
-            {today.toReversed().map((m) => (
+            {today.toReversed().map((m, i) => (
               <MatchCard
                 key={m.id}
+                order={i}
                 match={m}
                 nameOf={nameOf}
                 timeZone={snapshot?.group.timezone ?? "Asia/Seoul"}

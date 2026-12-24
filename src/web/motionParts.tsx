@@ -1,5 +1,5 @@
-// 움직임을 붙이는 작은 부품(첫 화면·요약·랭킹·기록·챔피언 티어·분석). 모양과 시간은 styles/17-motion.css가 정하고 여기서는
-// 값만 넘긴다. 자리를 재야 하는 줄 미끄러짐(useRowSlide)만 여기서 직접 움직인다.
+// 움직임을 붙이는 작은 부품(운영자·조회자 화면이 함께 쓴다). 모양과 시간은 styles/17-motion.css가 정하고 여기서는
+// 값만 넘긴다. 자리를 재야 하는 줄 미끄러짐(useRowSlide, 팀 짜기의 TeamBoards)만 JS로 직접 움직인다.
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject } from "react";
 
 /** 사용자가 기기에서 "동작 줄이기"를 켰는지. JS로 자리를 옮기기 전에 늘 확인한다(CSS 쪽은 미디어 쿼리가 거른다). */
@@ -27,7 +27,7 @@ export function CountUp(props: { value: number; suffix?: string }) {
 }
 
 /** 줄이 새 자리로 가는 시간. 17-motion.css의 --motion-move·--ease-out과 같은 값이다(6절 "자리 옮김"). */
-const ROW_SLIDE: KeyframeAnimationOptions = { id: "row-slide", duration: 240, easing: "cubic-bezier(0.16, 1, 0.3, 1)" };
+export const ROW_SLIDE: KeyframeAnimationOptions = { id: "row-slide", duration: 240, easing: "cubic-bezier(0.16, 1, 0.3, 1)" };
 
 /**
  * 정렬을 바꾸면 줄이 앞자리에서 새 자리로 미끄러진다. 움직일 줄에는 data-slide={사람·챔피언 키}를 단다.
@@ -65,8 +65,12 @@ export function useRowSlide<T extends HTMLElement>(): [RefObject<T | null>, () =
   return [list, remember];
 }
 
+/** data-seen을 "done"으로 바꾸기까지의 시간. 6절에서 움직임 하나가 넘지 못하는 길이라 이때는 그 카드가 다 그려져 있다. */
+const DRAWN_MS = 600;
+
 /**
- * 긴 화면에서 카드가 처음 창에 들어올 때 data-seen을 달아 그 안의 막대·선이 그때 그려지게 한다(17-motion.css [data-seen]).
+ * 긴 화면에서 카드가 처음 창에 들어올 때 data-seen=""을 달아 그 안의 막대·선이 그때 그려지게 한다(17-motion.css [data-seen=""]).
+ * 다 그려지면 "done"으로 바꾼다. ""로 남겨 두면 목록 순서를 바꿀 때 React가 줄을 떼었다 붙이면서 막대가 또 차오른다.
  * 처음에 모두 움직이면 아래쪽 그래프는 아무도 못 본다. 카드는 늘 다 그려진 모습이 기본이라 이 코드가 돌지 않아도 내용은 보인다.
  * 보기 탭을 바꾸면 카드가 새로 생기므로 그릴 때마다 아직 못 본 카드만 다시 지켜본다.
  */
@@ -79,6 +83,7 @@ export function useSeenCards<T extends HTMLElement>(cards: string): RefObject<T 
         if (!isIntersecting) continue;
         target.setAttribute("data-seen", "");
         watch.unobserve(target);
+        setTimeout(() => target.setAttribute("data-seen", "done"), DRAWN_MS);
       }
     });
     for (const card of screen.current.querySelectorAll(cards)) if (!card.hasAttribute("data-seen")) watch.observe(card);

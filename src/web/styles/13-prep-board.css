@@ -107,9 +107,11 @@
   background: var(--ih-subtle);
 }
 .bl-fill.side-A {
+  transform-origin: left;
   background: var(--ih-win-accent);
 }
 .bl-fill.side-B {
+  transform-origin: right;
   background: var(--ih-loss-accent);
 }
 .bl-half {

@@ -286,7 +286,11 @@ function LiveTeams(props: {
   return (
     <div className="teams">
       {TEAMS.map((team) => (
-        <section key={team} className={teamBoxClass(team, match.teamASide)} aria-label={teamName(team, match.teamASide)}>
+        <section
+          key={team}
+          className={`${teamBoxClass(team, match.teamASide)} ${team === "A" ? "from-left" : "from-right"}`}
+          aria-label={teamName(team, match.teamASide)}
+        >
           <h3>
             <span aria-hidden="true">{TEAM_MARK[team]}</span> {teamName(team, match.teamASide)}
           </h3>

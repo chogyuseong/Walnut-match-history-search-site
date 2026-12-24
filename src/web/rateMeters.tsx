@@ -174,7 +174,6 @@ export function RateRing(props: { wins: number; games: number }) {
           cy="34"
           r={R}
           strokeDasharray={`${(rate * C).toFixed(2)} ${C.toFixed(2)}`}
-          transform="rotate(-90 34 34)"
         />
         <line className="ring-mid" x1="34" x2="34" y1={34 + R - 7} y2={34 + R + 7} />
       </svg>

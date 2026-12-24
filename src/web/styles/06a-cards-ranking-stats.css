@@ -833,8 +833,11 @@ main:focus {
 .ring-track {
   stroke: var(--viz-track);
 }
+/* 호가 12시에서 시작하게 돌린다. 기준점은 viewBox 한가운데다. 도는 움직임(17-motion.css)이 같은 속성을 쓰므로 SVG 속성으로 옮기지 않는다. */
 .ring-fill {
   stroke: var(--ih-text-secondary);
+  transform: rotate(-90deg);
+  transform-origin: center;
 }
 .ring-fill.tone-muted {
   stroke: var(--ih-text-secondary);

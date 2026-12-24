@@ -81,7 +81,7 @@ export function MatchTeams(props: {
       {TEAMS.map((team) => (
         <section
           key={team}
-          className={teamBoxClass(team, props.match.teamASide)}
+          className={`${teamBoxClass(team, props.match.teamASide)} ${team === "A" ? "from-left" : "from-right"}`}
           aria-label={teamName(team, props.match.teamASide)}
         >
           <h3>

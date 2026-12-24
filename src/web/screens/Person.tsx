@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode, type RefObject } from "react";
 import { bestCombos } from "../../shared/bestCombos";
 import {
   bestLine,
@@ -33,6 +33,7 @@ import { attendanceReport } from "../../shared/attendance";
 import { personUpsets, UPSET_MMR_GAP } from "../../shared/upset";
 import { csvFileName, downloadText, personMatchesCsv } from "../csvExport";
 import { MatchCard, useExpectations, useLaneRivals } from "../matchCard";
+import { useRowSlide, useSeenCards } from "../motionParts";
 import { useSeriesBadges } from "../seriesPanel";
 import { BackLink, Help, ScreenHead, FilterBar } from "../screenKit";
 import { FormDots, Meter, RateBar, RateRing, WinLossBar } from "../rateMeters";
@@ -108,6 +109,9 @@ export function Person(props: {
     synergy: false,
     versus: false,
   });
+  const screen = useSeenCards<HTMLDivElement>("section");
+  const [synergyList, rememberSynergy] = useRowSlide<HTMLUListElement>();
+  const [versusList, rememberVersus] = useRowSlide<HTMLUListElement>();
   const nameOf = useMemo(() => nameMap(snapshot), [snapshot]);
   const seriesBadge = useSeriesBadges(snapshot);
   const expectation = useExpectations(snapshot);
@@ -231,11 +235,18 @@ export function Person(props: {
       ? pairs
       : pairs.toSorted((a, b) => b.wins / b.games - a.wins / a.games || b.games - a.games);
 
+  const sortPairs = (order: "games" | "rate") => {
+    rememberSynergy();
+    rememberVersus();
+    setPairOrder(order);
+  };
+
   const pairList = (
     pairs: PairTally[],
     all: PairTally[],
     empty: string,
     which: "synergy" | "versus",
+    list: RefObject<HTMLUListElement | null>,
   ) => {
     if (!cmp.ready) return <p className="hint">{lockedText}</p>;
     const rule = <p className="hint">누적 {COMPARE_MIN_GAMES}경기 이상인 사람만 보여줘요.</p>;
@@ -256,9 +267,9 @@ export function Person(props: {
     return (
       <>
         {rule}
-        <ul className="list list-card">
+        <ul className="list list-card" ref={list}>
           {listedPairs.map((pair) => (
-            <li key={pair.participantId}>
+            <li key={pair.participantId} data-slide={pair.participantId}>
               <button
                 type="button"
                 className="list-row has-bar"
@@ -348,7 +359,8 @@ export function Person(props: {
   const positioned = POSITIONS.reduce((n, p) => n + (detail.byPosition[p]?.games ?? 0), 0);
 
   return (
-    <div className="screen cols person-screen">
+    // key: 사람을 옮겨 가도 이 부품은 그대로라, 화면을 새로 만들어야 새 사람의 고리·막대가 다시 그려진다.
+    <div className="screen cols person-screen" key={participantId} ref={screen}>
       <ScreenHead
         back={<BackLink label="← 기록" fallback={props.back} />}
         title={person.name}
@@ -637,10 +649,10 @@ export function Person(props: {
       {/* 순서를 바꿀 목록이 있을 때만(누적 기준 미달이면 목록 대신 안내만 있다). */}
       {cmp.ready && (cmp.synergy.length > 1 || cmp.versus.length > 1) && (
         <div className="segmented" role="group" aria-label="시너지·상대 전적 순서">
-          <button type="button" aria-pressed={pairOrder === "games"} onClick={() => setPairOrder("games")}>
+          <button type="button" aria-pressed={pairOrder === "games"} onClick={() => sortPairs("games")}>
             경기 수순
           </button>
-          <button type="button" aria-pressed={pairOrder === "rate"} onClick={() => setPairOrder("rate")}>
+          <button type="button" aria-pressed={pairOrder === "rate"} onClick={() => sortPairs("rate")}>
             승률순
           </button>
         </div>
@@ -648,12 +660,12 @@ export function Person(props: {
 
       <section aria-label="시너지">
         <h2>같은 팀일 때</h2>
-        {pairList(cmp.synergy, detail.synergy, "같은 팀으로 한 경기가 없어요.", "synergy")}
+        {pairList(cmp.synergy, detail.synergy, "같은 팀으로 한 경기가 없어요.", "synergy", synergyList)}
       </section>
 
       <section aria-label="상대 전적">
         <h2>상대 팀일 때</h2>
-        {pairList(cmp.versus, detail.versus, "상대 팀으로 만난 경기가 없어요.", "versus")}
+        {pairList(cmp.versus, detail.versus, "상대 팀으로 만난 경기가 없어요.", "versus", versusList)}
         <p className="hint">승률은 {person.name} 기준이에요. 경기 수가 적으면 우연일 수 있어요.</p>
       </section>
 

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
 // 움직이는 화면(2026-12-24, CLAUDE.md 6절 "움직임"). 다른 스펙은 playwright.config.ts의 reducedMotion: "reduce"로 도는데,
 // 여기서는 움직임을 켜고 끝 상태가 맞는지와, "동작 줄이기"에서 정말 움직이지 않는지를 본다.
@@ -11,6 +11,40 @@ const moving = (page: Page) =>
 async function noHorizontalOverflow(page: Page, where: string) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, where).toBeLessThanOrEqual(0);
+}
+
+async function post(request: APIRequestContext, path: string, data: object) {
+  const response = await request.post(path, { data });
+  expect(response.ok(), `${path} → ${response.status()} ${await response.text()}`).toBe(true);
+  return response.json();
+}
+
+/**
+ * 앞 다섯 명이 늘 이긴 12경기를 넣은 모임. 배치가 끝나 예상 승률 막대가 나오고, 나누기를 바꾸면 승률도 바뀐다.
+ * 같은 명단을 되풀이해 넣으려고 서포터 순환을 끈다.
+ */
+async function groupWithHistory(page: Page): Promise<string> {
+  await post(page.request, "/api/auth/fake-login", { subject: `e2e-motion-${crypto.randomUUID()}` });
+  const { id } = await post(page.request, "/api/groups", { requestId: crypto.randomUUID(), name: "움직임 모임" });
+  const names = Array.from({ length: 10 }, (_, i) => `움직${String(i + 1).padStart(2, "0")}`);
+  const { participants } = await post(page.request, `/api/groups/${id}/participants`, { requestId: crypto.randomUUID(), names });
+  const { group } = await (await page.request.get(`/api/groups/${id}/snapshot`)).json();
+  const saved = await page.request.put(`/api/groups/${id}/settings`, {
+    data: { requestId: crypto.randomUUID(), baseSettingsVersionId: group.settingsVersionId, settings: { ...group.settings, rotationEnabled: false } },
+  });
+  expect(saved.ok(), await saved.text()).toBe(true);
+  const lanes = ["top", "jungle", "mid", "adc", "support"];
+  for (let game = 0; game < 12; game++) {
+    const snapshot = await (await page.request.get(`/api/groups/${id}/snapshot`)).json();
+    const { match } = await post(page.request, `/api/groups/${id}/matches/start`, {
+      requestId: crypto.randomUUID(),
+      baseLiveVersion: snapshot.group.liveVersion,
+      roster: participants.map((p: { id: string }, i: number) => ({ participantId: p.id, team: i < 5 ? "A" : "B", position: lanes[i % 5] })),
+      teamASide: "blue",
+    });
+    await post(page.request, `/api/groups/${id}/matches/${match.id}/result`, { requestId: crypto.randomUUID(), baseMatchVersion: match.version, winnerTeam: "A", winnerSide: "blue" });
+  }
+  return id;
 }
 
 test.describe("움직임 켬", () => {
@@ -115,12 +149,92 @@ test.describe("움직임 켬", () => {
     await expect.poll(() => moving(page)).toBe(0);
     await expect(card).not.toHaveAttribute("data-seen");
     await card.scrollIntoViewIfNeeded();
-    await expect(card).toHaveAttribute("data-seen", "");
+    await expect(card).toHaveAttribute("data-seen", "done");
     await expect.poll(() => moving(page)).toBe(0);
     // 올라갔다 다시 내려와도 되풀이하지 않는다.
     await page.evaluate(() => window.scrollTo(0, 0));
     await card.scrollIntoViewIfNeeded();
     expect(await moving(page)).toBe(0);
+  });
+
+  test("팀 짜기: 스크롤한 뒤 섞어도 이름이 제자리에서 출발하고 승률 막대가 따라 움직인다. 경기 화면은 390px에서도 옆으로 넘치지 않는다", async ({ page }) => {
+    await groupWithHistory(page);
+    await page.goto("/#/");
+    await page.getByRole("region", { name: "지금 할 일" }).getByRole("button", { name: /참가자 고르기|다음 경기 준비/ }).first().click();
+    const same = page.getByRole("button", { name: /지난 내전 참가자 그대로/ });
+    const heading = page.getByRole("heading", { level: 1, name: "다음 경기 준비" });
+    await expect(same.or(heading)).toBeVisible();
+    if (await same.isVisible()) {
+      await same.click();
+      await page.getByRole("button", { name: "팀 짜기 (10/10)" }).click();
+    }
+    await expect(heading).toBeVisible();
+    await expect.poll(() => moving(page)).toBe(0);
+
+    // 창을 작게 해 스크롤할 자리를 만들고, 섞은 순간 줄마다 출발점(translate)과 팀 상자 크기를 견준다.
+    await page.setViewportSize({ width: 1440, height: 500 });
+    const steps = await page.evaluate(async () => {
+      const next = document.querySelector<HTMLButtonElement>('[aria-label="다음 추천"]')!;
+      const box = document.querySelector(".prep-teams")!;
+      const seen = { slides: 0, farthest: 0, bars: 0, height: box.getBoundingClientRect().height };
+      for (let press = 0; press < 12; press++) {
+        window.scrollTo(0, press % 2 ? 0 : 300);
+        await new Promise(requestAnimationFrame);
+        next.click();
+        await new Promise(requestAnimationFrame);
+        for (const slide of box.getAnimations({ subtree: true })) {
+          if (slide.id !== "row-slide") continue;
+          seen.slides++;
+          const from = (slide.effect as KeyframeEffect).getKeyframes()[0]!.transform as string;
+          seen.farthest = Math.max(seen.farthest, Math.abs(Number(from.match(/, (-?[\d.]+)px\)/)![1])));
+        }
+        seen.bars += document.querySelector(".bl-bar")!.getAnimations({ subtree: true }).filter((a) => a.id === "row-slide").length;
+      }
+      return seen;
+    });
+    expect(steps.slides).toBeGreaterThan(0);
+    expect(steps.farthest).toBeLessThan(steps.height);
+    expect(steps.bars).toBeGreaterThan(0);
+    await expect.poll(() => moving(page)).toBe(0);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "이 팀으로 시작" }).click();
+    const confirm = page.getByRole("dialog", { name: "시작 전에 확인해 주세요" });
+    const live = page.getByRole("heading", { name: /경기 진행 중/ });
+    await expect(confirm.or(live)).toBeVisible();
+    if (await confirm.isVisible()) await confirm.getByRole("button", { name: /시작$/ }).click();
+    await expect(live).toBeVisible();
+    // 두 팀이 들어오기 시작하는 첫 장면으로 되돌려 놓고 넘침을 잰다.
+    const entering = await page.evaluate(() => {
+      const sides = [...document.querySelectorAll(".teams > .from-left, .teams > .from-right")].map((el) => el.className);
+      document.body.insertAdjacentHTML("beforeend", `<div class="teams" id="probe"><section class="from-left">가</section><section class="from-right">나</section></div>`);
+      document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 0; });
+      return { sides: sides.length, over: document.documentElement.scrollWidth - innerWidth };
+    });
+    expect(entering.sides).toBe(2);
+    expect(entering.over).toBeLessThanOrEqual(0);
+  });
+
+  test("개인 통계: 승률 고리와 막대가 그려지고, 목록 순서를 바꿔도 다시 그려지지 않는다", async ({ page }) => {
+    await page.goto("/#/demo/ranking");
+    await page.locator(".mmr-lead-card .stat-card-name").click();
+    const summary = page.getByRole("region", { name: "요약", exact: true });
+    await expect(summary).toHaveAttribute("data-seen", "done");
+    const pairs = page.getByRole("region", { name: "시너지", exact: true });
+    await pairs.scrollIntoViewIfNeeded();
+    await expect(pairs).toHaveAttribute("data-seen", "done");
+    await expect.poll(() => moving(page)).toBe(0);
+    const sorted = await page.evaluate(async () => {
+      const list = document.querySelector('[aria-label="시너지"] ul')!;
+      const before = list.textContent;
+      [...document.querySelectorAll("button")].find((b) => b.textContent === "승률순")!.click();
+      await new Promise(requestAnimationFrame);
+      const running = list.getAnimations({ subtree: true });
+      return { moved: list.textContent !== before, slides: running.filter((a) => a.id === "row-slide").length, redraws: running.filter((a) => a instanceof CSSAnimation).length };
+    });
+    expect(sorted.moved).toBe(true);
+    expect(sorted.slides).toBeGreaterThan(0);
+    expect(sorted.redraws).toBe(0);
   });
 });
 
