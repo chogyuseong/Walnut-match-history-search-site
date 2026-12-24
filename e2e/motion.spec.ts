@@ -238,6 +238,31 @@ test.describe("움직임 켬", () => {
   });
 });
 
+test("개인 통계: 폰에서는 승률 고리가 하단 메뉴 위로 올라왔을 때 0에서 차오른다", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto("/#/demo/ranking");
+  await page.locator(".mmr-lead-card .stat-card-name").click();
+  const ring = page.locator(".person-summary .ring");
+  await expect(ring).toHaveAttribute("data-seen", "wait");
+  const shown = await ring.evaluate(async (el) => {
+    const arc = el.querySelector(".ring-fill")!;
+    const hidden = () => parseFloat(getComputedStyle(arc).strokeDashoffset) / parseFloat(getComputedStyle(arc).strokeDasharray);
+    const steps = [hidden()];
+    el.scrollIntoView({ block: "center" });
+    while (el.getAttribute("data-seen") !== "done") {
+      await new Promise(requestAnimationFrame);
+      steps.push(hidden());
+    }
+    return steps;
+  });
+  // 1이면 호가 하나도 안 보이고 0이면 다 찬 것이다. 중간에 되돌아가지 않는다.
+  expect(shown[0]).toBeCloseTo(1, 1);
+  expect(shown.at(-1)).toBeCloseTo(0, 1);
+  expect(shown.some((left) => left > 0.05 && left < 0.95)).toBe(true);
+  expect(shown.every((left, i) => i === 0 || left <= shown[i - 1]! + 0.001)).toBe(true);
+});
+
 test.describe("동작 줄이기", () => {
   test("요약·첫 화면·메뉴 이동에서 아무것도 움직이지 않고 끝 모습이 바로 보인다", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });

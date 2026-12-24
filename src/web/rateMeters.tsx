@@ -1,5 +1,6 @@
 // 승패를 보여 주는 작은 그림: 최근 승패 글자(FormDots), 가로 막대(Meter·RateBar·WinLossBar), 승·패 수 막대(WinLossCount),
 // 승률 고리(RateRing). 요약·랭킹·챔피언 티어·검색·개인 통계·비교·그래프가 쓴다.
+import type { CSSProperties } from "react";
 import { ratePercent, SMALL_SAMPLE } from "../shared/stats";
 import { heatClass, rateHueClass, rateTier } from "./format";
 
@@ -163,6 +164,7 @@ export function RateRing(props: { wins: number; games: number }) {
   const rate = wins / games;
   const R = 26;
   const C = 2 * Math.PI * R;
+  const arc = (rate * C).toFixed(2);
   const muted = games < SMALL_SAMPLE;
   return (
     <div className="ring viz-root" aria-hidden="true">
@@ -173,7 +175,10 @@ export function RateRing(props: { wins: number; games: number }) {
           cx="34"
           cy="34"
           r={R}
-          strokeDasharray={`${(rate * C).toFixed(2)} ${C.toFixed(2)}`}
+          strokeDasharray={`${arc} ${C.toFixed(2)}`}
+          transform="rotate(-90 34 34)"
+          // 호의 길이. 0에서 차오를 때 이만큼 밀어 숨긴 데서 출발한다(17-motion.css motion-fill-ring).
+          style={{ "--arc": arc } as CSSProperties}
         />
         <line className="ring-mid" x1="34" x2="34" y1={34 + R - 7} y2={34 + R + 7} />
       </svg>

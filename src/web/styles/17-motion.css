@@ -62,10 +62,14 @@
     transform-origin: center;
     animation: motion-open var(--motion-enter) var(--ease-out) backwards;
   }
-  /* 개인 통계: 승률 고리는 호가 반 바퀴 돌아 제자리에 서고, 티어 휘장은 조금 작은 크기에서 커진다. */
-  [data-seen=""] .ring-fill {
-    animation: motion-ring var(--motion-enter) var(--ease-out) backwards;
+  /* 승률 고리는 12시부터 시계 방향으로 승률만큼 차오른다. "wait"는 아직 화면에 안 들어온 고리다(motionParts.tsx useSeenCards). */
+  .ring[data-seen="wait"] .ring-fill {
+    stroke-dashoffset: var(--arc);
   }
+  .ring[data-seen=""] .ring-fill {
+    animation: motion-fill-ring var(--motion-count) var(--ease-out) backwards;
+  }
+  /* 티어 휘장은 조금 작은 크기에서 커진다. */
   [data-seen=""] .tier-emblem {
     animation: motion-pop var(--motion-enter) var(--ease-out) backwards;
   }
@@ -164,11 +168,9 @@
     transform: scale(0);
   }
 }
-/* 끝 각도(-90deg)는 .ring-fill의 transform이다. */
-@keyframes motion-ring {
+@keyframes motion-fill-ring {
   from {
-    opacity: 0;
-    transform: rotate(-270deg);
+    stroke-dashoffset: var(--arc);
   }
 }
 @keyframes motion-pop {
