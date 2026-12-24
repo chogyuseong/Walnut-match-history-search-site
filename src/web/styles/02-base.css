@@ -289,6 +289,14 @@ textarea::placeholder {
 select {
   width: auto;
   max-width: 100%;
+  /* 브라우저 기본 화살표는 기기마다 굵기와 자리가 달라 접는 상자와 같은 꺾쇠를 직접 그린다. 이 뒤에서 select의 바탕을
+     바꿀 때 background로 쓰면 꺾쇠까지 지워지므로 background-color로 쓴다. */
+  appearance: none;
+  padding-right: var(--space-6);
+  background-image: var(--icon-select);
+  background-position: right 8px center;
+  background-size: 16px;
+  background-repeat: no-repeat;
 }
 input[type="radio"],
 input[type="checkbox"] {
@@ -824,15 +832,15 @@ button.row.picked:active {
 .segmented button {
   flex: 1;
 }
-/* 고른 칸: 포인트 색 1px 테두리 + 옅은 포인트 바탕 + 본문 글자(채운 버튼처럼 보이지 않게).
+/* 고른 칸: 메뉴의 고른 칸과 같은 옅은 바탕 + 강조 글자(5절). 테두리는 투명하게 두어 고대비 모드에서만 보인다.
    호버 선택자의 :not(:disabled)는 지우지 않는다. 뒤쪽 button:not([class]):not(:disabled):hover와
    명시도가 같아지면 고른 칸에 마우스를 올릴 때 바탕이 보조 면으로 바뀐다. */
 .segmented button[aria-pressed="true"],
 .segmented button[aria-pressed="true"]:not(:disabled):hover,
 .segmented button[aria-pressed="true"]:not(:disabled):active {
-  border: 1px solid var(--ih-accent);
+  border: 1px solid transparent;
   background: var(--ih-selected);
-  color: var(--ih-text);
+  color: var(--ih-accent);
   font-weight: 500;
 }
 
@@ -862,7 +870,7 @@ summary::after {
   mask: var(--icon-chevron-down-16) center / contain no-repeat;
 }
 details[open] > summary::after {
-  mask-image: var(--icon-chevron-up-16);
+  transform: rotate(180deg);
 }
 details.help > summary::after {
   margin-left: 0;
@@ -873,6 +881,32 @@ summary::-webkit-details-marker {
 }
 details > *:not(summary) {
   margin-top: var(--space-2);
+}
+
+/* 받는 동안의 자리(ui.tsx Loading): 제목 하나와 줄 둘. 반짝임은 넣지 않는다(6절). 빨리 끝나면 깜빡이지 않게 잠깐 뒤에 보인다. */
+.loading-shape {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+.loading-shape i {
+  height: 72px;
+  border-radius: var(--radius-panel);
+  background: var(--ih-panel);
+}
+.loading-shape i:first-child {
+  width: 40%;
+  height: 32px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .loading-shape {
+    animation: loading-shape var(--motion-move) var(--motion-move) backwards;
+  }
+}
+@keyframes loading-shape {
+  from {
+    opacity: 0;
+  }
 }
 
 /* 주요 행동: 평소에는 하단 메뉴 위에 고정, 키보드가 열리면 본문 안에 둔다. */
@@ -1018,8 +1052,7 @@ details > *:not(summary) {
 }
 /* 붙은 탭 안의 select(시즌·연도)는 옆 버튼("오늘"·"전체")과 한 줄 탭으로 읽혀야 한다.
    select 기본값(16px 입력 글자, 왼쪽 정렬)을 그대로 두면 탭 안에서 select 칸만 글자가 크고 왼쪽에 붙는다.
-   그래서 버튼과 같은 14px/500, 가운데 정렬로 맞춘다. 화살표 자리 때문에 글자가 화살표 폭의 절반쯤 왼쪽에 놓이는 것은
-   브라우저 기본 화살표를 그대로 쓰는 대가로 둔다(appearance를 끄면 화살표를 직접 그려야 한다).
+   그래서 버튼과 같은 14px/500, 가운데 정렬로 맞춘다.
    text-align-last는 text-align만으로는 가운데로 가지 않는 브라우저(구버전 Chromium·Safari)를 위한 것이다. */
 .segmented select {
   flex: 1;
@@ -1037,9 +1070,8 @@ details > *:not(summary) {
   }
 }
 .segmented select.chosen {
-  border: 1px solid var(--ih-accent);
-  background: var(--ih-selected);
-  color: var(--ih-text);
+  background-color: var(--ih-selected);
+  color: var(--ih-accent);
 }
 input[type="search"] {
   margin-bottom: var(--space-2);

@@ -352,3 +352,69 @@ test("분석에서 고른 플레이어: 띄어쓰기 없는 스무 글자 이름
   await name.evaluate((el) => (el.textContent = "아주아주긴이름을가진참가자의스무글자이름"));
   await noHorizontalOverflow(page, "고른 플레이어");
 });
+
+test("목록에서 누른 이름이 개인 기록 제목으로 이어지고, 키보드·동작 줄이기에서는 바로 열린다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const openFirst = async (how: "mouse" | "keyboard") => {
+    await page.goto("/#/demo/ranking");
+    const name = page.locator(".mmr-lead-card .stat-card-name");
+    await expect(name).toBeVisible();
+    // 개인 기록 코드를 먼저 받아 두어, 받는 시간 때문에 잇지 않는 경우를 뺀다.
+    await page.evaluate(() => {
+      const seen = window as unknown as { flights: string[] };
+      seen.flights = [];
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (frames, options) {
+        if ((options as KeyframeAnimationOptions).id === "name-flight") seen.flights.push(this.textContent!);
+        return animate.call(this, frames, options);
+      };
+    });
+    const who = (await name.textContent())!;
+    if (how === "mouse") await name.click();
+    else await name.press("Enter");
+    await expect(page.getByRole("heading", { level: 1, name: who })).toBeVisible();
+    await page.waitForTimeout(500);
+    await noHorizontalOverflow(page, "이름이 옮겨 온 뒤");
+    return { who, flights: await page.evaluate(() => (window as unknown as { flights: string[] }).flights) };
+  };
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const mouse = await openFirst("mouse");
+  expect(mouse.flights).toEqual([mouse.who]);
+  await page.goto("about:blank");
+  expect((await openFirst("keyboard")).flights).toEqual([]);
+  await page.goto("about:blank");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect((await openFirst("mouse")).flights).toEqual([]);
+});
+
+for (const width of [360, 768, 1440]) {
+  test(`개인 기록 바로가기 줄: 머리가 지나가면 나타나고 누른 구역으로 간다 ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/#/demo/ranking");
+    await page.locator(".mmr-lead-card .stat-card-name").click();
+    const jump = page.getByRole("navigation", { name: "기록 안 바로가기" });
+    await expect(page.getByRole("region", { name: "요약", exact: true })).toBeVisible();
+    await expect(jump).toHaveCount(0);
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await expect(jump).toBeVisible();
+    for (const [label, section] of [["동료·상대", "시너지"], ["맞대결", "다른 플레이어와 비교"], ["라인", "라인별"], ["경기", "참여 경기"]] as const) {
+      await jump.getByRole("button", { name: label, exact: true }).click();
+      await expect(jump.locator('[aria-current="true"]')).toHaveText(label);
+      const region = page.getByRole("region", { name: section, exact: true });
+      await expect(region).toBeFocused();
+      // 구역 제목이 줄에 가려지지 않는다.
+      const bar = (await jump.boundingBox())!;
+      const title = (await region.getByRole("heading", { level: 2 }).boundingBox())!;
+      expect(title.y, label).toBeGreaterThanOrEqual(bar.y + bar.height);
+      expect(title.y, label).toBeLessThan(844);
+    }
+    for (const button of await jump.getByRole("button").all()) {
+      const box = (await button.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+    }
+    await noHorizontalOverflow(page, `바로가기 줄 ${width}`);
+    await jump.getByRole("button", { name: "요약" }).click();
+    await expect(page.getByRole("region", { name: "요약", exact: true })).toBeInViewport();
+  });
+}

@@ -21,7 +21,7 @@ import {
 } from "../format";
 import { PosLabel } from "../roleIcon";
 import { ScreenHead } from "../screenKit";
-import { LineIcon, Redirect } from "../ui";
+import { LineIcon, Loading, Redirect } from "../ui";
 import { go } from "../useApp";
 
 /**
@@ -83,7 +83,7 @@ export function ViewerLive(props: { token: string }) {
             </button>
           </p>
         ) : (
-          <p>불러오는 중…</p>
+          <Loading />
         )}
       </div>
     );

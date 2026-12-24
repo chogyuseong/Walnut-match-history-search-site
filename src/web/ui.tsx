@@ -14,6 +14,20 @@ import {
 import { ApiFailure } from "./api";
 import { SessionExpiredNote } from "./sessionExpiredNote";
 
+/** 화면이나 기록을 받는 동안의 표시. 글자 아래에 제목과 줄이 올 자리를 옅은 면으로 잡는다(02-base.css .loading-shape). */
+export function Loading() {
+  return (
+    <>
+      <p>불러오는 중…</p>
+      <div className="loading-shape" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+    </>
+  );
+}
+
 /** 지금 열려 있는 확인 창 수. 창 위에 창을 열면 2 이상이 된다. */
 let openDialogCount = 0;
 const dialogCountListeners = new Set<() => void>();

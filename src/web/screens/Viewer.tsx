@@ -7,7 +7,7 @@ import { formatTime, nameMap, POSITION_LABEL, STATE_LABEL, teamName } from "../f
 import { ChampionTier } from "../lazyScreens";
 import { FormDots } from "../rateMeters";
 import { KpiStrip, MatchTeams, ScreenHead } from "../screenKit";
-import { Dialog, LineIcon, Redirect, type LineIconName } from "../ui";
+import { Dialog, LineIcon, Loading, Redirect, type LineIconName } from "../ui";
 import { go } from "../useApp";
 import { Compare } from "./Compare";
 import { Dashboard } from "./Dashboard";
@@ -117,7 +117,7 @@ export function Viewer(props: { token: string; rest: string[] }) {
             )}
           </>
         ) : (
-          <p>불러오는 중…</p>
+          <Loading />
         )}
       </div>
     );
@@ -383,7 +383,13 @@ export function viewerPage(
       tab: "champions",
       body: (
         // 화면 코드를 받는 동안 메뉴는 그대로 두고 본문 자리만 비운다.
-        <Suspense fallback={<p className="screen">불러오는 중…</p>}>
+        <Suspense
+          fallback={
+            <div className="screen">
+              <Loading />
+            </div>
+          }
+        >
           <ChampionTier
             snapshot={snapshot}
             openMatch={(id) => go(`${base}/d/${id}`)}

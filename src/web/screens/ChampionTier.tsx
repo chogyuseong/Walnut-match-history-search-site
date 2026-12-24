@@ -20,7 +20,7 @@ import { POSITIONS, type Snapshot } from "../../shared/types";
 import { ChampionPortrait } from "../championPortrait";
 import { formatDate, nameMap, POSITION_LABEL, rateHueText, rateText } from "../format";
 import { DataTable, type TableColumn } from "../dataTable";
-import { FilterBar, Help, ScreenHead, StatCard, useMediaQuery, type SortState } from "../screenKit";
+import { FilterBar, Help, InfoTip, ScreenHead, StatCard, useMediaQuery, type SortState } from "../screenKit";
 import { Meter, WinLossCount } from "../rateMeters";
 import { PosLabel, RoleIcon } from "../roleIcon";
 import { ScopePicker } from "../routeScope";
@@ -103,7 +103,13 @@ export function ChampionTier(props: {
   const head = (
     <ScreenHead
       title="챔피언 티어"
-      desc="우리 모임 경기에서 나온 성적이에요. 챔피언 자체의 성능과는 다를 수 있어요. 챔피언을 기록한 확정 경기만 세고, 판 수가 적으면 승률을 50% 쪽으로 당겨 티어를 매겨요."
+      badge={
+        <InfoTip label="챔피언 티어 기준">
+          <span className="tip-line">챔피언을 기록한 확정 경기만 세요. 우리 모임의 성적이라 챔피언 자체의 성능과는 다를 수 있어요.</span>
+          <span className="tip-line">판 수가 적으면 승률을 50% 쪽으로 당겨 티어를 매겨요.</span>
+        </InfoTip>
+      }
+      desc="우리 모임 경기에서 나온 챔피언별 성적이에요."
       actions={coverage}
     />
   );

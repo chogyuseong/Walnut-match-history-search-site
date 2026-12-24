@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { MAX_NAME_LENGTH, nameKey } from "../../shared/names";
 import { matchesName } from "../../shared/search";
 import { ApiFailure, call } from "../api";
-import { ErrorNote, useSearchJump } from "../ui";
+import { ErrorNote, Loading, useSearchJump } from "../ui";
 import { go } from "../useApp";
 import { Privacy } from "./Privacy";
 
@@ -105,7 +105,7 @@ export function Join(props: { token: string; rest: string[] }) {
             </button>
           </>
         ) : (
-          <p>불러오는 중…</p>
+          <Loading />
         )}
       </div>
     );

@@ -231,9 +231,10 @@
   --icon-check-16: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.875' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10' cy='10' r='7.25'/%3E%3Cpath d='M6.75 10.25l2.25 2.25 4.25-4.5'/%3E%3C/svg%3E");
   --icon-alert-16: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.875' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 3.25l7.25 12.5H2.75z'/%3E%3Cpath d='M10 8.25v3.25M10 13.75v.01'/%3E%3C/svg%3E");
   --icon-error-16: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.875' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10' cy='10' r='7.25'/%3E%3Cpath d='M10 6.25v4.25M10 13.25v.01'/%3E%3C/svg%3E");
-  /* 접는 상자(summary) 끝의 꺾쇠: 닫힘은 아래, 열림은 위. 돌리지 않고 그림 둘로 바꾼다(움직임 없음). */
+  /* 접는 상자(summary) 끝의 꺾쇠: 닫힘은 아래, 열리면 뒤집는다(02-base.css summary::after). */
   --icon-chevron-down-16: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.875' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 8l4.5 4.5 4.5-4.5'/%3E%3C/svg%3E");
-  --icon-chevron-up-16: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.875' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 12l4.5-4.5 4.5 4.5'/%3E%3C/svg%3E");
+  /* 고르기 상자(select)의 꺾쇠. 배경 그림이라 글자색을 따를 수 없어, 두 테마의 패널과 고른 칸 바탕 위에서 모두 3:1이 넘는 회색을 쓴다. */
+  --icon-select: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23808489' stroke-width='1.875' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 8l4.5 4.5 4.5-4.5'/%3E%3C/svg%3E");
 }
 @media (min-width: 768px) {
   :root {

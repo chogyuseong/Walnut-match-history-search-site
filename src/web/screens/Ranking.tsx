@@ -225,22 +225,6 @@ export function Ranking(props: {
       <ScreenHead title="MMR 랭킹" badge={<RatingRuleTip options={ratingOptions} />} desc={desc} actions={championLink} />
       <ScopeBasis snapshot={snapshot} scope={ALL_TIME_SCOPE} />
 
-      <FilterBar label="순위표 찾기" meta={`${ranking.ranked.length}명`}>
-        <input
-          type="search"
-          className="filter-search"
-          aria-label="이름 검색"
-          placeholder="이름 검색"
-          enterKeyHint="search"
-          value={query}
-          onChange={(e) => {
-            setEntering(false);
-            setQuery(e.target.value);
-          }}
-          onKeyDown={rankJump.onSearchKey}
-        />
-      </FilterBar>
-
       <section aria-label="랭킹 요약">
         <h2 className="sr-only">요약</h2>
         {/* 세 카드 모두 누적 50경기 이상인 사람만 후보다(rankingHighlights). 그런 사람이 없으면 셋 다 비고,
@@ -295,6 +279,23 @@ export function Ranking(props: {
           />
         </div>
       </section>
+
+      {/* 순위표만 거르는 칸이라 표 바로 위에 둔다. 요약 카드 위에 있으면 검색해도 바로 아래가 그대로라 안 먹은 것처럼 보인다. */}
+      <FilterBar label="순위표 찾기" meta={`${ranking.ranked.length}명`}>
+        <input
+          type="search"
+          className="filter-search"
+          aria-label="이름 검색"
+          placeholder="이름 검색"
+          enterKeyHint="search"
+          value={query}
+          onChange={(e) => {
+            setEntering(false);
+            setQuery(e.target.value);
+          }}
+          onKeyDown={rankJump.onSearchKey}
+        />
+      </FilterBar>
 
       <section ref={rankJump.results} tabIndex={-1} className="search-results" aria-label="MMR 순위표">
         <h2 className="sr-only">순위표</h2>

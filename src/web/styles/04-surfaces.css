@@ -274,7 +274,7 @@
 .segmented button,
 .segmented select {
   border: 1px solid transparent;
-  background: none;
+  background-color: transparent;
   color: var(--ih-text-secondary);
 }
 /* 펼친 목록(시즌·연도 등)의 글자: select의 반투명 바탕·흐린 글자색을 물려받으면 읽기 어렵다.

@@ -128,12 +128,28 @@
     }
   }
 
+  /* 접는 상자·펼친 설명·펼친 추이: 내용이 머리 아래에서 내려오며 나타난다. 높이는 움직이지 않는다(6절). */
+  details[open] > :not(summary),
+  .info-tip-body,
+  .mmr-trend {
+    animation: motion-unfold var(--motion-move) var(--ease-out) backwards;
+  }
+  summary::after {
+    transition: transform var(--motion-move) var(--ease-out);
+  }
+
   .dialog[open],
   .toast {
     animation: motion-rise var(--motion-move) var(--ease-out) backwards;
   }
   .dialog[open]::backdrop {
     animation: motion-fade var(--motion-move) var(--ease-out) backwards;
+  }
+  /* 폰의 확인 창은 아래에 붙은 시트라 화면 아래 끝에서 올라온다. */
+  @media (max-width: 767px) {
+    .dialog[open] {
+      animation-name: motion-sheet;
+    }
   }
 
   /* 세는 동안에는 진짜 글자를 투명하게 하고 그 자리에 ::after가 세는 숫자를 겹쳐 그린다. 끝나면 ::after가 숨고 진짜 글자가
@@ -165,6 +181,17 @@
   from {
     opacity: 0;
     transform: translateY(12px);
+  }
+}
+@keyframes motion-unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes motion-sheet {
+  from {
+    transform: translateY(100%);
   }
 }
 @keyframes motion-from-left {

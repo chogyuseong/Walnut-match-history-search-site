@@ -27,7 +27,7 @@ export function CountUp(props: { value: number; suffix?: string }) {
 }
 
 /** 줄이 새 자리로 가는 시간. 17-motion.css의 --motion-move·--ease-out과 같은 값이다(6절 "자리 옮김"). */
-export const ROW_SLIDE: KeyframeAnimationOptions = { id: "row-slide", duration: 240, easing: "cubic-bezier(0.16, 1, 0.3, 1)" };
+export const ROW_SLIDE: KeyframeAnimationOptions = { id: "row-slide", duration: 240, easing: "cubic-bezier(0.2, 0, 0, 1)" };
 
 /**
  * 정렬을 바꾸면 줄이 앞자리에서 새 자리로 미끄러진다. 움직일 줄에는 data-slide={사람·챔피언 키}를 단다.

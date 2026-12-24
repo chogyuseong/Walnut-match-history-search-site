@@ -82,8 +82,6 @@
   min-width: 0;
 }
 .scope-picker > select {
-  padding-left: var(--space-2);
-  padding-right: var(--space-1);
   text-overflow: ellipsis;
 }
 

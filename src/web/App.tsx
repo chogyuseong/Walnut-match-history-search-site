@@ -45,11 +45,15 @@ import { applyTheme, readTheme, THEMES, type Theme } from "./theme";
 
 /** 테마 값 → 화면 이름(테마 버튼의 "라이트 테마로 바꾸기"). */
 const THEME_LABEL = Object.fromEntries(THEMES.map((t) => [t.value, t.label])) as Record<Theme, string>;
-import { LineIcon, useDialogOpen, useKeyboardFlag, type LineIconName } from "./ui";
+import { LineIcon, Loading, useDialogOpen, useKeyboardFlag, type LineIconName } from "./ui";
 import { AppContext, go, useApp, useAppValue, useRoute, type AppValue } from "./useApp";
 
 /** 화면 코드를 받는 동안 보여 주는 표시. 모임 기록을 받는 동안의 표시와 같다. */
-const LOADING = <p className="screen">불러오는 중…</p>;
+const LOADING = (
+  <div className="screen">
+    <Loading />
+  </div>
+);
 
 /**
  * 운영자 화면 묶음(src/web/screens/operator.ts)을 첫 화면을 그린 뒤 미리 받는다. 고르기·준비 화면으로 넘어갈 때
@@ -365,8 +369,13 @@ function TopBar(props: { homeLink?: boolean; nav?: ReactNode; actions?: ReactNod
             aria-label={`${THEME_LABEL[nextTheme]} 테마로 바꾸기`}
             title={`${THEME_LABEL[nextTheme]} 테마로 바꾸기`}
             onClick={() => {
-              setTheme(nextTheme);
-              applyTheme(nextTheme, true);
+              const change = () => {
+                setTheme(nextTheme);
+                applyTheme(nextTheme, true);
+              };
+              // 두 테마가 겹쳐 바뀐다. 이 기능이 없는 브라우저와 "동작 줄이기"에서는 바로 바뀐다.
+              if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(change);
+              else change();
             }}
           >
             <LineIcon name={nextTheme === "light" ? "sun" : "moon"} />

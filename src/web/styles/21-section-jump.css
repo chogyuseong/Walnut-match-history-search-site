@@ -1,0 +1,66 @@
+/* 긴 화면의 바로가기 줄(sectionJump.tsx). 창 위에 붙고, 768px부터는 따라오는 상단 바 바로 아래에 온다.
+   sticky가 아니라 fixed인 까닭: 개인 기록은 격자(.screen.cols)라 sticky가 자기 칸 안에서만 붙어 곧바로 밀려 올라간다.
+   높이 52px은 html의 scroll-padding-top(64px) 안이라, 옮겨 간 구역의 제목을 가리지 않는다. */
+.section-jump {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  gap: var(--space-1);
+  padding: calc(env(safe-area-inset-top) + var(--space-1)) var(--bleed-inline) var(--space-1);
+  background: var(--ih-panel);
+  border-bottom: 1px solid var(--ih-line);
+}
+.section-jump button {
+  flex: 1;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--ih-text-secondary);
+  white-space: nowrap;
+}
+.section-jump button[aria-current="true"] {
+  background: var(--ih-selected);
+  color: var(--ih-accent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .section-jump button:not([aria-current="true"]):hover {
+    background: var(--ih-subtle);
+    color: var(--ih-text);
+  }
+}
+/* 폰은 칸 다섯으로 줄이 차서 이름을 뺀다. */
+.section-jump-name {
+  display: none;
+}
+/* 바로가기로 옮겨 온 구역은 버튼이 아니라 읽는 자리라, 마우스로 왔을 때 테두리를 그리지 않는다(키보드는 그대로 보인다). */
+section[tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
+}
+@media (min-width: 768px) {
+  .section-jump {
+    top: var(--topbar-height);
+    align-items: center;
+    padding-top: var(--space-1);
+  }
+  .section-jump button {
+    flex: none;
+    padding: 0 var(--space-4);
+  }
+  .section-jump-name {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .section-jump {
+    animation: motion-unfold var(--motion-move) var(--ease-out) backwards;
+  }
+}

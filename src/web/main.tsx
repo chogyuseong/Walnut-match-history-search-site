@@ -26,3 +26,5 @@ createRoot(document.getElementById("root")!).render(
 void import("./markTips");
 // 메뉴의 고른 표시가 새 칸으로 미끄러지는 움직임(src/web/navSlide.ts). 없어도 메뉴는 그대로 쓸 수 있다.
 void import("./navSlide");
+// 누른 이름이 개인 기록 제목으로 이어지는 움직임(src/web/nameFlight.ts). 없어도 화면은 그대로 열린다.
+void import("./nameFlight");

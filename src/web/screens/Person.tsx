@@ -34,6 +34,8 @@ import { personUpsets, UPSET_MMR_GAP } from "../../shared/upset";
 import { csvFileName, downloadText, personMatchesCsv } from "../csvExport";
 import { MatchCard, useExpectations, useLaneRivals } from "../matchCard";
 import { useRowSlide, useSeenCards } from "../motionParts";
+import { SectionJump, type JumpTarget } from "../sectionJump";
+import "../styles/21-section-jump.css";
 import { useSeriesBadges } from "../seriesPanel";
 import { BackLink, Help, ScreenHead, FilterBar } from "../screenKit";
 import { FormDots, Meter, RateBar, RateRing, WinLossBar } from "../rateMeters";
@@ -42,6 +44,15 @@ import { ComboBadge, RivalBadge, TitleBadge } from "../rankBadges";
 import { RatingTrendLine, TrendLine } from "../trendLines";
 import { ProfileTier } from "../tierCard";
 import { ScopeBasis, ScopePicker, scopeSuffix, useRouteScope } from "../routeScope";
+
+/** 바로가기 줄의 칸. 768px부터는 구역이 두 단이라 나란히 놓인 두 구역을 한 칸으로 묶었다(왼쪽 구역으로 간다). */
+const JUMPS: readonly JumpTarget[] = [
+  { label: "요약", section: "요약" },
+  { label: "라인", section: "라인별" },
+  { label: "동료·상대", section: "시너지" },
+  { label: "맞대결", section: "다른 플레이어와 비교" },
+  { label: "경기", section: "참여 경기" },
+];
 
 function rate(tally: Tally): string {
   return rateText(tally.wins, tally.games);
@@ -360,6 +371,7 @@ export function Person(props: {
 
   return (
     <div className="screen cols person-screen" ref={screen}>
+      <SectionJump name={person.name} screen={screen} jumps={JUMPS} />
       <ScreenHead
         back={<BackLink label="← 기록" fallback={props.back} />}
         title={person.name}

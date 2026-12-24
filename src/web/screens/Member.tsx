@@ -13,7 +13,7 @@ import { ApiFailure, call } from "../api";
 import { formatDate, formatTime, nameMap, POSITION_LABEL, STATE_LABEL, teamName } from "../format";
 import { MatchTeams } from "../screenKit";
 import { PosLabel } from "../roleIcon";
-import { Dialog, ErrorNote } from "../ui";
+import { Dialog, ErrorNote, Loading } from "../ui";
 import { go, useAppValue } from "../useApp";
 import { Dashboard } from "./Dashboard";
 import { LoginDialog } from "./Login";
@@ -60,7 +60,7 @@ export function Member(props: { gid: string; rest: string[] }) {
             )}
           </p>
         ) : (
-          <p>불러오는 중…</p>
+          <Loading />
         )}
       </div>
     );

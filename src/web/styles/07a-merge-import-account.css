@@ -399,9 +399,9 @@ body:has(.intro) .topbar-login {
 .segmented button[role="tab"][aria-selected="true"],
 .segmented button[role="tab"][aria-selected="true"]:hover,
 .segmented button[role="tab"][aria-selected="true"]:active {
-  border: 1px solid var(--ih-accent);
+  border: 1px solid transparent;
   background: var(--ih-selected);
-  color: var(--ih-text);
+  color: var(--ih-accent);
   font-weight: 500;
 }
 /* 고르지 않은 탭 글자는 보조 글자색보다 진하게(라이트 테마에서도 4.5:1). */
