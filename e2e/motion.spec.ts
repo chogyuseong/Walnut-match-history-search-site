@@ -283,3 +283,13 @@ test("랭킹 1위 칸: 긴 이름과 네 자리 점수가 세 폭에서 넘치�
     expect(score.x + score.width, `${width}px 점수`).toBeLessThanOrEqual(card.x + card.width);
   }
 });
+
+test("분석에서 고른 플레이어: 띄어쓰기 없는 스무 글자 이름도 360px에서 넘치지 않는다", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/#/demo/ranking");
+  await page.locator(".mmr-lead-card .stat-card-name").click();
+  await page.getByRole("button", { name: "그래프 분석 보기" }).click();
+  const name = page.locator(".profile-head h2");
+  await name.evaluate((el) => (el.textContent = "아주아주긴이름을가진참가자의스무글자이름"));
+  await noHorizontalOverflow(page, "고른 플레이어");
+});

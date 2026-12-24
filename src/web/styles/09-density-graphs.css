@@ -786,6 +786,7 @@ label:has(> select) {
   gap: var(--space-2) var(--space-2);
 }
 .profile-head h2 {
+  overflow-wrap: anywhere;
   margin: 0;
 }
 .profile-actions {
