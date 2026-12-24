@@ -69,15 +69,16 @@ export function useRowSlide<T extends HTMLElement>(): [RefObject<T | null>, () =
 const DRAWN_MS = 700;
 /** 폰의 하단 메뉴 높이만큼은 보이는 것으로 치지 않는다. 메뉴 뒤에서 그려지고 끝나면 아무도 못 본다. */
 const BEHIND_MENU = "0px 0px -72px 0px";
-/** 승률 고리는 이만큼 보여야 차오르기 시작한다(카드는 끝만 보여도 시작). */
-const RING_IN_VIEW = 0.6;
+/** 카드와 따로 지켜보는 그림: 승률 고리와 티어 휘장. 이만큼 보여야 움직이기 시작한다(카드는 끝만 보여도 시작). */
+const FIGURES = ".ring, .tier-emblem";
+const FIGURE_IN_VIEW = 0.6;
 
 /**
  * 긴 화면에서 카드가 처음 창에 들어올 때 data-seen=""을 달아 그 안의 막대·선이 그때 그려지게 한다(17-motion.css [data-seen=""]).
  * 다 그려지면 "done"으로 바꾼다. ""로 남겨 두면 목록 순서를 바꿀 때 React가 줄을 떼었다 붙이면서 막대가 또 차오른다.
  * 처음에 모두 움직이면 아래쪽 그래프는 아무도 못 본다. 카드는 늘 다 그려진 모습이 기본이라 이 코드가 돌지 않아도 내용은 보인다.
- * 승률 고리(.ring)는 카드와 따로 지켜본다. 카드 끝만 보여도 시작하면 폰에서 고리가 보이기 전에 다 찬다. 기다리는 동안은
- * "wait"로 빈 고리를 두고(찬 고리가 갑자기 비지 않게), 옆의 승률 숫자는 늘 보인다.
+ * 승률 고리와 티어 휘장(FIGURES)은 카드와 따로 지켜본다. 카드 끝만 보여도 시작하면 폰에서 그림이 보이기 전에 끝난다. 기다리는
+ * 동안은 "wait"로 비워 두고(다 그려진 그림이 갑자기 비지 않게), 옆의 승률 숫자와 티어 이름은 늘 보인다.
  * 보기 탭을 바꾸면 카드가 새로 생기므로 그릴 때마다 아직 못 본 카드만 다시 지켜본다.
  */
 export function useSeenCards<T extends HTMLElement>(cards: string): RefObject<T | null> {
@@ -86,14 +87,14 @@ export function useSeenCards<T extends HTMLElement>(cards: string): RefObject<T 
     if (!screen.current || prefersStill()) return;
     const watch = new IntersectionObserver((entries) => {
       for (const { isIntersecting, intersectionRatio, target } of entries) {
-        if (!isIntersecting || (target.matches(".ring") && intersectionRatio < RING_IN_VIEW)) continue;
+        if (!isIntersecting || (target.matches(FIGURES) && intersectionRatio < FIGURE_IN_VIEW)) continue;
         target.setAttribute("data-seen", "");
         watch.unobserve(target);
         setTimeout(() => target.setAttribute("data-seen", "done"), DRAWN_MS);
       }
-    }, { rootMargin: BEHIND_MENU, threshold: [0, RING_IN_VIEW] });
-    for (const ring of screen.current.querySelectorAll(".ring:not([data-seen])")) ring.setAttribute("data-seen", "wait");
-    for (const card of screen.current.querySelectorAll(`:is(${cards}):not([data-seen]), .ring[data-seen="wait"]`)) watch.observe(card);
+    }, { rootMargin: BEHIND_MENU, threshold: [0, FIGURE_IN_VIEW] });
+    for (const figure of screen.current.querySelectorAll(`:is(${FIGURES}):not([data-seen])`)) figure.setAttribute("data-seen", "wait");
+    for (const card of screen.current.querySelectorAll(`:is(${cards}):not([data-seen]), :is(${FIGURES})[data-seen="wait"]`)) watch.observe(card);
     return () => watch.disconnect();
   });
   return screen;

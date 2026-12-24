@@ -263,6 +263,40 @@ test("개인 통계: 폰에서는 승률 고리가 하단 메뉴 위로 올라�
   expect(shown.every((left, i) => i === 0 || left <= shown[i - 1]! + 0.001)).toBe(true);
 });
 
+test("개인 통계: 티어 휘장은 보일 때 방패부터 차례로 조립되고, 다른 사람으로 넘어가면 다시 조립된다", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/#/demo/ranking");
+  await page.locator(".mmr-lead-card .stat-card-name").click();
+  const emblem = page.locator(".tier-emblem").first();
+  // 이 크기에서는 휘장이 하단 메뉴에 걸쳐 있다. 가려진 채 조립이 끝나면 안 된다.
+  await expect(emblem).toHaveAttribute("data-seen", "wait");
+  const order = await emblem.evaluate(async (el) => {
+    const parts = [...el.querySelectorAll("path")];
+    const appeared: string[] = [];
+    el.scrollIntoView({ block: "center" });
+    while (el.getAttribute("data-seen") !== "done") {
+      await new Promise(requestAnimationFrame);
+      for (const part of parts) {
+        const name = part.getAttribute("class")!.replace("emblem-", "");
+        if (Number(getComputedStyle(part).opacity) > 0 && !appeared.includes(name)) appeared.push(name);
+      }
+    }
+    return { appeared, settled: parts.every((part) => getComputedStyle(part).transform === "none") };
+  });
+  expect(order.settled).toBe(true);
+  expect(order.appeared[0]).toBe("shield");
+  expect(order.appeared.at(-1)).toBe("core");
+  expect(order.appeared).toEqual(expect.arrayContaining(["wing-left", "wing-right"]));
+
+  const first = page.url();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(() => (location.hash = location.hash.replace(/p\/demo-p\d+/, (now) => (now === "p/demo-p01" ? "p/demo-p02" : "p/demo-p01"))));
+  await expect.poll(() => page.url()).not.toBe(first);
+  await expect(emblem).not.toHaveAttribute("data-seen", "done", { timeout: 500 });
+  await expect(emblem).toHaveAttribute("data-seen", "done");
+});
+
 test.describe("동작 줄이기", () => {
   test("요약·첫 화면·메뉴 이동에서 아무것도 움직이지 않고 끝 모습이 바로 보인다", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });

@@ -98,12 +98,14 @@
   width: 72px;
   height: 72px;
   fill: currentColor;
+  /* 조립될 때 부품이 그림 틀 밖에서 들어온다. */
+  overflow: visible;
 }
 .tier-card-row.is-peak .tier-emblem {
   width: 40px;
   height: 40px;
 }
-.tier-emblem .emblem-wing {
+.tier-emblem :is(.emblem-wing-left, .emblem-wing-right) {
   opacity: 0.6;
 }
 .tier-emblem .emblem-inner {

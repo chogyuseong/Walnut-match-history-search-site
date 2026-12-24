@@ -473,6 +473,7 @@ export function viewerPage(
       tab: "records",
       body: (
       <Person
+        key={rest[1]}
         snapshot={snapshot}
         participantId={rest[1]}
         back={() => go(`${base}/records`)}

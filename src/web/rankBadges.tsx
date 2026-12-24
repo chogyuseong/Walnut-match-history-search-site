@@ -156,34 +156,35 @@ export function RatingTierBadge(props: { rating: number; placed: boolean }) {
  * MMR 티어 휘장의 부품(48 격자, 채운 도형). 직접 그린 것이다. 어느 게임의 랭크 휘장도 본뜨지 않는다:
  * 티어 이름을 일반 낱말(브론즈~다이아몬드)로 쓰는 대신 그림까지 닮으면 공식 랭크를 흉내 낸 것으로 읽히기 쉬워서다
  * (docs/라이엇-정책-웹사이트-조사-2026-11-16.md "2026-12-13 결정"). 높은 티어일수록 날개가 커지고 부품이 붙는다.
- * 배열 순서가 그리는 순서라 날개를 방패보다 앞에 적어야 방패가 위에 온다.
+ * 배열 순서가 그리는 순서라 날개를 방패보다 앞에 적어야 방패가 위에 온다. 조립되는 순서와 방향은 이름(EmblemLayer)마다
+ * 17-motion.css가 정한다: 방패 → 양 날개 → 왕관·꼬리 → 가운데 무늬. 왼쪽·오른쪽 날개는 반대쪽에서 들어와 따로 둔다.
  */
-type EmblemLayer = "wing" | "body" | "inner" | "core";
+type EmblemLayer = "wing-left" | "wing-right" | "shield" | "crown" | "tail" | "inner" | "core";
 type EmblemPart = [layer: EmblemLayer, d: string];
 
-const EMBLEM_SHIELD: EmblemPart = ["body", "M24 12L34 17V27C34 33 30 37.5 24 40C18 37.5 14 33 14 27V17Z"];
+const EMBLEM_SHIELD: EmblemPart = ["shield", "M24 12L34 17V27C34 33 30 37.5 24 40C18 37.5 14 33 14 27V17Z"];
 const EMBLEM_HOLLOW: EmblemPart = ["inner", "M24 17L30 20V27C30 30.5 27.6 33.3 24 35C20.4 33.3 18 30.5 18 27V20Z"];
 const EMBLEM_DOT: EmblemPart = ["core", "M24 22L27.5 26L24 30L20.5 26Z"];
 const EMBLEM_CHEVRON: EmblemPart = ["core", "M20 22L24 25L28 22V27L24 30L20 27Z"];
 const EMBLEM_GEM: EmblemPart = ["core", "M24 20L29 26L24 33L19 26Z"];
-const EMBLEM_WINGS: EmblemPart = [
-  "wing",
-  "M16 19L4 15L8 22L5 25L16 30ZM32 19L44 15L40 22L43 25L32 30Z",
+const EMBLEM_WINGS: EmblemPart[] = [
+  ["wing-left", "M16 19L4 15L8 22L5 25L16 30Z"],
+  ["wing-right", "M32 19L44 15L40 22L43 25L32 30Z"],
 ];
-const EMBLEM_GREAT_WINGS: EmblemPart = [
-  "wing",
-  "M16 17L2 9L6 18L2 20L8 25L5 28L16 33ZM32 17L46 9L42 18L46 20L40 25L43 28L32 33Z",
+const EMBLEM_GREAT_WINGS: EmblemPart[] = [
+  ["wing-left", "M16 17L2 9L6 18L2 20L8 25L5 28L16 33Z"],
+  ["wing-right", "M32 17L46 9L42 18L46 20L40 25L43 28L32 33Z"],
 ];
-const EMBLEM_CROWN: EmblemPart = ["body", "M18 13L17 5L21 8L24 3L27 8L31 5L30 13L24 10Z"];
-const EMBLEM_TAIL: EmblemPart = ["body", "M20 40L24 47L28 40L24 42Z"];
+const EMBLEM_CROWN: EmblemPart = ["crown", "M18 13L17 5L21 8L24 3L27 8L31 5L30 13L24 10Z"];
+const EMBLEM_TAIL: EmblemPart = ["tail", "M20 40L24 47L28 40L24 42Z"];
 
 /** 티어별 부품: 브론즈 방패 → 실버 +갈매기 무늬 → 골드 +날개 → 플래티넘 큰 날개·왕관 → 다이아몬드 보석·꼬리. */
 const TIER_EMBLEM_PARTS: Record<RatingTierKey, EmblemPart[]> = {
   d: [EMBLEM_SHIELD, EMBLEM_HOLLOW, EMBLEM_DOT],
   c: [EMBLEM_SHIELD, EMBLEM_HOLLOW, EMBLEM_CHEVRON],
-  b: [EMBLEM_WINGS, EMBLEM_SHIELD, EMBLEM_HOLLOW, EMBLEM_CHEVRON],
-  a: [EMBLEM_GREAT_WINGS, EMBLEM_CROWN, EMBLEM_SHIELD, EMBLEM_HOLLOW, EMBLEM_CHEVRON],
-  s: [EMBLEM_GREAT_WINGS, EMBLEM_CROWN, EMBLEM_TAIL, EMBLEM_SHIELD, EMBLEM_HOLLOW, EMBLEM_GEM],
+  b: [...EMBLEM_WINGS, EMBLEM_SHIELD, EMBLEM_HOLLOW, EMBLEM_CHEVRON],
+  a: [...EMBLEM_GREAT_WINGS, EMBLEM_CROWN, EMBLEM_SHIELD, EMBLEM_HOLLOW, EMBLEM_CHEVRON],
+  s: [...EMBLEM_GREAT_WINGS, EMBLEM_CROWN, EMBLEM_TAIL, EMBLEM_SHIELD, EMBLEM_HOLLOW, EMBLEM_GEM],
 };
 
 /**
