@@ -69,6 +69,59 @@ test.describe("움직임 켬", () => {
       await expect.poll(() => moving(page)).toBe(0);
     }
   });
+
+  // 정렬을 누른 바로 그 순간 줄마다 도는 미끄러짐(WAAPI)을 센다. 등장 효과(CSS)가 되풀이되면 그것도 함께 잡는다.
+  const sortAndCatch = (page: Page, list: string, row: string, sort: string) =>
+    page.evaluate(
+      async ([listCss, rowCss, sortName]) => {
+        const box = document.querySelector(listCss!)!;
+        const order = () => [...box.querySelectorAll(rowCss!)].map((r) => r.textContent);
+        const before = order();
+        [...box.querySelectorAll("button")].find((b) => b.textContent?.startsWith(sortName!))!.click();
+        await new Promise(requestAnimationFrame);
+        const running = [...box.querySelectorAll(rowCss!)].flatMap((r) => r.getAnimations());
+        return {
+          moved: order().some((text, i) => text !== before[i]),
+          slides: running.filter((a) => a.id === "row-slide").length,
+          replays: running.filter((a) => a instanceof CSSAnimation).length,
+        };
+      },
+      [list, row, sort],
+    );
+
+  for (const { path, title, list, row, sort } of [
+    { path: "/#/demo/ranking", title: /MMR 랭킹/, list: ".mmr-table", row: ".mmr-item", sort: "승률" },
+    { path: "/#/demo/records?scope=all", title: /기록/, list: ".rank-table", row: "[data-slide]", sort: "경기" },
+    { path: "/#/demo/champions", title: /챔피언 티어/, list: ".ct-table", row: "[data-slide]", sort: "승률" },
+  ]) {
+    test(`정렬하면 줄이 앞자리에서 미끄러지고 등장 효과는 되풀이되지 않는다 ${path}`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+      await expect(page.locator(list).first().locator(row).first()).toBeVisible();
+      await page.locator(list).first().scrollIntoViewIfNeeded();
+      await expect.poll(() => moving(page)).toBe(0);
+      const first = await sortAndCatch(page, list, row, sort);
+      expect(first.moved).toBe(true);
+      expect(first.slides).toBeGreaterThan(0);
+      expect(first.replays).toBe(0);
+      await expect.poll(() => moving(page)).toBe(0);
+    });
+  }
+
+  test("분석: 아래쪽 그래프는 화면에 들어올 때 한 번만 그려진다", async ({ page }) => {
+    await page.goto("/#/demo/graphs");
+    const card = page.getByRole("region", { name: "개인별 승률" });
+    await expect(card).toBeAttached();
+    await expect.poll(() => moving(page)).toBe(0);
+    await expect(card).not.toHaveAttribute("data-seen");
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toHaveAttribute("data-seen", "");
+    await expect.poll(() => moving(page)).toBe(0);
+    // 올라갔다 다시 내려와도 되풀이하지 않는다.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await card.scrollIntoViewIfNeeded();
+    expect(await moving(page)).toBe(0);
+  });
 });
 
 test.describe("동작 줄이기", () => {
@@ -79,6 +132,11 @@ test.describe("동작 줄이기", () => {
     expect(await moving(page)).toBe(0);
     await demoMenu(page).getByRole("button", { name: "랭킹" }).click();
     await expect(page.getByRole("heading", { name: /MMR 랭킹/, level: 1 })).toBeVisible();
+    expect(await moving(page)).toBe(0);
+    await page.getByRole("group", { name: "순위표 정렬" }).getByRole("button", { name: "승률" }).click();
+    expect(await moving(page)).toBe(0);
+    await demoMenu(page).getByRole("button", { name: "분석" }).click();
+    await page.getByRole("region", { name: "개인별 승률" }).scrollIntoViewIfNeeded();
     expect(await moving(page)).toBe(0);
     await page.goto("/");
     await page.getByRole("button", { name: "다시 섞기" }).click();
@@ -96,4 +154,18 @@ test("요약 1위 칸: 아주 긴 이름도 390px에서 넘치지 않고 순위 
   await noHorizontalOverflow(page, "긴 1위 이름");
   const box = (await names.first().boundingBox())!;
   expect(box.x + box.width).toBeLessThanOrEqual(390);
+});
+
+test("랭킹 1위 칸: 긴 이름과 네 자리 점수가 세 폭에서 넘치지 않는다", async ({ page }) => {
+  await page.goto("/#/demo/ranking");
+  const lead = page.locator(".mmr-lead-card");
+  await expect(lead).toBeVisible();
+  await lead.locator(".stat-card-name").evaluate((el) => (el.textContent = "아주아주긴이름을가진참가자의스무글자이름"));
+  for (const width of [360, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await noHorizontalOverflow(page, `랭킹 ${width}`);
+    const card = (await lead.boundingBox())!;
+    const score = (await lead.locator(".stat-card-value").boundingBox())!;
+    expect(score.x + score.width, `${width}px 점수`).toBeLessThanOrEqual(card.x + card.width);
+  }
 });

@@ -41,6 +41,7 @@ import { ChampionPortrait } from "../championPortrait";
 import { formatDate, nameMap, POSITION_LABEL, rankClass, rateHueText, rateText, standingsOf } from "../format";
 import { ALL_TIME_SCOPE, ScopeBasis } from "../routeScope";
 import { FilterBar, Glue, Help, InfoTip, ScreenHead, SortHead, StatCard, type SortState } from "../screenKit";
+import { CountUp, rise, useRowSlide } from "../motionParts";
 import { FormDots, WinLossCount } from "../rateMeters";
 import { RatingTierBadge, TitleBadge } from "../rankBadges";
 import { RoleIcon } from "../roleIcon";
@@ -48,6 +49,7 @@ import { RatingTrendLine } from "../trendLines";
 import { useSearchJump } from "../ui";
 import "../styles/15-rank-table-extras.css";
 import "../styles/16-mmr-tier.css";
+import "../styles/20-ranking-lead.css";
 
 /**
  * MMR 랭킹 화면(#/ranking, 모임 링크·예시 모임은 …/ranking). 결과 기반 MMR(rating.ts) 순위표.
@@ -153,6 +155,9 @@ export function Ranking(props: {
   const [query, setQuery] = useState("");
   const rankJump = useSearchJump<HTMLElement>();
   const [sort, setSort] = useState<SortState<RankSortKey>>(DEFAULT_SORT);
+  const [rowList, rememberSeats] = useRowSlide<HTMLUListElement>();
+  // 줄이 차례로 올라오는 것은 화면을 연 처음뿐이다. 정렬·검색으로 줄이 바뀌면 그 뒤로는 끈다(motionParts.tsx useRowSlide 주석).
+  const [entering, setEntering] = useState(true);
   // 추이를 펼친 사람. 한 번에 하나만 펼친다(목록이 길어 여러 개면 내려가며 찾기 어렵다).
   const [openTrend, setOpenTrend] = useState<string | null>(null);
   const nameOf = useMemo(() => nameMap(snapshot), [snapshot]);
@@ -228,7 +233,10 @@ export function Ranking(props: {
           placeholder="이름 검색"
           enterKeyHint="search"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setEntering(false);
+            setQuery(e.target.value);
+          }}
           onKeyDown={rankJump.onSearchKey}
         />
       </FilterBar>
@@ -236,11 +244,12 @@ export function Ranking(props: {
       <section aria-label="랭킹 요약">
         <h2 className="sr-only">요약</h2>
         {/* 세 카드 모두 누적 50경기 이상인 사람만 후보다(rankingHighlights). 그런 사람이 없으면 셋 다 비고,
-            까닭은 1위 카드에만 한 번 적는다. 카드별 제목 색은 styles.css .mmr-cards(CLAUDE.md 5절 예외). */}
+            까닭은 1위 카드에만 한 번 적는다. 배치와 카드별 제목 색은 20-ranking-lead.css(CLAUDE.md 5절 예외). */}
         <div className="stat-cards mmr-cards">
           {leader ? (
             <StatCard
               className="mmr-lead-card"
+              order={0}
               title={
                 <>
                   1위
@@ -254,7 +263,7 @@ export function Ranking(props: {
               }
               value={
                 <>
-                  {shownRating(leader.rating.rating)}
+                  <CountUp value={shownRating(leader.rating.rating)} />
                   <span className="stat-card-unit"> MMR</span> <DeltaChip delta={leader.rating.delta10} />
                 </>
               }
@@ -264,12 +273,13 @@ export function Ranking(props: {
               ]}
             />
           ) : (
-            <StatCard className="mmr-lead-card" title="1위" value="—">
+            <StatCard className="mmr-lead-card" order={0} title="1위" value="—">
               <p className="hint">누적 {RANKING_VETERAN_GAMES}경기를 채운 사람부터 요약 카드 셋에 올라요.</p>
             </StatCard>
           )}
           <StatCard
             className="mmr-rise-card"
+            order={1}
             title={`최근 ${RATING_RECENT_GAMES}경기 최고 상승`}
             lead={riser?.row.name}
             value={riser ? <span className="mmr-delta up">{signedDelta(riser.rating.delta10)}</span> : "—"}
@@ -277,6 +287,7 @@ export function Ranking(props: {
           />
           <StatCard
             className="mmr-peak-card"
+            order={2}
             title="최고 MMR 기록"
             lead={peak?.row.name}
             value={peak ? shownRating(peak.rating.peak) : "—"}
@@ -300,7 +311,11 @@ export function Ranking(props: {
               label="순위표 정렬"
               className="mmr-grid mmr-head"
               sort={sort}
-              onSort={(key) => setSort({ key, dir: "desc" })}
+              onSort={(key) => {
+                rememberSeats();
+                setEntering(false);
+                setSort({ key, dir: "desc" });
+              }}
               cells={[
                 { cls: "c-rank", label: "#" },
                 { cls: "c-who", label: "이름" },
@@ -314,7 +329,7 @@ export function Ranking(props: {
                 { cls: "c-toggle", label: "" },
               ]}
             />
-            <ul className="list list-card mmr-list">
+            <ul ref={rowList} className="list list-card mmr-list">
               {rows.map((row, i) => {
                 const rating = table.get(row.participantId);
                 const standing = placement.get(row.participantId);
@@ -338,7 +353,7 @@ export function Ranking(props: {
                         )}
                       </li>
                     )}
-                    <li className="mmr-item">
+                    <li className={entering ? "mmr-item rise" : "mmr-item"} style={rise(i)} data-slide={row.participantId}>
                       <div className="list-row static mmr-grid mmr-row">
                         {/* 배치 진행 중은 순위가 높아 보여도 강조하지 않는다(점수가 아직 흔들린다). */}
                         <span className={`c-rank mmr-rank ${rankClass(row.rank, placing)}`}>

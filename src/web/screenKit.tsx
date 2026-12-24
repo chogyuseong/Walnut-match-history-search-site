@@ -12,6 +12,7 @@ import { TEAM_MARK, teamBoxClass, teamName, teamRoster } from "./format";
 import { PosLabel } from "./roleIcon";
 import { useKeyboardOpen } from "./ui";
 // 공통 움직임. 거의 모든 화면이 이 파일을 쓰므로 여기서 가져오면 화면 조각과 함께 와서, 첫 그림부터 움직임이 붙는다.
+import { rise } from "./motionParts";
 import "./styles/17-motion.css";
 
 /**
@@ -258,9 +259,11 @@ export function StatCard(props: {
   rows?: readonly (readonly [ReactNode, ReactNode])[];
   className?: string;
   children?: ReactNode;
+  /** 한 줄에 놓인 순번(0부터). 왼쪽 카드부터 차례로 올라온다. */
+  order: number;
 }) {
   return (
-    <div className={props.className ? `stat-card ${props.className}` : "stat-card"}>
+    <div className={props.className ? `stat-card rise ${props.className}` : "stat-card rise"} style={rise(props.order)}>
       <p className="stat-card-title">{props.title}</p>
       {props.lead && <p className="stat-card-lead">{props.lead}</p>}
       <p className="stat-card-value">{props.value}</p>

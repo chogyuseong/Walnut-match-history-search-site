@@ -8,6 +8,7 @@ import {
 } from "../../shared/graphs";
 import { ratePercent, SMALL_SAMPLE } from "../../shared/stats";
 import { POSITION_LABEL } from "../format";
+import { rise } from "../motionParts";
 import { RoleIcon } from "../roleIcon";
 
 /**
@@ -51,13 +52,13 @@ export function StoryStrip(props: { cards: StoryCard[]; picked: string; onPick: 
     <section className="story-strip" aria-label="이번 범위 이야기">
       <h2 className="sr-only">이번 범위 이야기</h2>
       <ul>
-        {props.cards.map((card) => {
+        {props.cards.map((card, i) => {
           const picked = props.picked !== "" && card.people.includes(props.picked);
           return (
-            <li key={card.kind}>
+            <li key={card.kind} className="rise" style={rise(i)}>
               <button
                 type="button"
-                className={`story-card kind-${card.kind}${picked ? " picked" : ""}`}
+                className={`story-card lift kind-${card.kind}${picked ? " picked" : ""}`}
                 title="누르면 이 사람을 플레이어로 골라요"
                 onClick={() => props.onPick(card.people[0]!)}
               >
@@ -204,30 +205,32 @@ export function RankRaceChart(props: { race: RankRace; nameOf: (id: string) => s
         <text className="race-axis" x={RACE_LEFT + plotW} y={RACE_H - RACE_AXIS_BASELINE} textAnchor="end">
           {race.labels[n - 1]}
         </text>
-        {/* 넓은 투명 선은 누르기 쉬운 자리. */}
-        {drawn.map((s) => {
-          const id = s.participantId;
-          const d = pathOf(s.ranks);
-          const cat = colored.get(id);
-          const cls = [
-            "race-series",
-            cat ? `cat-${cat}` : "rest",
-            id === picked ? "picked" : "",
-            id === focus ? "focused" : "",
-          ]
-            .filter(Boolean)
-            .join(" ");
-          return (
-            <g key={id} className={cls} onClick={() => setFocus((f) => (f === id ? null : id))}>
-              <title>
-                {nameOf(id)}
-                {s.finalRank ? ` · 마지막 ${s.finalRank}위` : ""}
-              </title>
-              <path className="race-hit" d={d} />
-              <path className="race-line" d={d} />
-            </g>
-          );
-        })}
+        {/* 넓은 투명 선은 누르기 쉬운 자리. 묶음째 왼쪽부터 드러나야 시간 순서로 보인다(선마다 드러내면 늦게 합류한 사람이 먼저 뜬다). */}
+        <g className="race-lines">
+          {drawn.map((s) => {
+            const id = s.participantId;
+            const d = pathOf(s.ranks);
+            const cat = colored.get(id);
+            const cls = [
+              "race-series",
+              cat ? `cat-${cat}` : "rest",
+              id === picked ? "picked" : "",
+              id === focus ? "focused" : "",
+            ]
+              .filter(Boolean)
+              .join(" ");
+            return (
+              <g key={id} className={cls} onClick={() => setFocus((f) => (f === id ? null : id))}>
+                <title>
+                  {nameOf(id)}
+                  {s.finalRank ? ` · 마지막 ${s.finalRank}위` : ""}
+                </title>
+                <path className="race-hit" d={d} />
+                <path className="race-line" d={d} />
+              </g>
+            );
+          })}
+        </g>
         {/* 이름표는 겹치지 않게 옮긴 높이(l.y), 끝점은 실제 순위 높이다. */}
         {labels.map((l) => {
           const s = race.series.find((v) => v.participantId === l.id)!;

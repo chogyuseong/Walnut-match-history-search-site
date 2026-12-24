@@ -292,17 +292,19 @@ export function ChampionTier(props: {
         <div className="stat-cards ct-cards">
           <StatCard
             title="점수 1위"
+            order={0}
             lead={top ? <ChampLabel championKey={top.key} /> : undefined}
             value={top ? rateText(top.wins, top.games) : "—"}
             rows={top ? [["판 · 픽률", `${top.games}판 · ${percent(top.pickRate)}`]] : [["기준", `${TIER_MIN_GAMES}판부터 티어`]]}
           />
           <StatCard
             title="가장 많이 쓴 챔피언"
+            order={1}
             lead={most ? <ChampLabel championKey={most.key} /> : undefined}
             value={most ? `${most.games}판` : "—"}
             rows={most ? [["승률", rateText(most.wins, most.games)]] : []}
           />
-          <StatCard title="티어 분포" value={`${result.rows.length}개`}>
+          <StatCard title="티어 분포" order={2} value={`${result.rows.length}개`}>
             <p className="ct-tier-counts">
               {tierCounts.map((count, i) => (
                 <span key={i}>

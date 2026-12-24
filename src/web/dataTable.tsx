@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { useRowSlide } from "./motionParts";
 import { SortArrow, type SortState } from "./screenKit";
 
 // 표(DataTable)는 첫 화면 묶음(ui.tsx는 App.tsx가 부른다)에 들어가지 않게 따로 둔다. 쓰는 화면(요약·챔피언 티어)이 모두 지연 로딩이다.
@@ -36,6 +37,11 @@ export function DataTable<T>(props: {
   className?: string;
 }) {
   const { sort } = props;
+  const [body, rememberSeats] = useRowSlide<HTMLTableSectionElement>();
+  const sortBy = (key: string) => {
+    rememberSeats();
+    props.onSort!(key);
+  };
   const colClass = (col: TableColumn<T>) =>
     [col.className ?? "", col.num ? "num" : "", col.wideOnly ? "wide-only" : "", sort?.key === col.key ? "is-sorted" : ""]
       .filter(Boolean)
@@ -55,7 +61,7 @@ export function DataTable<T>(props: {
                 aria-sort={col.sortable ? (active ? (sort!.dir === "desc" ? "descending" : "ascending") : "none") : undefined}
               >
                 {col.sortable && props.onSort ? (
-                  <button type="button" className={active ? "dt-sort is-active" : "dt-sort"} onClick={() => props.onSort!(col.key)}>
+                  <button type="button" className={active ? "dt-sort is-active" : "dt-sort"} onClick={() => sortBy(col.key)}>
                     <span className="dt-sort-text">
                       {col.label}
                       <SortArrow active={active} dir={sort?.dir ?? "desc"} />
@@ -69,12 +75,13 @@ export function DataTable<T>(props: {
           })}
         </tr>
       </thead>
-      <tbody>
+      <tbody ref={body}>
         {props.rows.map((row) => {
           const extra = props.expanded?.(row);
           return (
             <Fragment key={props.rowKey(row)}>
               <tr
+                data-slide={props.rowKey(row)}
                 className={[props.onRowClick ? "is-clickable" : "", props.rowClass?.(row) ?? ""].filter(Boolean).join(" ") || undefined}
                 onClick={props.onRowClick ? () => props.onRowClick!(row) : undefined}
               >

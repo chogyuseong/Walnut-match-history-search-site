@@ -39,6 +39,22 @@
   .grow-x.to-left {
     transform-origin: right;
   }
+  /* 왼쪽부터 드러난다. 안에 숫자가 든 막대와 선 그래프에 쓴다(scale로 늘리면 글자가 찌그러진다).
+     카드(.chart-card 등)의 data-seen은 motionParts.tsx useSeenCards가 창에 처음 들어올 때 단다. */
+  .rise .wl-count-bar,
+  .mmr-trend .trend-path,
+  [data-seen] :is(.bar-fill, .meter-fill, .side-bar, .fair-dist, .trend-path, .race-lines) {
+    animation: motion-draw var(--motion-enter) var(--ease-out) backwards;
+  }
+  /* 순위 변동: 끝점과 이름은 선이 거의 다 그려진 뒤에 나타난다. */
+  [data-seen] .race-label {
+    animation: motion-fade var(--motion-move) var(--ease-out) var(--motion-move) backwards;
+  }
+  /* 라인 오각형은 가운데에서 펼쳐진다. */
+  [data-seen] .radar-shape {
+    transform-origin: center;
+    animation: motion-open var(--motion-enter) var(--ease-out) backwards;
+  }
 
   /* 누르면 살짝 눌린다. 줄 전체가 버튼인 목록은 넓어서 줄어드는 폭이 커 보이므로 단추 모양에만 건다. */
   :is(.primary, .secondary, .tabs button, .viewer-nav > span > .link) {
@@ -118,6 +134,20 @@
 @keyframes motion-grow-x {
   from {
     transform: scaleX(0);
+  }
+}
+/* 위·왼쪽·아래의 -8px은 선 굵기와 둥근 끝이 잘리지 않게 두는 여유다. */
+@keyframes motion-draw {
+  from {
+    clip-path: inset(-8px 100% -8px -8px);
+  }
+  to {
+    clip-path: inset(-8px);
+  }
+}
+@keyframes motion-open {
+  from {
+    transform: scale(0);
   }
 }
 @keyframes motion-count-hide {

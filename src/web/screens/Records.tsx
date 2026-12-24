@@ -41,6 +41,7 @@ import { csvFileName, downloadText, matchesCsv, matchesTsv, rankingCsv } from ".
 import { MatchCard, useExpectations, useLaneRivals } from "../matchCard";
 import { SeriesListSection, useSeriesBadges } from "../seriesPanel";
 import { FilterBar, Glue, Help, KpiStrip, ScreenHead, SortHead } from "../screenKit";
+import { useRowSlide } from "../motionParts";
 import { FormDots } from "../rateMeters";
 import { RatingTierBadge, StandingNote } from "../rankBadges";
 import { replaceRouteParams, ScopeBasis, ScopePicker, scopeSuffix } from "../routeScope";
@@ -96,6 +97,7 @@ export function Records(props: {
   const rankJump = useSearchJump<HTMLDivElement>();
   const [filter, setFilterState] = useState<MatchFilter>(initial.filter);
   const [sort, setSort] = useState<RankingSort>(initial.sort);
+  const [rankList, rememberSeats] = useRowSlide<HTMLUListElement>();
   const [line, setLine] = useState<Position | null>(initial.line);
   const viewParams = useMemo(
     () => recordsParams({ scope, filter, sort, line, shown }),
@@ -274,9 +276,10 @@ export function Records(props: {
           <p className="hint">조건에 맞는 경기가 없어요. 조건을 줄이거나 범위를 넓혀 보세요.</p>
         ) : (
           <ul className="list match-cards">
-            {listed.map((m) => (
+            {listed.map((m, i) => (
               <MatchCard
                 key={m.id}
+                order={i % PAGE}
                 match={m}
                 nameOf={nameOf}
                 timeZone={tz}
@@ -391,7 +394,10 @@ export function Records(props: {
                 label="랭킹 정렬"
                 className="rank-grid"
                 sort={{ key: sort, dir: "desc" }}
-                onSort={setSort}
+                onSort={(key) => {
+                  rememberSeats();
+                  setSort(key);
+                }}
                 cells={[
                   { cls: "c-rank", label: "#" },
                   { cls: "c-who", label: "이름 · 최근 승패" },
@@ -401,7 +407,7 @@ export function Records(props: {
                   { cls: "c-mmr", label: RANK_COLUMN_LABEL.rating, sort: "rating", num: true },
                 ]}
               />
-              <ul className="list list-card">
+              <ul ref={rankList} className="list list-card">
                 {records.map((r, i) => {
                   const form = forms.get(r.participantId);
                   const streak = form?.currentStreak ?? 0;
@@ -419,7 +425,7 @@ export function Records(props: {
                           {RANKING_GROUP_LABEL[group]}
                         </li>
                       )}
-                      <li>
+                      <li data-slide={r.participantId}>
                         {/* 줄 전체가 개인 통계로 가는 버튼. 칸 사이 이음 글자(Glue) 덕에 버튼 이름과 글자 내용은
                             "70% · 7승 3패 (10경기)"처럼 예전 한 줄 모양 그대로 읽힌다. */}
                         <button

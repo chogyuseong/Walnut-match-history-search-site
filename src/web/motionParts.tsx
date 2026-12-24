@@ -1,5 +1,6 @@
-// 움직임을 붙이는 작은 부품(요약 화면·첫 화면). 모양과 시간은 styles/17-motion.css가 정하고 여기서는 값만 넘긴다.
-import type { CSSProperties } from "react";
+// 움직임을 붙이는 작은 부품(첫 화면·요약·랭킹·기록·챔피언 티어·분석). 모양과 시간은 styles/17-motion.css가 정하고 여기서는
+// 값만 넘긴다. 자리를 재야 하는 줄 미끄러짐(useRowSlide)만 여기서 직접 움직인다.
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject } from "react";
 
 /** 사용자가 기기에서 "동작 줄이기"를 켰는지. JS로 자리를 옮기기 전에 늘 확인한다(CSS 쪽은 미디어 쿼리가 거른다). */
 export function prefersStill(): boolean {
@@ -23,4 +24,65 @@ export function CountUp(props: { value: number; suffix?: string }) {
       {suffix}
     </span>
   );
+}
+
+/** 줄이 새 자리로 가는 시간. 17-motion.css의 --motion-move·--ease-out과 같은 값이다(6절 "자리 옮김"). */
+const ROW_SLIDE: KeyframeAnimationOptions = { id: "row-slide", duration: 240, easing: "cubic-bezier(0.16, 1, 0.3, 1)" };
+
+/**
+ * 정렬을 바꾸면 줄이 앞자리에서 새 자리로 미끄러진다. 움직일 줄에는 data-slide={사람·챔피언 키}를 단다.
+ * 돌려주는 함수를 순서를 바꾸는 상태 변경 바로 앞에서 부른다. 부르지 않은 갱신(검색, 새 경기 결과)에는 움직이지 않는다.
+ * 순서가 바뀔 때 React가 줄을 떼었다 붙이면 CSS 등장 효과가 다시 돈다. 그래서 정렬할 수 있는 줄의 .rise는 첫 정렬 때 떼야 한다.
+ */
+export function useRowSlide<T extends HTMLElement>(): [RefObject<T | null>, () => void] {
+  const list = useRef<T>(null);
+  const seats = useRef<Map<string, number> | null>(null);
+  const rows = () => [...(list.current?.querySelectorAll<HTMLElement>("[data-slide]") ?? [])];
+
+  useLayoutEffect(() => {
+    const before = seats.current;
+    if (!before) return;
+    seats.current = null;
+    const now = rows();
+    // 미끄러지던 줄을 또 정렬하면 멈추고 나서 잰다. 출발점(before)은 누른 순간 눈에 보이던 자리라 튀지 않는다.
+    for (const row of now) for (const slide of row.getAnimations()) if (slide.id === ROW_SLIDE.id) slide.cancel();
+    const tops = now.map((row) => row.getBoundingClientRect().top);
+    now.forEach((row, i) => {
+      const from = before.get(row.dataset.slide!);
+      if (from === undefined || Math.abs(from - tops[i]!) < 1) return;
+      // 앞뒤 자리가 모두 창 밖이면 보이지 않으니 움직이지 않는다(사람이 많은 모임).
+      if (Math.max(from, tops[i]!) < 0 || Math.min(from, tops[i]!) > innerHeight) return;
+      row.animate([{ transform: `translateY(${from - tops[i]!}px)` }, { transform: "none" }], ROW_SLIDE);
+    });
+  });
+
+  const remember = () => {
+    if (prefersStill()) return;
+    seats.current = new Map(rows().map((row) => [row.dataset.slide!, row.getBoundingClientRect().top]));
+    // 이미 고른 열을 다시 누르면 화면이 갱신되지 않는다. 남은 자리가 나중의 다른 갱신을 움직이지 않게 비운다.
+    requestAnimationFrame(() => (seats.current = null));
+  };
+  return [list, remember];
+}
+
+/**
+ * 긴 화면에서 카드가 처음 창에 들어올 때 data-seen을 달아 그 안의 막대·선이 그때 그려지게 한다(17-motion.css [data-seen]).
+ * 처음에 모두 움직이면 아래쪽 그래프는 아무도 못 본다. 카드는 늘 다 그려진 모습이 기본이라 이 코드가 돌지 않아도 내용은 보인다.
+ * 보기 탭을 바꾸면 카드가 새로 생기므로 그릴 때마다 아직 못 본 카드만 다시 지켜본다.
+ */
+export function useSeenCards<T extends HTMLElement>(cards: string): RefObject<T | null> {
+  const screen = useRef<T>(null);
+  useEffect(() => {
+    if (!screen.current || prefersStill()) return;
+    const watch = new IntersectionObserver((entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        target.setAttribute("data-seen", "");
+        watch.unobserve(target);
+      }
+    });
+    for (const card of screen.current.querySelectorAll(cards)) if (!card.hasAttribute("data-seen")) watch.observe(card);
+    return () => watch.disconnect();
+  });
+  return screen;
 }

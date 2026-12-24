@@ -19,6 +19,7 @@ import {
   teamRoster,
 } from "./format";
 import { ChampionPortrait } from "./championPortrait";
+import { rise } from "./motionParts";
 import { laneRivalTitle, RivalBadge, RivalMark } from "./rankBadges";
 import { PosLabel } from "./roleIcon";
 
@@ -74,6 +75,8 @@ export function MatchCard(props: {
    * (MatchTeams의 championName과 같은 까닭). 챔피언 이름은 화면 읽기 글과 title로만 전한다.
    */
   championName?: (key: string) => string;
+  /** 있으면(기록 화면) 목록이 열릴 때 이 순번대로 차례로 올라온다. */
+  order?: number;
 }) {
   const { match, nameOf, focusId } = props;
   const rivals = props.laneRivals ? laneRivalMeetings(match.roster, props.laneRivals) : [];
@@ -91,7 +94,8 @@ export function MatchCard(props: {
 
   return (
     <li
-      className={`match-card match-row tone-${tone}${match.state === "excluded" ? " is-excluded" : ""}`}
+      className={`match-card match-row tone-${tone}${match.state === "excluded" ? " is-excluded" : ""}${props.order === undefined ? "" : " rise"}`}
+      style={props.order === undefined ? undefined : rise(props.order)}
       data-match-id={match.id}
     >
       <div className="mc-head">

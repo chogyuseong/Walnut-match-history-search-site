@@ -1,0 +1,101 @@
+/* MMR 랭킹(Ranking.tsx) 맨 위: 1위를 크게 두고, 최고 상승과 최고 기록은 상자 없이 옆에 붙인다.
+   첫 화면 용량 예산을 지키려고 styles.css가 아니라 Ranking.tsx가 가져온다. 카드 기본 모양(.stat-card)은 11에 있다. */
+.mmr-cards {
+  gap: var(--space-2) var(--space-5);
+  margin-bottom: var(--space-1);
+}
+/* 제목 색(CLAUDE.md 5절의 명시 예외): 1위 연두, 최고 상승 분홍, 최고 MMR 연보라. 이야기 카드 색 토큰을 다시 쓰고 새 색은
+   만들지 않는다. 색은 제목 글자와 앞 8px 점에만 두고 바탕·테두리·수치는 중립색 그대로다. 대비는 test/theme-contrast.test.ts가
+   지킨다. 파랑·빨강(진영)·골드(강조)로 바꾸지 않는다. */
+.mmr-lead-card {
+  --mmr-card: var(--story-streak);
+}
+.mmr-rise-card {
+  --mmr-card: var(--story-upset);
+}
+.mmr-peak-card {
+  --mmr-card: var(--story-attendance);
+}
+.mmr-cards .stat-card-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--mmr-card);
+  font-size: var(--text-label);
+}
+.mmr-cards .stat-card-title::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mmr-card);
+}
+.mmr-cards .stat-card-lead {
+  font-size: var(--text-section);
+  font-weight: 600;
+  line-height: 1.4;
+}
+/* 상자가 없는 두 칸. 폰에서는 1위 아래에 나란히, 넓은 화면에서는 1위 오른쪽에 위아래로 놓고 1px 선으로 나눈다. */
+.mmr-cards > :is(.mmr-rise-card, .mmr-peak-card) {
+  padding: var(--space-3) 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+}
+.mmr-cards > .mmr-lead-card {
+  grid-column: 1 / -1;
+  padding: var(--space-4);
+}
+/* 이름은 24px, 점수는 48px(4절 "화면의 주인공 숫자"). 이름이 길면 줄을 바꾼다. 호버 선택자는 공용 .stat-card-name이 크기를
+   되돌리지 않게 같이 적는다. */
+.mmr-lead-card .stat-card-lead {
+  overflow: visible;
+  white-space: normal;
+}
+.mmr-lead-card .stat-card-name,
+.mmr-lead-card .stat-card-name:not(:disabled):hover,
+.mmr-lead-card .stat-card-name:not(:disabled):active {
+  font-size: var(--text-screen);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.mmr-lead-card .stat-card-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  font-size: var(--text-display);
+  line-height: 1;
+}
+/* 넓은 화면은 이름과 수치를 한 줄에 놓아 낮게 만든다. 세로로 쌓으면 순위표가 첫 화면 아래로 밀린다. */
+@media (min-width: 768px) {
+  .mmr-cards {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 0 var(--space-6);
+  }
+  .mmr-cards > .stat-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--space-4);
+    align-items: center;
+  }
+  .mmr-cards > .stat-card > :is(.stat-card-title, .stat-card-rows, .hint) {
+    grid-column: 1 / -1;
+  }
+  .mmr-cards > .mmr-lead-card {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    padding: var(--space-4) var(--space-5);
+  }
+  .mmr-cards > .mmr-peak-card {
+    border-top: 1px solid var(--ih-line);
+  }
+  .mmr-cards > :not(.mmr-lead-card) > .stat-card-rows {
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+}

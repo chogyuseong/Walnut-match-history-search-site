@@ -36,6 +36,7 @@ import {
   StoryStrip,
   type ShapeEntry,
 } from "./graphFigures";
+import { useSeenCards } from "../motionParts";
 import { MatrixTable, RateBar, standingText, StepLegend } from "./graphBars";
 import { CommentaryCard } from "./graphCommentary";
 import { FairnessSection } from "./graphFairness";
@@ -92,6 +93,7 @@ export function Graphs(props: {
   const [line, setLine] = useState<Position | "">("");
   const [localPlayer, setLocalPlayer] = useState("");
   const [view, setView] = useState<View>("people");
+  const screen = useSeenCards<HTMLDivElement>(".chart-card, .graph-summary, .graph-profile");
   const [shapeMode, setShapeMode] = useState<ShapeMode>("rate");
   const [compareId, setCompareId] = useState("");
   const nameOf = useMemo(() => nameMap(snapshot), [snapshot]);
@@ -216,7 +218,7 @@ export function Graphs(props: {
   }
 
   return (
-    <div className="screen cols viz-root">
+    <div ref={screen} className="screen cols viz-root">
       <ScreenHead
         back={<BackLink label="← 기록" fallback={props.back} />}
         title="그래프 분석"

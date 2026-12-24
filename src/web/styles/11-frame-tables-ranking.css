@@ -535,69 +535,8 @@ input[type="search"].filter-search {
    옆 "최근 변동" 칸으로 넘쳐 숫자와 겹친다. 티어 이름·단계 글자를 바꾸면 이 폭을 다시 잰다.
    순위 칸은 숫자 아래에 지난 모임 날 대비 변동(.rank-shift)을 작게 둔다. 경기 칸은 768px부터 승·패 수 막대(7rem, .wl-count-body).
    .mmr-score·.mmr-meta는 폰에서만 묶음이고 넓은 화면에서는 display: contents로 풀려 칸 하나하나가 grid 칸이 된다. */
-.mmr-cards {
-  margin-bottom: var(--space-1);
-}
-/* 요약 카드 셋의 제목 색(CLAUDE.md 5절의 명시 예외): 1위 연두, 최고 상승 분홍, 최고 MMR 연보라. 이야기 카드 색 토큰을
-   다시 쓰고 새 색은 만들지 않는다. 색은 제목 글자와 앞 8px 점에만 두고 카드 바탕·테두리·수치는 중립색 그대로다.
-   카드 바탕(--ih-panel) 위 대비는 test/theme-contrast.test.ts가 지킨다. 파랑·빨강(진영)·골드(강조)로 바꾸지 않는다. */
-.mmr-cards > .mmr-lead-card {
-  --mmr-card: var(--story-streak);
-}
-.mmr-cards > .mmr-rise-card {
-  --mmr-card: var(--story-upset);
-}
-.mmr-cards > .mmr-peak-card {
-  --mmr-card: var(--story-attendance);
-}
-.mmr-cards .stat-card-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--mmr-card, var(--ih-text-secondary));
-  font-size: var(--text-label);
-}
-/* 이 화면의 맨 위 카드라 제목과 이름을 다른 화면의 요약 카드보다 한 단계씩 키운다. 좁은 화면에서 제목을 14px로 두는 것은
-   둘이 나란히 놓이는 카드에서 "최근 10경기 최고 상승"이 16px이면 두 줄로 꺾여 옆 카드와 이름 줄이 어긋나기 때문이다.
-   이름 버튼은 호버 규칙(.stat-card-name:not(:disabled):hover)이 크기를 되돌리지 않게 호버 선택자도 같이 적는다. */
-@media (min-width: 768px) {
-  .mmr-cards .stat-card-title {
-    font-size: var(--text-body);
-  }
-  /* 1위 카드의 이름만 44px 버튼이라, 나란히 선 카드끼리 이름·수치 줄이 어긋나지 않게 높이를 맞춘다. */
-  .mmr-cards .stat-card-lead {
-    min-height: 44px;
-    align-content: center;
-  }
-}
-.mmr-cards .stat-card-lead,
-.mmr-cards .stat-card-name,
-.mmr-cards .stat-card-name:not(:disabled):hover,
-.mmr-cards .stat-card-name:not(:disabled):active {
-  font-size: var(--text-section);
-  font-weight: 600;
-  line-height: 1.4;
-}
-.mmr-cards .stat-card-title::before {
-  content: "";
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--mmr-card, transparent);
-}
-@media (max-width: 767px) {
-  /* 폰 2칸: 1위 칸은 한 줄을 다 쓰고 나머지 두 카드가 아래 한 줄에 나란히. */
-  .mmr-cards > .mmr-lead-card {
-    grid-column: 1 / -1;
-  }
-}
-/* 넓은 화면: 같은 폭 카드 셋이 나란히 서는 틀 같은 줄을 피한다(2026-11-17 unslop). 랭킹은 1위 카드를 넓게,
-   챔피언은 점수 1위와 티어 분포(다섯 티어 개수가 한 줄에 들어가야 함)를 넓게 두고 가운데를 좁힌다. */
+/* 챔피언 티어 요약 카드: 점수 1위와 티어 분포(다섯 티어 개수가 한 줄에 들어가야 함)를 넓게 두고 가운데를 좁힌다. */
 @media (min-width: 1200px) {
-  .mmr-cards {
-    grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
-  }
   .ct-cards {
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.3fr);
   }

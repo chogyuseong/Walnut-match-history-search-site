@@ -45,8 +45,8 @@ const COLOR_TRANSITION = new Set(["background-color", "border-color", "color"]);
 const MOTION_QUERY = "prefers-reduced-motion: no-preference";
 /** 움직임 하나의 길이 + 지연 상한(6절). 넘으면 누르고 기다리는 느낌이 난다. */
 const MOTION_MAX_MS = 600;
-/** @keyframes에서 바꿀 수 있는 속성. 폭·높이·여백을 움직이면 매 프레임 배치를 다시 계산해 버벅인다. */
-const KEYFRAME_PROP_OK = new Set(["transform", "opacity", "visibility", "--count", "-webkit-text-fill-color"]);
+/** @keyframes에서 바꿀 수 있는 속성. 폭·높이·여백을 움직이면 매 프레임 배치를 다시 계산해 버벅인다(clip-path는 배치를 바꾸지 않는다). */
+const KEYFRAME_PROP_OK = new Set(["transform", "opacity", "clip-path", "visibility", "--count", "-webkit-text-fill-color"]);
 const DIALOG_SHADOW = "0 8px 24px rgb(0 0 0 / 0.12)";
 
 /** 주석을 같은 길이의 공백으로 바꾼다(줄 번호를 그대로 두려고). */
