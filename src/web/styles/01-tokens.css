@@ -197,13 +197,22 @@
   --radius-badge: 4px;
   --radius-control: 6px;
   --radius-panel: 8px;
-  /* 호버·선택 때 색이 바뀌는 시간(6절). transition은 background-color·border-color·color에만 이 값으로 건다. */
+  /* 움직임(CLAUDE.md 6절). --motion은 색 바뀜과 버튼 눌림, move는 자리 옮김·떠오름, enter는 등장, count는 숫자 세기.
+     enter + stagger-max가 한 움직임의 상한 600ms다. 셋 중 하나를 늘리면 design-audit가 합을 보고 막는다.
+     색 말고 자리를 옮기는 것은 17-motion.css의 "동작 줄이기" 미디어 쿼리 안에서만 쓴다. */
   --motion: 120ms;
+  --motion-move: 240ms;
+  --motion-enter: 420ms;
+  --motion-count: 600ms;
+  --motion-stagger: 30ms;
+  --motion-stagger-max: 180ms;
+  /* 빠르게 출발해 부드럽게 멈춘다. 누른 직후에 바로 반응하는 느낌을 준다. */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
   /* 누르는 것의 최소 크기(7절). 버튼·입력 높이이자 작은 글자 링크·정렬 머리의 최소 폭·높이다.
      보이는 모양을 작게 두고 싶은 곳도 누르는 영역은 이 값 아래로 줄이지 않는다. */
   --control-height: 44px;
 
-  /* 글자 크기 척도(CLAUDE.md 4절). font-size는 이 여섯 값만 쓴다. rem이라 사용자가 키운 기본 글자를 따라간다.
+  /* 글자 크기 척도(CLAUDE.md 4절). font-size는 이 일곱 값만 쓴다. display는 한 화면의 주인공 숫자에만. rem이라 사용자가 키운 기본 글자를 따라간다.
      meta는 비핵심 보조 정보(날짜·배지·범례)에만 쓴다. 기록·경고·입력 내용을 meta로 줄이지 않는다. */
   --text-meta: 0.75rem;
   --text-label: 0.875rem;
@@ -211,6 +220,7 @@
   --text-section: 1.25rem;
   --text-screen: 1.5rem;
   --text-hero: 2rem;
+  --text-display: 3rem;
 
   /* 상태 아이콘(CLAUDE.md 5절: 성공·주의는 색 대신 아이콘과 문구). ui.tsx LineIcon의 check·alert와 같은 20칸 그림을
      CSS 가림판(mask)으로 그리고 색은 currentColor를 따른다. .note·.saved·배지는 백 곳 넘게 쓰이고 사진 스펙이 배지 글자를

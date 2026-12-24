@@ -3,13 +3,15 @@
 // 배포 전 점검(scripts/predeploy-check.mjs)이 이 스크립트를 돌려 실패하면 배포를 멈춘다.
 //   npm run audit:design            항목별 개수 + 값별 줄 번호
 //   npm run audit:design -- --brief 항목별 개수만
+//   node scripts/design-audit.mjs --dir <폴더>  그 폴더의 CSS를 대신 본다(이 검사가 나쁜 예를 잡는지 확인할 때)
 // 규칙상 꼭 필요한 값이 걸리면 값을 억지로 맞추지 말고, CLAUDE.md에 같은 예외가 있는지 확인한 뒤 EXCEPTIONS에 이유와 함께 넣는다.
 // 색은 여기서 보지 않는다. 대비는 test/theme-contrast.test.ts가 보고, 장식색은 사람이 판단한다.
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const CSS_DIR = fileURLToPath(new URL("../src/web/styles/", import.meta.url));
+const dirArg = process.argv.indexOf("--dir");
+const CSS_DIR = dirArg > 0 ? resolve(process.argv[dirArg + 1]) : fileURLToPath(new URL("../src/web/styles/", import.meta.url));
 const CSS_FILES = readdirSync(CSS_DIR).filter((name) => name.endsWith(".css")).sort();
 const brief = process.argv.includes("--brief");
 
@@ -37,8 +39,14 @@ const FONT_SIZE_OK = new Set(["0.75rem", "0.875rem", "1rem", "1.25rem", "1.5rem"
 const FONT_WEIGHT_OK = new Set(["400", "500", "600", "normal", "inherit"]);
 const RADIUS_OK = new Set(["0", "4px", "6px", "8px", "50%", "inherit"]);
 const RADIUS_VAR_OK = /^var\(--radius-(badge|control|panel)\)$/;
-// transition은 색 바꿈에만 건다(6절). transform·opacity 같은 속성이 끼면 위반이다.
-const TRANSITION_PROP_OK = new Set(["background-color", "border-color", "color"]);
+// 색 바꿈은 어디서나 120ms(6절). 자리를 옮기는 움직임(transform 전환, animation)은 "동작 줄이기"가 꺼져 있을 때만 돌게
+// 이 미디어 쿼리 안에 둔다. 밖에 두면 멀미가 나는 사람에게도 움직이고, 동작 줄이기로 도는 E2E의 위치 검사가 흔들린다.
+const COLOR_TRANSITION = new Set(["background-color", "border-color", "color"]);
+const MOTION_QUERY = "prefers-reduced-motion: no-preference";
+/** 움직임 하나의 길이 + 지연 상한(6절). 넘으면 누르고 기다리는 느낌이 난다. */
+const MOTION_MAX_MS = 600;
+/** @keyframes에서 바꿀 수 있는 속성. 폭·높이·여백을 움직이면 매 프레임 배치를 다시 계산해 버벅인다. */
+const KEYFRAME_PROP_OK = new Set(["transform", "opacity", "visibility", "--count", "-webkit-text-fill-color"]);
 const DIALOG_SHADOW = "0 8px 24px rgb(0 0 0 / 0.12)";
 
 /** 주석을 같은 길이의 공백으로 바꾼다(줄 번호를 그대로 두려고). */
@@ -46,7 +54,7 @@ function stripComments(text) {
   return text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\r\n]/g, " "));
 }
 
-/** 선언마다 { line, selector, prop, value }. 중괄호 깊이를 따라가며 바로 바깥 블록의 선택자를 붙인다. */
+/** 선언마다 { line, selector, context, prop, value }. selector는 바로 바깥 블록, context는 감싼 블록 전부(@media 확인용). */
 function declarations(text) {
   const out = [];
   const stack = [];
@@ -72,7 +80,7 @@ function declarations(text) {
   }
   function flush() {
     const m = buf.match(/^\s*([-\w]+)\s*:\s*([\s\S]+?)\s*$/);
-    if (m) out.push({ line: bufLine, selector: stack.at(-1) ?? "", prop: m[1], value: m[2].replace(/\s*!important$/, "") });
+    if (m) out.push({ line: bufLine, selector: stack.at(-1) ?? "", context: stack.join(" | "), prop: m[1], value: m[2].replace(/\s*!important$/, "") });
   }
   return out;
 }
@@ -106,13 +114,27 @@ function spaceWordOk(w) {
   return false;
 }
 
-const durationsOf = (value) => value.match(/(?<![\w-])[\d.]+m?s\b/g) ?? [];
-const isMotionOk = (d) => d === "120ms" || d === "0.12s" || d === "0s" || d === "0ms";
+/** 시간 토큰(--motion, --motion-move 등) 이름 → ms. 아래에서 CSS를 읽은 뒤 채운다. */
+const motionTokens = new Map();
+const toMs = (time) => (time.endsWith("ms") ? parseFloat(time) : parseFloat(time) * 1000);
+/** 값에 든 시간들(ms). var(--motion-…)는 토큰 값으로 바꿔 읽는다. */
+const timesOf = (value) =>
+  (value.replace(/var\((--motion[\w-]*)\)/g, (_, name) => `${motionTokens.get(name) ?? 0}ms`).match(/(?<![\w-])[\d.]+m?s\b/g) ?? []).map(toMs);
 
 // 줄 번호 자리에 "파일:줄"을 넣는다. 파일마다 선택자 블록이 닫혀 있어 따로 읽어도 결과가 같다.
 const decls = CSS_FILES.flatMap((name) =>
   declarations(stripComments(readFileSync(join(CSS_DIR, name), "utf8"))).map((d) => ({ ...d, line: `${name}:${d.line}` })),
 );
+
+for (const d of decls) if (/^--motion/.test(d.prop)) motionTokens.set(d.prop, toMs(d.value));
+/** 선택자 블록마다 애니메이션 길이와 지연(ms). animation과 animation-delay를 나눠 적어도 합을 볼 수 있게 모은다. */
+const animated = new Map();
+function noteAnimation(d, key, ms) {
+  const id = `${d.line.split(":")[0]} ${d.context}`;
+  const entry = animated.get(id) ?? { line: d.line, selector: d.selector, duration: 0, delay: 0 };
+  entry[key] = Math.max(entry[key], ms);
+  animated.set(id, entry);
+}
 
 /** 항목 이름 → 값 → 줄 번호 목록 */
 const found = new Map();
@@ -155,20 +177,36 @@ for (const d of decls) {
     if (value !== "none") hit("backdrop-filter", `${prop}: ${value}`, line);
   } else if (prop === "transition" || prop === "transition-duration") {
     if (value === "none") continue;
-    for (const dur of durationsOf(value)) if (!isMotionOk(dur)) hit("transition", dur, line);
-    if (prop === "transition")
-      for (const part of value.split(",")) {
-        const name = part.trim().split(/\s+/)[0];
-        if (!TRANSITION_PROP_OK.has(name)) hit("transition", name, line);
-      }
-  } else if (prop === "animation" || prop === "animation-name") {
-    // 자동 재생 장식 애니메이션 금지(6절). 상태를 알리는 로딩 표시가 생기면 EXCEPTIONS에 이유와 함께 넣는다.
-    if (value !== "none") hit("animation", value, line);
+    for (const part of value.split(/,(?![^(]*\))/)) {
+      const name = prop === "transition" ? part.trim().split(/\s+/)[0] : "";
+      const [ms = 0] = timesOf(part);
+      if (name === "transform") {
+        if (!d.context.includes(MOTION_QUERY)) hit("transition", "동작 줄이기 밖의 transform", line);
+        if (ms > MOTION_MAX_MS) hit("transition", `transform ${ms}ms`, line);
+      } else if (name !== "" && !COLOR_TRANSITION.has(name)) hit("transition", name, line);
+      else if (ms !== 0 && ms !== 120) hit("transition", `색 ${ms}ms`, line);
+    }
+  } else if (prop === "animation" || prop === "animation-name" || prop === "animation-iteration-count") {
+    // 움직임은 한 번만 돌고 멈춘다(6절). 계속 도는 장식은 읽는 눈을 빼앗는다.
+    if (value === "none") continue;
+    if (!d.context.includes(MOTION_QUERY)) hit("animation", "동작 줄이기 밖", line);
+    if (/\binfinite\b/.test(value)) hit("animation", "infinite", line);
+    if (prop === "animation") {
+      const [duration = 0, delay = 0] = timesOf(value);
+      noteAnimation(d, "duration", duration);
+      noteAnimation(d, "delay", delay);
+    }
+  } else if (prop === "animation-duration") {
+    noteAnimation(d, "duration", Math.max(0, ...timesOf(value)));
+  } else if (prop === "animation-delay") {
+    noteAnimation(d, "delay", Math.max(0, ...timesOf(value)));
   } else if (prop === "transform" && /translate/.test(value)) {
-    // @keyframes 안의 translate는 세지 않는다. 그 애니메이션을 쓰는 곳이 animation 항목에서 걸린다.
-    if (/^(from|to|\d+%)/.test(d.selector)) continue;
+    // @keyframes 안의 translate와, 손을 올리거나 누를 때의 떠오름은 움직임이지 정렬 보정이 아니다.
+    if (d.context.includes("@keyframes")) continue;
+    if (d.context.includes(MOTION_QUERY) && /:(hover|active)/.test(d.selector)) continue;
     if (!excuse("translate", d)) hit("translate", value, line);
   }
+  if (d.context.includes("@keyframes") && !KEYFRAME_PROP_OK.has(prop)) hit("animation", `keyframes ${prop}`, line);
   // 기본 테두리는 1px(3절). SVG stroke-width는 데이터 선이라 보지 않는다.
   if (/^(border|outline)(-(top|right|bottom|left|width|block|inline))*$/.test(prop)) {
     const thick = words(value).find((w) => /^([2-9]|\d{2,})(\.\d+)?px$/.test(w) || w === "thick" || w === "medium");
@@ -176,6 +214,9 @@ for (const d of decls) {
   }
   if (/(linear|radial|conic)-gradient\(/.test(value)) hit("gradient", value.match(/[\w-]*gradient/)[0], line);
 }
+
+for (const { line, duration, delay } of animated.values())
+  if (duration + delay > MOTION_MAX_MS) hit("animation", `길이+지연 ${duration + delay}ms`, line);
 
 const ORDER = [
   // 간격은 선언 수가 아니라 값 수다(`padding: 6px 10px`은 2).

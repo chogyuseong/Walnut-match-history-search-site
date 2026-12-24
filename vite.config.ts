@@ -42,6 +42,7 @@ export default defineConfig({
   },
   server: {
     // 개발 중에는 API 요청을 로컬 Worker(wrangler dev)로 넘긴다.
-    proxy: { "/api": "http://127.0.0.1:8787" },
+    // 끝의 "/"를 빼면 소스 파일 /api.ts까지 Worker로 넘어가 화면이 하얗게 뜬다.
+    proxy: { "/api/": "http://127.0.0.1:8787" },
   },
 });
