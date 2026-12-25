@@ -1,0 +1,63 @@
+/* 두 팀을 나란히 둔 명단(screenKit.tsx MatchTeams, ViewerLive.tsx LiveTeams)에서 같은 라인끼리 줄 높이를 맞춘다.
+   첫 화면 용량 예산이 빠듯해 styles.css에 넣지 않고 screenKit.tsx가 가져온다(두 화면 모두 그 조각을 받는다).
+   팀 짜기 편성판(.prep-teams)은 가운데 라인 칸이 있어 13-prep-board.css에 따로 있다. */
+
+/* 바깥 격자가 6줄(팀 이름, 라인 5개)을 잡고 두 팀이 subgrid로 나눠 쓴다. 한쪽만 배지나 두 줄 이름으로 높아져도
+   맞은편이 같이 높아진다. 360px 미만은 두 팀을 위아래로 쌓으므로(02-base.css .teams) 맞출 줄이 없다. */
+@media (min-width: 360px) {
+  .lane-rows {
+    grid-template-rows: repeat(6, auto);
+    row-gap: 0;
+  }
+  .lane-rows > .team,
+  .lane-rows > .team ul {
+    display: grid;
+    /* auto로 두면 말줄임 전의 긴 이름이 칸을 밀어 화면이 옆으로 넘친다. */
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+  }
+  .lane-rows > .team {
+    grid-row: 1 / -1;
+  }
+  .lane-rows > .team ul {
+    grid-row: 2 / -1;
+  }
+  /* 줄이 버튼인 명단(교체할 사람·내 이름 고르기): 버튼이 높아진 줄을 채워야 이름이 맞은편과 나란하다. */
+  .lane-rows li:not(.row) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* "어려운 상대" 배지가 있는 경기. 폰에서는 배지가 이름 아랫줄을 혼자 쓴다(옆에 두면 390px에서 이름이 눌려 사라진다).
+   배지 없는 줄도 위에서부터 채워야 맞은편과 이름 높이가 같다. 이름의 기본 폭을 0으로 두는 것은 긴 이름이 아랫줄로
+   내려가지 않고 말줄임되게 하려는 것이다. */
+.lane-rows:has(.row-badge) li.row {
+  flex-wrap: wrap;
+  align-content: flex-start;
+  row-gap: var(--space-1);
+}
+.lane-rows:has(.row-badge) li.row > :is(.name, .name-stack) {
+  flex-basis: 0;
+}
+.row-badge {
+  display: flex;
+  flex: none;
+  width: 100%;
+}
+.row-badge > .tag {
+  margin-left: 0;
+}
+@media (min-width: 768px) {
+  .row-badge {
+    width: auto;
+  }
+}
+
+/* 초상화가 있는 명단(경기 상세)의 좁은 폰: 팀 상자 여백이 이미 있어 줄의 좌우 여백을 뺀다. 두면 360px에서 이름 칸이
+   34px뿐이라 세 글자 이름도 말줄임된다. 폭 기준은 라인 아이콘을 빼는 기준(04-surfaces.css)과 같다. */
+@media (max-width: 419px) {
+  .lane-rows:has(.name-stack) li.row {
+    padding-inline: 0;
+  }
+}

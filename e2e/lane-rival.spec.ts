@@ -32,6 +32,7 @@ test("어려운 상대: 탑 맞라인에서 4판 3승인 강한 쪽에만 배지
     [[0, 6, 7, 8, 9], [5, 1, 2, 3, 4]],
   ];
   let n = 0;
+  let latest = { id: "", version: 0 };
   for (const [blue, red] of blocks) {
     for (let i = 0; i < BLOCK; i++) {
       n += 1;
@@ -48,8 +49,19 @@ test("어려운 상대: 탑 맞라인에서 4판 3승인 강한 쪽에만 배지
         },
       });
       expect(res.ok()).toBe(true);
+      latest = ((await res.json()) as { match: typeof latest }).match;
     }
   }
+  // 가장 최근 경기에는 챔피언도 기록해 경기 상세의 줄이 초상화 + 두 줄 이름이 되게 한다(정글은 말줄임되는 긴 이름).
+  const picks = ["Swain", "JarvanIV", "Syndra", "Caitlyn", "Nautilus", "DrMundo", "Jayce", "Leblanc", "Corki", "Braum"];
+  const saved = await page.request.post(`/api/groups/${group.id}/matches/${latest.id}/champions`, {
+    data: {
+      requestId: crypto.randomUUID(),
+      baseMatchVersion: latest.version,
+      champions: Object.fromEntries(picks.map((key, k) => [ids[k], key])),
+    },
+  });
+  expect(saved.ok(), await saved.text()).toBe(true);
 
   // ---------- 기록: 경기 카드 위 줄에 "맞라이너가 어려워하는 상대 탑 어려06", 경기 상세에서는 어려06 이름 옆에 배지
   await page.goto("/#/records");
@@ -68,7 +80,26 @@ test("어려운 상대: 탑 맞라인에서 4판 3승인 강한 쪽에만 배지
   await expect(page.locator(".teams .rival-tag")).toHaveCount(1);
   overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  if (SHOTS_DIR) await page.locator(".teams").screenshot({ path: `${SHOTS_DIR}/lane-rival-detail.png` });
+  // 배지가 한쪽에만 있어도 다섯 라인 모두 맞라인끼리 줄 위아래와 이름 높이가 같다. 배지는 이름을 가리지 않는다.
+  const laneBoxes = (team: string) =>
+    page.getByRole("region", { name: team }).getByRole("listitem").evaluateAll((rows) =>
+      rows.map((li) => {
+        const box = li.getBoundingClientRect();
+        const name = li.querySelector(".name")!.getBoundingClientRect();
+        return { top: Math.round(box.top), bottom: Math.round(box.bottom), nameTop: Math.round(name.top) };
+      }),
+    );
+  for (const width of [320, 360, 390, 430, 768, 1440]) {
+    await page.setViewportSize({ width, height: width >= 768 ? 900 : 844 });
+    const blueLanes = await laneBoxes("블루팀");
+    expect(blueLanes).toHaveLength(POSITIONS.length);
+    // 360px 미만은 두 팀을 위아래로 쌓아 맞출 줄이 없다. 이름과 넘침만 본다.
+    if (width >= 360) expect(await laneBoxes("레드팀"), `${width}px 맞라인 높이`).toEqual(blueLanes);
+    expect((await strongRow.locator(".name").boundingBox())!.width, `${width}px 이름 폭`).toBeGreaterThan(40);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    if (SHOTS_DIR) await page.locator(".teams").screenshot({ path: `${SHOTS_DIR}/lane-rival-detail-${width}.png` });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
 
   // ---------- 검색에서 들어가는 개인 통계의 참여 경기 카드에도 같은 줄
   await page.goto(`/#/p/${ids[0]}`);

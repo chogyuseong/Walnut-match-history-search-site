@@ -72,6 +72,15 @@ async function clockedGuest(browser: Browser, width: number): Promise<{ context:
   return pair;
 }
 
+/** 한 팀 다섯 줄의 위아래 자리. 두 팀이 나란할 때 한쪽 이름만 여러 줄이어도 맞라인끼리 같아야 한다. */
+const laneEdges = (page: Page, team: string) =>
+  page.getByRole("region", { name: team }).getByRole("listitem").evaluateAll((rows) =>
+    rows.map((li) => {
+      const box = li.firstElementChild!.matches("button") ? li.firstElementChild!.getBoundingClientRect() : li.getBoundingClientRect();
+      return [Math.round(box.top), Math.round(box.bottom)];
+    }),
+  );
+
 async function noHorizontalOverflow(page: Page, where: string) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, `${where} 가로 넘침`).toBeLessThanOrEqual(0);
@@ -87,6 +96,8 @@ for (const width of [320, 390]) {
     const mine = guest.getByRole("region", { name: "내 자리" });
     await expect(mine).toContainText("로그인이 아니에요");
     await noHorizontalOverflow(guest, "이름 고르기 전");
+    // 360px 미만은 두 팀을 위아래로 쌓는다.
+    if (width >= 360) expect(await laneEdges(guest, "레드팀"), "고르기 전 맞라인 높이").toEqual(await laneEdges(guest, "블루팀"));
 
     // 고른 뒤 나가는 요청을 모두 모은다.
     const requests: string[] = [];
@@ -108,6 +119,8 @@ for (const width of [320, 390]) {
     await expect(blue.getByRole("listitem").first().getByText("나", { exact: true })).toBeVisible();
     await expect(blue.getByRole("button")).toHaveCount(0);
     await noHorizontalOverflow(guest, "이름 고른 뒤");
+    if (width >= 360) expect(await laneEdges(guest, "레드팀"), "고른 뒤 맞라인 높이").toEqual(await laneEdges(guest, "블루팀"));
+    if (process.env.SHOTS_DIR) await guest.locator(".teams").screenshot({ path: `${process.env.SHOTS_DIR}/live-${width}.png` });
 
     // 다시 열어도 유지된다(이 기기 저장값).
     await guest.reload();

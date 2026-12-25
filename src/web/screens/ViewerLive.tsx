@@ -284,7 +284,7 @@ function LiveTeams(props: {
 }) {
   const { match, data, meId, changed, onPick } = props;
   return (
-    <div className="teams">
+    <div className="teams lane-rows">
       {TEAMS.map((team) => (
         <section
           key={team}

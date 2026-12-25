@@ -14,6 +14,7 @@ import { useKeyboardOpen } from "./ui";
 // 공통 움직임. 거의 모든 화면이 이 파일을 쓰므로 여기서 가져오면 화면 조각과 함께 와서, 첫 그림부터 움직임이 붙는다.
 import { rise } from "./motionParts";
 import "./styles/17-motion.css";
+import "./styles/23-lane-rows.css";
 
 /**
  * 누적 경기 수, 진영별 승률, 참가자 수를 한 줄로 보여준다. 확정된 경기가 없으면 그리지 않는다.
@@ -76,8 +77,12 @@ export function MatchTeams(props: {
   /** 있으면 이름 뒤에 붙일 배지(경기 상세의 "어려운 상대"). 판정 코드를 이 부품에 싣지 않으려고 부르는 화면에서 받는다. */
   badgeOf?: (participantId: string) => ReactNode;
 }) {
+  const rowBadge = (id: string) => {
+    const badge = props.badgeOf?.(id);
+    return badge && <span className="row-badge">{badge}</span>;
+  };
   return (
-    <div className="teams">
+    <div className="teams lane-rows">
       {TEAMS.map((team) => (
         <section
           key={team}
@@ -123,7 +128,7 @@ export function MatchTeams(props: {
                       {props.nameOf(entry.participantId)}
                     </span>
                   )}
-                  {props.badgeOf?.(entry.participantId)}
+                  {rowBadge(entry.participantId)}
                 </li>
               ),
             )}

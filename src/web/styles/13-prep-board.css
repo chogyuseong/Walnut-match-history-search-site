@@ -160,7 +160,7 @@
    DOM은 블루 section > ul · 가운데 .lane-col · 레드 section > ul. 바깥 격자가 7줄(팀 이름, 라인 5개, 서포터 안내)을 잡고
    두 팀과 가운데 칸이 subgrid로 같은 줄을 나눠 쓴다. 그래서 꼬리표가 많아 한쪽 칸이 높아지면 맞은편·가운데 칸도 같이
    높아져 라인 줄이 어긋나지 않는다. 팀 바깥 상자는 없애고(카드 안 카드 금지) 사람 칸마다 진영의 옅은 바탕·테두리를 둔다.
-   경기 상세의 .teams(screenKit MatchTeams)는 그대로라 모든 규칙을 .prep-teams 아래에 둔다. */
+   경기 상세의 .teams(screenKit MatchTeams)는 가운데 칸이 없어 23-lane-rows.css에서 따로 맞춘다. 여기 규칙은 모두 .prep-teams 아래에 둔다. */
 .teams.prep-teams {
   grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr);
   grid-template-rows: repeat(7, auto);
