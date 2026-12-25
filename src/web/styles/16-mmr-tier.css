@@ -59,7 +59,7 @@
   place-items: center;
   width: 104px;
   height: 104px;
-  border-radius: 8px;
+  border-radius: var(--radius-panel);
   background: var(--ih-subtle);
 }
 /* 좁은 폭(360px)에서는 배지가 이름 아래로 내려가는데, 들여쓰기 없이 왼쪽에 붙도록 여백 대신 flex 간격을 쓴다. */

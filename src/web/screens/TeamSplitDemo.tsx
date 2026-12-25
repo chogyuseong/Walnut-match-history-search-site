@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { POSITIONS } from "../../shared/types";
 import { prefersStill } from "../motionParts";
+import { PlayerMark } from "../playerMark";
 import { PosLabel } from "../roleIcon";
 import "../styles/18-team-split.css";
 
@@ -110,6 +111,7 @@ export function TeamSplitDemo() {
                 <span key={position} className="ts-seat">
                   <PosLabel position={position} />
                   <span className="ts-name" data-person={person}>
+                    <PlayerMark name={PEOPLE[person]!} size="small" />
                     {PEOPLE[person]}
                   </span>
                 </span>

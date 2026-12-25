@@ -44,6 +44,7 @@ import { FilterBar, Glue, Help, InfoTip, ScreenHead, SortHead, StatCard, type So
 import { CountUp, rise, useRowSlide } from "../motionParts";
 import { FormDots, WinLossCount } from "../rateMeters";
 import { RatingTierBadge, TitleBadge } from "../rankBadges";
+import { PlayerMark } from "../playerMark";
 import { RoleIcon } from "../roleIcon";
 import { RatingTrendLine } from "../trendLines";
 import { useSearchJump } from "../ui";
@@ -241,9 +242,12 @@ export function Ranking(props: {
                 </>
               }
               lead={
-                <button type="button" className="link name-link stat-card-name" onClick={() => props.openPerson(leader.row.participantId)}>
-                  {leader.row.name}
-                </button>
+                <>
+                  <PlayerMark name={leader.row.name} size="large" />
+                  <button type="button" className="link name-link stat-card-name" onClick={() => props.openPerson(leader.row.participantId)}>
+                    {leader.row.name}
+                  </button>
+                </>
               }
               value={
                 <>
@@ -362,6 +366,7 @@ export function Ranking(props: {
                           <RankShiftMark shift={shifts?.byPerson.get(row.participantId)} />
                         </span>
                         <span className="c-who mmr-who">
+                          <PlayerMark name={row.name} />
                           <button type="button" className="link name-link mmr-name" onClick={() => props.openPerson(row.participantId)}>
                             {row.name}
                           </button>

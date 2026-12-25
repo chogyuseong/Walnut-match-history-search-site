@@ -71,14 +71,14 @@ main.bleed {
 h1 {
   font-size: var(--text-screen);
   line-height: 1.3;
-  font-weight: 600;
+  font-weight: 700;
   margin: 0;
 }
 /* 아래 8px은 "제목과 설명 사이 8px"(1절) 기준. */
 h2 {
   font-size: var(--text-section);
   line-height: 1.4;
-  font-weight: 600;
+  font-weight: 700;
   margin: var(--space-2) 0;
 }
 h3 {
@@ -144,8 +144,8 @@ button {
   min-height: var(--control-height);
   padding: 0 var(--space-4);
   border-radius: var(--radius-control);
-  border: 1px solid var(--ih-control-border);
-  background: var(--ih-panel);
+  border: 1px solid transparent;
+  background: var(--ih-button);
   font-size: var(--text-label);
   font-weight: 500;
   cursor: pointer;
@@ -297,6 +297,8 @@ select {
   background-position: right 8px center;
   background-size: 16px;
   background-repeat: no-repeat;
+  border-color: transparent;
+  background-color: var(--ih-button);
 }
 input[type="radio"],
 input[type="checkbox"] {
@@ -323,7 +325,7 @@ textarea {
   resize: vertical;
 }
 fieldset {
-  border: 1px solid var(--ih-line);
+  border: 1px solid var(--ih-edge);
   border-radius: var(--radius-panel);
   background: var(--ih-panel);
   padding: var(--space-2) var(--space-3) var(--space-3);
@@ -472,8 +474,8 @@ details.help > .help-body p {
 .note,
 .saved {
   background: var(--ih-panel);
-  border: 1px solid var(--ih-line);
-  border-radius: var(--radius-panel);
+  border: 1px solid var(--ih-edge);
+  border-radius: var(--radius-control);
   padding: var(--space-2) var(--space-3);
 }
 .saved {
@@ -617,7 +619,7 @@ details.help > .help-body p {
 }
 .card {
   background: var(--ih-panel);
-  border: 1px solid var(--ih-line);
+  border: 1px solid var(--ih-edge);
   border-radius: var(--radius-panel);
   padding: var(--space-4);
   display: flex;
@@ -638,7 +640,7 @@ details.help > .help-body p {
 }
 .team {
   background: var(--ih-panel);
-  border: 1px solid var(--ih-line);
+  border: 1px solid var(--ih-edge);
   border-radius: var(--radius-panel);
   padding: var(--space-3);
   min-width: 0;
@@ -727,8 +729,8 @@ button.row.picked:active {
   min-height: 44px;
   padding: var(--space-2) var(--space-3);
   background: var(--ih-panel);
-  border: 1px solid var(--ih-line);
-  border-radius: var(--radius-panel);
+  border: 1px solid var(--ih-edge);
+  border-radius: var(--radius-control);
   font-weight: 500;
   text-align: left;
 }
@@ -826,8 +828,7 @@ button.row.picked:active {
   gap: var(--space-1);
   padding: var(--space-1);
   background: var(--ih-panel);
-  border: 1px solid var(--ih-control-border);
-  border-radius: var(--radius-control);
+  border-radius: 16px;
 }
 .segmented button {
   flex: 1;
@@ -846,7 +847,7 @@ button.row.picked:active {
 
 details {
   background: var(--ih-panel);
-  border: 1px solid var(--ih-line);
+  border: 1px solid var(--ih-edge);
   border-radius: var(--radius-panel);
   padding: var(--space-1) var(--space-3) var(--space-2);
 }
@@ -891,7 +892,7 @@ details > *:not(summary) {
 }
 .loading-shape i {
   height: 72px;
-  border-radius: var(--radius-panel);
+  border-radius: var(--radius-control);
   background: var(--ih-panel);
 }
 .loading-shape i:first-child {
@@ -961,7 +962,7 @@ details > *:not(summary) {
   color: var(--ih-text);
   background: var(--ih-panel);
   border: 1px solid var(--ih-line);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  box-shadow: var(--shadow-float);
   width: 100%;
   max-width: 560px;
   max-height: 92dvh;
@@ -993,8 +994,8 @@ details > *:not(summary) {
   margin: 0;
 }
 .candidate {
-  border: 1px solid var(--ih-line);
-  border-radius: var(--radius-panel);
+  border: 1px solid var(--ih-edge);
+  border-radius: var(--radius-control);
   padding: var(--space-3);
   background: var(--ih-panel);
   overflow-wrap: anywhere;
@@ -1014,7 +1015,7 @@ details > *:not(summary) {
   background: var(--ih-panel);
   color: var(--ih-text);
   border: 1px solid var(--ih-line);
-  border-radius: var(--radius-panel);
+  border-radius: var(--radius-control);
   padding: var(--space-3) var(--space-4);
   text-align: center;
   font-size: var(--text-label);
@@ -1040,7 +1041,7 @@ details > *:not(summary) {
 /* 순위·통계 행 */
 .rank {
   display: inline-block;
-  min-width: 1.6em;
+  min-width: 1em;
   color: var(--ih-text-secondary);
   font-weight: 500;
 }

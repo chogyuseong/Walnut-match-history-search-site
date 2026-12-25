@@ -94,7 +94,7 @@ label:has(> select) {
   gap: var(--space-2);
   min-width: 0;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--ih-line);
+  border: 1px solid var(--ih-edge);
   border-radius: var(--radius-panel);
   background: var(--ih-panel);
 }
@@ -210,10 +210,12 @@ label:has(> select) {
   margin: 0;
   max-width: none;
 }
-/* 요약 칸(그래프 분석·시즌 요약 셋)은 숫자 크기를 같게(1.5rem/600). 진영 칸도 다른 칸과 같은 크기. */
-.graph-summary .season-tiles dd.season-sides {
-  font-size: var(--text-screen);
-  font-weight: 600;
+/* 요약 칸의 숫자는 크기가 같다. 폰에서는 "54% : 46%"가 반 칸(320px에서 108px)에 안 들어가 진영 칸만 섹션 크기로 둔다. */
+@media (min-width: 768px) {
+  .graph-summary .season-tiles dd.season-sides {
+    font-size: var(--text-screen);
+    font-weight: 600;
+  }
 }
 /* 보기 전환 여섯 칸: 폰은 3칸 두 줄, 넓으면 한 줄. 칸은 같은 폭이고 좁으면 글자가 두 줄로 접혀도 된다. */
 .graph-views {
@@ -346,7 +348,7 @@ label:has(> select) {
   text-align: left;
   white-space: normal;
   background: var(--ih-subtle);
-  border: 1px solid var(--ih-line);
+  border: 1px solid var(--ih-edge);
   border-radius: var(--radius-panel);
   color: var(--ih-text);
 }
@@ -651,7 +653,7 @@ label:has(> select) {
   gap: var(--space-2);
   padding: var(--space-4);
   background: var(--ih-panel);
-  border: 1px solid var(--ih-line);
+  border: 1px solid var(--ih-edge);
   border-radius: var(--radius-panel);
 }
 /* 묶음 안 왼쪽 항목은 개인 통계보다 한 단계 크게(사용자 피드백: 오각형을 키우니 왼쪽이 작아 보임).
@@ -687,7 +689,7 @@ label:has(> select) {
   gap: var(--space-2);
   padding: var(--space-4) var(--space-4);
   background: var(--ih-panel);
-  border: 1px solid var(--ih-line);
+  border: 1px solid var(--ih-edge);
   border-radius: var(--radius-panel);
 }
 /* 제목·총평·문장 앞 점은 골드(사용자 요청, CLAUDE.md 5절 예외). 문장 본문과 근거 줄은 읽기 쉽게 중립색 그대로. */
@@ -840,7 +842,7 @@ label:has(> select) {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-panel);
   background: var(--ih-panel);
-  border: 1px solid var(--ih-line);
+  border: 1px solid var(--ih-edge);
 }
 .fair-big {
   display: flex;

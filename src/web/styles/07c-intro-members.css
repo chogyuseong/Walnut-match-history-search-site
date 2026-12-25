@@ -61,8 +61,7 @@
   width: 100%;
   height: 100%;
   padding: var(--space-2);
-  border-color: var(--ih-line);
-  background: none;
+  background: var(--ih-panel);
   word-break: keep-all;
 }
 .intro-choices button[aria-pressed="true"] {
@@ -81,7 +80,7 @@
   max-width: 390px;
   height: auto;
   margin-inline: auto;
-  border: 1px solid var(--ih-line);
+  border: 1px solid var(--ih-edge);
   border-radius: var(--radius-panel);
 }
 :root[data-theme="light"] .intro-shot-dark,

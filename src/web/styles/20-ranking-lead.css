@@ -1,7 +1,7 @@
-/* MMR 랭킹(Ranking.tsx) 맨 위: 1위를 크게 두고, 최고 상승과 최고 기록은 상자 없이 옆에 붙인다.
+/* MMR 랭킹(Ranking.tsx) 맨 위: 1위를 크게 두고, 최고 상승과 최고 기록을 옆에 쌓는다.
    첫 화면 용량 예산을 지키려고 styles.css가 아니라 Ranking.tsx가 가져온다. 카드 기본 모양(.stat-card)은 11에 있다. */
 .mmr-cards {
-  gap: var(--space-2) var(--space-5);
+  gap: var(--space-2);
   margin-bottom: var(--space-1);
 }
 /* 제목 색(CLAUDE.md 5절의 명시 예외): 1위 연두, 최고 상승 분홍, 최고 MMR 연보라. 이야기 카드 색 토큰을 다시 쓰고 새 색은
@@ -36,20 +36,16 @@
   font-weight: 600;
   line-height: 1.4;
 }
-/* 상자가 없는 두 칸. 폰에서는 1위 아래에 나란히, 넓은 화면에서는 1위 오른쪽에 위아래로 놓고 1px 선으로 나눈다. */
-.mmr-cards > :is(.mmr-rise-card, .mmr-peak-card) {
-  padding: var(--space-3) 0;
-  background: none;
-  border: none;
-  border-radius: 0;
-}
 .mmr-cards > .mmr-lead-card {
   grid-column: 1 / -1;
   padding: var(--space-4);
 }
-/* 이름은 24px, 점수는 48px(4절 "화면의 주인공 숫자"). 이름이 길면 줄을 바꾼다. 호버 선택자는 공용 .stat-card-name이 크기를
+/* 이름은 28px, 점수는 48px(4절 "화면의 주인공 숫자"). 이름이 길면 줄을 바꾼다. 호버 선택자는 공용 .stat-card-name이 크기를
    되돌리지 않게 같이 적는다. */
 .mmr-lead-card .stat-card-lead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   overflow: visible;
   white-space: normal;
 }
@@ -74,7 +70,7 @@
 @media (min-width: 768px) {
   .mmr-cards {
     grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-    gap: 0 var(--space-6);
+    gap: var(--space-3);
   }
   .mmr-cards > .stat-card {
     display: grid;
@@ -89,9 +85,16 @@
     grid-column: 1;
     grid-row: 1 / span 2;
     padding: var(--space-4) var(--space-5);
+    /* 768px에서는 이름과 점수가 한 줄에 겨우 들어간다. 두 칸이 함께 줄어 이름은 온전하고 "MMR ▲320"이 점수 아래로 내려간다. */
+    grid-template-columns: auto auto;
+    justify-content: space-between;
   }
-  .mmr-cards > .mmr-peak-card {
-    border-top: 1px solid var(--ih-line);
+  /* 0으로 두면 점수 칸이 먼저 자리를 다 가져가 세 글자 이름도 꺾인다. */
+  .mmr-lead-card .stat-card-lead {
+    min-width: min-content;
+  }
+  .mmr-lead-card .stat-card-value {
+    justify-content: flex-end;
   }
   .mmr-cards > :not(.mmr-lead-card) > .stat-card-rows {
     margin: 0;

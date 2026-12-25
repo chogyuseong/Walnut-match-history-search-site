@@ -21,6 +21,7 @@ import {
 import { ChampionPortrait } from "./championPortrait";
 import { rise } from "./motionParts";
 import { laneRivalTitle, RivalBadge, RivalMark } from "./rankBadges";
+import { PlayerMark } from "./playerMark";
 import { PosLabel } from "./roleIcon";
 
 /**
@@ -260,7 +261,7 @@ export function MatchScoreboard(props: {
     const won = isCounted(match) ? match.winnerTeam === team : null;
     const shownSide = sideColorOf(team, match.teamASide);
     return (
-      <div className={`sb-side ${end} sb-${shownSide} from-${end}`} aria-hidden="true">
+      <div className={`sb-side ${end} sb-${shownSide}${won === false ? " lost" : ""}`} aria-hidden="true">
         <span className="sb-side-name">{SIDE_LABEL[shownSide]}</span>
         {won !== null && <span className={won ? "sb-verdict win" : "sb-verdict"}>{won ? "승리" : "패배"}</span>}
       </div>
@@ -284,6 +285,7 @@ export function MatchScoreboard(props: {
               title={entry.position && !withPositions ? `${POSITION_LABEL[entry.position]} ${name}` : name}
               onClick={() => props.onPerson(entry.participantId)}
             >
+              <PlayerMark name={name} size="small" />
               <span className="sb-name-text">{name}</span>
             </button>
           );
@@ -294,10 +296,6 @@ export function MatchScoreboard(props: {
 
   return (
     <article className={`scoreboard lift tone-${matchTone(match)}`} aria-label={`최근 경기 ${match.matchNo}경기`}>
-      <div className="sb-stripe" aria-hidden="true">
-        <span className="sb-stripe-blue grow-x to-left" />
-        <span className="sb-stripe-red grow-x" />
-      </div>
       <button type="button" className="sb-main" onClick={props.onOpen}>
         <span className="sb-kicker">
           최근 경기 · {match.matchNo}경기<span className="sr-only"> · {resultLine(match)}</span>

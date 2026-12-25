@@ -1,42 +1,48 @@
 /* 요약(Dashboard.tsx)의 전광판, 랭킹 상위·요즘 흐름, 위쪽 지표 띠. 첫 화면 용량 예산을 지키려고 styles.css가 아니라 Dashboard.tsx가
    가져온다. 배치(두 단, 순서)는 12-records-dashboard-champions.css에 있다. */
-/* 요약의 목록: 상자를 두르지 않고 구분선만 둔다. 전광판 하나만 바탕을 가져 눈이 먼저 가게 한다.
-   줄 글자를 제목과 같은 왼쪽 선에 맞추려고 좌우 여백이 없어서, 호버 때 줄 바탕 대신 이름 색을 바꾼다. */
-/* 상자가 없으니 간격이 구역을 나눈다. 12px이면 태블릿 폭에서 두 단의 글자가 한 줄로 이어져 보인다. */
+/* 요약의 목록: 구역마다 패널 하나이고, 안의 줄은 상자 없이 손을 올렸을 때만 면이 깔린다.
+   줄을 패널 안쪽 여백(--space-3)만큼만 들여서 문양이 제목과 거의 같은 왼쪽 선에 선다. */
 .dash-grid {
-  gap: var(--space-5) var(--space-6);
+  gap: var(--space-4);
+}
+.dash-grid > section {
+  min-width: 0;
+  padding: var(--space-4) var(--space-2) var(--space-2);
+  border-radius: var(--radius-panel);
+  background: var(--ih-panel);
+}
+.dash-grid > section > :is(.section-head, h2, h3, p) {
+  padding-inline: var(--space-3);
 }
 .dash-grid .list.list-card {
   border: none;
   border-radius: 0;
   background: none;
+  box-shadow: none;
 }
-.dash-grid .list-card button.list-row,
-.dash-grid .list-card button.list-row:not(:disabled):hover,
-.dash-grid .list-card button.list-row:not(:disabled):active {
-  padding: var(--space-3) 0;
-  background: none;
+.dash-grid .list-card button.list-row {
+  gap: var(--space-3);
+  border: none;
+  border-radius: var(--radius-control);
 }
-.dash-grid button.list-row :is(.name, .rank-person) {
-  transition: color var(--motion);
-}
-@media (hover: hover) and (pointer: fine) {
-  .dash-grid button.list-row:hover :is(.name, .rank-person) {
-    color: var(--ih-accent);
-  }
-}
-@media (hover: none), (pointer: coarse) {
-  .dash-grid button.list-row:active :is(.name, .rank-person) {
-    color: var(--ih-accent);
-  }
-}
-/* 랭킹 1위: 왼쪽 이름과 전적, 오른쪽에 48px 승률. 이름이 길면 줄을 바꾸고 승률 자리는 줄지 않는다. */
+/* 랭킹 1위: 문양, 이름과 전적, 오른쪽에 48px 승률. 이름이 길면 줄을 바꾸고 승률 자리는 줄지 않는다. */
 .dash-grid .list-card button.list-row.rank-lead {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-1) var(--space-4);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
   align-items: center;
-  padding: var(--space-2) 0 var(--space-4);
+}
+.rank-lead .player-mark {
+  grid-row: 1 / span 2;
+}
+/* 360px에서 순번과 세 글자 이름이 한 줄에 서려면 64px 문양이 16px 넓다. */
+@media (max-width: 767px) {
+  .rank-lead .player-mark {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-control);
+    font-size: var(--text-section);
+  }
 }
 .rank-lead-name {
   align-self: end;
@@ -50,7 +56,7 @@
   overflow-wrap: anywhere;
 }
 .rank-lead-rate {
-  grid-column: 2;
+  grid-column: 3;
   grid-row: 1 / span 2;
   font-size: var(--text-display);
   font-weight: 600;
@@ -72,8 +78,8 @@
   gap: var(--space-1) var(--space-3);
 }
 
-/* 요약 화면 전광판(matchCard.tsx MatchScoreboard, 중계 화면 모양). 위 4px 진영 띠 · 머리 줄(경기 상세 버튼,
-   카드 빈 곳도 같은 곳) · 진영 이름과 시리즈 점수 · 라인별 맞대결(왼쪽 이름은 오른쪽 정렬, 오른쪽 이름은 왼쪽 정렬).
+/* 요약 화면 전광판(matchCard.tsx MatchScoreboard). 머리 줄(경기 상세 버튼, 카드 빈 곳도 같은 곳) · 두 진영의 색 면과 시리즈 점수 ·
+   라인별 맞대결(왼쪽 이름은 오른쪽 정렬, 오른쪽 이름은 왼쪽 정렬).
    줄 높이를 고정해 두 팀 group과 가운데 라인 칸이 DOM으로 나뉘어 있어도 라인끼리 같은 줄에 선다. */
 .scoreboard {
   position: relative;
@@ -82,26 +88,10 @@
   min-width: 0;
   overflow: hidden;
   background: var(--ih-panel);
-  border: 1px solid var(--ih-line);
+  border: 1px solid var(--ih-edge);
   border-radius: var(--radius-panel);
   --sb-row: 48px;
-  padding-bottom: var(--space-4);
-}
-.sb-stripe {
-  display: flex;
-  gap: var(--space-1);
-  height: 4px;
-}
-/* 진영을 모르는 경기도 왼쪽(팀 A) 블루·오른쪽(팀 B) 레드 색 띠(format.ts sideColorOf). */
-.sb-stripe > span {
-  flex: 1;
-  background: var(--ih-line);
-}
-.sb-stripe > .sb-stripe-blue {
-  background: var(--ih-win-accent);
-}
-.sb-stripe > .sb-stripe-red {
-  background: var(--ih-loss-accent);
+  padding-bottom: var(--space-3);
 }
 .sb-main,
 .sb-main:not(:disabled):hover,
@@ -158,12 +148,40 @@
 .sb-extra {
   margin: var(--space-2) var(--space-5) 0;
 }
+/* 두 진영의 면이 사이트 심볼처럼 비스듬한 틈을 두고 마주 선다. 이긴 쪽은 진하고 진 쪽은 가라앉는다. 진영을 모르는 경기도
+   왼쪽(팀 A) 블루·오른쪽(팀 B) 레드다(format.ts sideColorOf). 면은 글자를 밀지 않게 ::before·::after로 깐다. */
 .sb-score {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: var(--space-5);
-  padding: var(--space-5) var(--space-5) var(--space-5);
+  min-height: 136px;
+  margin: 0 var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  color: #ffffff;
+}
+.sb-score::before,
+.sb-score::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--side-blue);
+  clip-path: polygon(0 0, calc(50% + 16px) 0, calc(50% - 24px) 100%, 0 100%);
+}
+.sb-score::after {
+  background: var(--side-red);
+  clip-path: polygon(calc(50% + 24px) 0, 100% 0, 100% 100%, calc(50% - 16px) 100%);
+}
+.sb-score:has(.sb-blue.lost)::before {
+  background: var(--side-blue-off);
+}
+.sb-score:has(.sb-red.lost)::after {
+  background: var(--side-red-off);
 }
 .sb-side {
   display: flex;
@@ -172,63 +190,65 @@
   min-width: 0;
 }
 .sb-side.left {
-  align-items: flex-end;
+  align-items: flex-start;
 }
 .sb-side.right {
-  align-items: flex-start;
+  align-items: flex-end;
 }
 .sb-side-name {
   font-size: var(--text-hero);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
-  color: var(--ih-text-secondary);
   white-space: nowrap;
 }
-.sb-side.sb-blue .sb-side-name {
-  color: var(--ih-win-text);
-}
-.sb-side.sb-red .sb-side-name {
-  color: var(--ih-loss-text);
-}
-/* 승리·패배 라벨: 글자가 뜻을 전하고, 승리는 본문 글자·진한 테두리, 패배는 보조 글자·옅은 테두리(골드 채움은 장식이라 뺐다). */
+/* 승리는 흰 면, 패배는 글자만. 색만이 아니라 글자가 뜻을 전한다. */
 .sb-verdict {
-  padding: 0 var(--space-3);
   line-height: 1.7;
-  border: 1px solid var(--ih-line);
-  border-radius: var(--radius-badge);
-  color: var(--ih-text-secondary);
-  font-size: var(--text-meta);
+  font-size: var(--text-label);
   font-weight: 500;
 }
 .sb-verdict.win {
-  border-color: var(--ih-control-border);
-  color: var(--ih-text);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-badge);
+  background: #ffffff;
+  color: #17181a;
 }
 .sb-series {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
   margin: 0;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 .sb-series-num {
-  font-size: var(--text-display);
-  color: var(--ih-text);
+  font-size: var(--text-score);
 }
-/* 시리즈에서 뒤진 쪽 숫자는 흐리게(큰 글자라 3:1이면 읽힌다). */
-.sb-series-num.trail {
-  color: var(--ih-text-secondary);
-}
+/* 두 면 사이의 틈이 콜론을 대신한다. 자리는 남겨 두 숫자가 틈의 양옆에 선다. */
 .sb-series-colon {
-  font-size: var(--text-screen);
-  color: var(--ih-text-secondary);
+  visibility: hidden;
 }
 .sb-vs {
-  color: var(--ih-text-secondary);
-  font-size: var(--text-body);
-  font-weight: 500;
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sb-score::before {
+    animation: sb-field-left var(--motion-enter) var(--ease-out) backwards;
+  }
+  .sb-score::after {
+    animation: sb-field-right var(--motion-enter) var(--ease-out) backwards;
+  }
+}
+@keyframes sb-field-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes sb-field-right {
+  from {
+    transform: translateX(100%);
+  }
 }
 .sb-lanes {
   position: relative;
@@ -246,6 +266,14 @@
   display: grid;
   grid-auto-rows: var(--sb-row);
   min-width: 0;
+}
+/* 이름에 손을 올리면 그 라인의 두 사람이 함께 밝아져 맞대결이 한 줄로 읽힌다. nth-child는 라인 순서(탑~서폿)다. */
+.sb-lanes:has(.sb-name:nth-child(1):is(:hover, :focus-visible)) :is(.sb-name, .sb-role):nth-child(1),
+.sb-lanes:has(.sb-name:nth-child(2):is(:hover, :focus-visible)) :is(.sb-name, .sb-role):nth-child(2),
+.sb-lanes:has(.sb-name:nth-child(3):is(:hover, :focus-visible)) :is(.sb-name, .sb-role):nth-child(3),
+.sb-lanes:has(.sb-name:nth-child(4):is(:hover, :focus-visible)) :is(.sb-name, .sb-role):nth-child(4),
+.sb-lanes:has(.sb-name:nth-child(5):is(:hover, :focus-visible)) :is(.sb-name, .sb-role):nth-child(5) {
+  background: var(--ih-subtle);
 }
 /* 줄·칸 선을 긋지 않는다. 가운데 라인 이름을 사이에 두고 두 이름이 마주 보는 것만으로 줄이 읽히고, 선을 그으면 표가 된다. */
 .sb-role {
@@ -265,6 +293,7 @@
   pointer-events: auto;
   display: flex;
   align-items: center;
+  gap: var(--space-2);
   min-width: 0;
   min-height: 44px;
   padding: 0 var(--space-5);
@@ -279,8 +308,10 @@
   justify-content: flex-end;
   text-align: right;
 }
+/* 오른쪽 팀은 거울처럼 뒤집어 이름이 라인 쪽, 문양이 바깥쪽에 온다. */
 .sb-team.right .sb-name {
-  justify-content: flex-start;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
   text-align: left;
 }
 .sb-team.is-win .sb-name {
@@ -320,14 +351,19 @@
     margin: var(--space-2) var(--space-4) 0;
   }
   .sb-score {
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-4) var(--space-4);
+    gap: var(--space-2);
+    min-height: 112px;
+    margin: var(--space-2) var(--space-2) 0;
+    padding: var(--space-3) var(--space-4);
   }
   .sb-side-name {
-    font-size: var(--text-screen);
+    font-size: var(--text-section);
   }
   .sb-series {
-    gap: var(--space-2);
+    gap: var(--space-3);
+  }
+  .sb-series-num {
+    font-size: var(--text-display);
   }
   .sb-lanes.with-pos {
     grid-template-columns: minmax(0, 1fr) 3.75rem minmax(0, 1fr);

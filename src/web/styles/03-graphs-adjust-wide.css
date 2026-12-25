@@ -42,7 +42,7 @@
 }
 .chart-card {
   background: var(--ih-panel);
-  border: 1px solid var(--ih-line);
+  border: 1px solid var(--ih-edge);
   border-radius: var(--radius-panel);
   padding: var(--space-4);
   display: flex;

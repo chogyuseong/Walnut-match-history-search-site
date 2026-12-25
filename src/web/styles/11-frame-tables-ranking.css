@@ -122,9 +122,6 @@ input[type="search"].filter-search {
   display: inline-flex;
   flex: 0 1 auto;
   max-width: 100%;
-  gap: 0;
-  padding: 0;
-  overflow: hidden;
 }
 .filter-bar .segmented > button,
 .filter-bar .segmented > select {
@@ -132,7 +129,7 @@ input[type="search"].filter-search {
   min-width: 0;
   padding: var(--space-2) var(--space-4);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius-control);
 }
 /* 꺾쇠(16px)가 글자와 겹치지 않을 만큼만 오른쪽을 비운다. */
 .filter-bar .segmented > select {
@@ -194,7 +191,7 @@ input[type="search"].filter-search {
   min-width: 0;
   padding: var(--space-3) var(--space-4);
   background: var(--ih-panel);
-  border: 1px solid var(--ih-line);
+  border: 1px solid var(--ih-edge);
   border-radius: var(--radius-panel);
 }
 .stat-card-title {
@@ -356,18 +353,20 @@ input[type="search"].filter-search {
   display: grid;
   align-items: end;
   padding: var(--space-2) var(--space-3);
-  background: var(--ih-subtle);
-  border: 1px solid var(--ih-line);
+  background: var(--ih-panel);
+  border: 1px solid var(--ih-edge);
   border-bottom: 0;
   border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   color: var(--ih-text-secondary);
   font-size: var(--text-label);
   font-weight: 500;
 }
-/* 순위표 줄은 패널색이 아니라 화면 배경색으로 내린다. 옆의 경기 카드(패널색)와 같은 면으로 보이면 줄이 눈에 안 들어온다.
-   머리 줄·묶음 소제목(--ih-subtle)과 명암 차가 나야 하므로 줄 바탕을 패널색으로 되돌리지 않는다. */
+/* 머리 줄과 줄 목록은 요소가 둘이지만 한 패널로 보인다. 그래서 그림자도 목록이 아니라 묶음(.dt-list)이 갖는다. */
+.dt-list {
+  border-radius: var(--radius-panel);
+}
 .dt-list > .list-card {
-  background: var(--ih-bg);
+  box-shadow: none;
   border-top-left-radius: 0;
   border-top-right-radius: 0;
 }
@@ -476,14 +475,13 @@ input[type="search"].filter-search {
   border-spacing: 0;
   overflow: hidden;
   background: var(--ih-panel);
-  border: 1px solid var(--ih-line);
+  border: 1px solid var(--ih-edge);
   border-radius: var(--radius-panel);
   font-size: var(--text-label);
 }
 .data-table th {
   padding: var(--space-2) var(--space-3);
-  background: var(--ih-subtle);
-  color: var(--ih-text-secondary);
+    color: var(--ih-text-secondary);
   font-size: var(--text-label);
   font-weight: 500;
   text-align: left;
@@ -557,10 +555,12 @@ input[type="search"].filter-search {
 }
 .mmr-grid {
   display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr) auto 44px;
+  grid-template-columns: 2rem minmax(0, 1fr) 44px;
+  /* 이름과 점수를 한 줄에 놓으면 390px에서 이름 칸이 82px뿐이라 문양과 칭호가 줄마다 다르게 꺾인다. */
   grid-template-areas:
-    "rank who score toggle"
-    "rank meta meta toggle";
+    "rank who toggle"
+    "rank score toggle"
+    "rank meta toggle";
   align-items: center;
   gap: 0 var(--space-2);
 }

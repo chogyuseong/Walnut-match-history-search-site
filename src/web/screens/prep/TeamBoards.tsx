@@ -8,6 +8,7 @@ import { drawStatus, supportCountOf, type RotationContext } from "../../../share
 import { POSITIONS, TEAMS } from "../../../shared/types";
 import { POSITION_LABEL, TEAM_MARK, teamBoxClass } from "../../format";
 import { prefersStill, ROW_SLIDE } from "../../motionParts";
+import { PlayerMark } from "../../playerMark";
 import { PosLabel, RoleIcon } from "../../roleIcon";
 import { shownRating } from "../../../shared/rating";
 import type { LaneForecast } from "../../../shared/forecast";
@@ -148,6 +149,7 @@ export function TeamBoards(props: {
                       <PosLabel position={position} />
                       {/* 마크가 있는 배지(콤비·어려운 상대)는 이름 바로 옆에 둔다. 480px 미만에서는 글자를 숨기고 마크만(CSS .seat-head). */}
                       <span className="seat-head">
+                        <PlayerMark name={nameOf(slot.key)} size="small" />
                         <span className="name" title={nameOf(slot.key)}>
                           {nameOf(slot.key)}
                         </span>

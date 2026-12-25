@@ -1,0 +1,58 @@
+/* 선수 문양(playerMark.tsx). 색은 이야기 카드·승률·칭호에 이미 있는 여섯을 다시 쓴다. 파랑·빨강은 진영, 골드는 강조라 쓰지 않는다.
+   바탕은 같은 색을 패널에 16%만 섞은 옅은 면이라, 줄마다 하나씩 서도 이름보다 앞서 보이지 않는다.
+   비율을 올리면 라이트에서 연두 글자가 4.5:1 아래로 내려간다(18%에서 4.40). */
+.player-mark {
+  --mark: var(--story-streak);
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--mark) 16%, var(--ih-panel));
+  color: var(--mark);
+  font-size: var(--text-body);
+  font-weight: 700;
+  line-height: 1;
+}
+.player-mark::before {
+  content: attr(data-letter);
+}
+.player-mark[data-hue="1"] {
+  --mark: var(--story-upset);
+}
+.player-mark[data-hue="2"] {
+  --mark: var(--story-pair);
+}
+.player-mark[data-hue="3"] {
+  --mark: var(--story-attendance);
+}
+.player-mark[data-hue="4"] {
+  --mark: var(--rate-hue-2);
+}
+.player-mark[data-hue="5"] {
+  --mark: var(--title-6);
+}
+.player-mark.small {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: var(--text-label);
+}
+.player-mark.large {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-panel);
+  font-size: var(--text-screen);
+}
+/* 줄에 손을 올리면 그 사람의 문양이 살짝 커진다. 누르면 열린다는 것을 색 말고도 알린다. */
+@media (prefers-reduced-motion: no-preference) {
+  .player-mark {
+    transition: transform var(--motion-move) var(--ease-spring);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :is(button, .list-row):hover > .player-mark {
+      transform: scale(1.12) rotate(-4deg);
+    }
+  }
+}

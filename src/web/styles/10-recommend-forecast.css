@@ -131,7 +131,7 @@
 .forecast-bar {
   display: flex;
   height: 28px;
-  border-radius: 6px;
+  border-radius: var(--radius-badge);
   overflow: hidden;
 }
 .fc-seg {

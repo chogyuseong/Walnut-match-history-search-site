@@ -212,6 +212,8 @@ export function BackLink(props: { label: string; fallback: () => void }) {
  */
 export function ScreenHead(props: {
   title: ReactNode;
+  /** 제목 왼쪽 그림(개인 기록의 선수 문양). */
+  mark?: ReactNode;
   /** 제목 위 한 줄(← 뒤로). */
   back?: ReactNode;
   badge?: ReactNode;
@@ -222,6 +224,7 @@ export function ScreenHead(props: {
   return (
     <header className={props.className ? `screen-head page-head ${props.className}` : "screen-head page-head"}>
       {props.back && <div className="page-back">{props.back}</div>}
+      {props.mark}
       <div className="page-title">
         <div className="page-title-line">
           <h1>{props.title}</h1>

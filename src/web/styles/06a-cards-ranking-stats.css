@@ -90,9 +90,9 @@ main:focus {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: 0 var(--space-2) var(--space-2) var(--space-3);
+  padding: var(--space-1) var(--space-2) var(--space-2);
   background: var(--ih-panel);
-  border: 1px solid var(--ih-line);
+  border: 1px solid var(--ih-edge);
   border-radius: var(--radius-panel);
   min-width: 0;
 }
@@ -170,7 +170,7 @@ main:focus {
 .mc-roles,
 .mc-team {
   display: grid;
-  grid-template-columns: 3rem repeat(5, minmax(0, 1fr));
+  grid-template-columns: 3.5rem repeat(5, minmax(0, 1fr));
   gap: var(--space-1);
   align-items: center;
   min-width: 0;
@@ -215,6 +215,17 @@ main:focus {
 }
 .mc-team.is-win .mc-team-label {
   color: var(--ih-text);
+}
+/* 이긴 팀 줄에 그 진영의 옅은 면을 깐다. 패널 왼쪽 여백(12px)만큼 글자가 면 끝에 붙지 않게 첫 칸을 민다. */
+.mc-team.is-win {
+  border-radius: var(--radius-control);
+  background: var(--ih-win-bg);
+}
+.mc-team.is-win:has(.side-red) {
+  background: var(--ih-loss-bg);
+}
+.mc-team-label {
+  padding-left: var(--space-2);
 }
 .mc-name,
 .mc-name:not(:disabled):hover,
@@ -431,7 +442,7 @@ main:focus {
   margin-bottom: var(--space-2);
   padding: 0 var(--space-1) 0 var(--space-3);
   background: var(--ih-subtle);
-  border: 1px solid var(--ih-line);
+  border: 1px solid var(--ih-edge);
   border-radius: var(--radius-panel);
   font-size: var(--text-label);
   overflow-wrap: anywhere;
@@ -477,7 +488,7 @@ main:focus {
 .ps-tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
+  gap: var(--space-2);
   margin: 0;
 }
 .ps-tiles > div {
@@ -485,8 +496,14 @@ main:focus {
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--ih-line);
+  padding: var(--space-4);
+  border-radius: var(--radius-panel);
+  background: var(--ih-panel);
+}
+/* 카드 안에 놓인 타일은 한 단계 밝은 면으로 갈린다(카드 안 카드가 아니라 칸 구분). */
+.card .ps-tiles > div {
+  border-radius: var(--radius-control);
+  background: var(--ih-subtle);
 }
 .ps-tiles dd {
   display: flex;
@@ -601,7 +618,7 @@ main:focus {
   display: block;
   width: 100%;
   height: 72px;
-  border-radius: var(--radius-panel);
+  border-radius: var(--radius-control);
 }
 /* 눈금 틀: 왼쪽 세로 눈금(위·가운데·아래) + 그림 + 아래 가로 구간(처음·중간·끝). 눈금 글자는 흐린 색, 작은 숫자. */
 .trend-plot {
@@ -847,11 +864,10 @@ main:focus {
   display: block;
   font-weight: 400;
 }
-/* 카드 하나로 묶은 순위표 안의 묶음 소제목: 위 구분선 한 줄 + 흐린 글자, 바탕은 표 머리와 같은 올린 면. */
+/* 카드 하나로 묶은 순위표 안의 묶음 소제목: 위 구분선 한 줄 + 흐린 글자, 바탕은 표와 같은 면. */
 .list-card > .rank-group {
   margin: 0;
-  padding: var(--space-2) var(--space-3) var(--space-2);
-  background: var(--ih-subtle);
+  padding: var(--space-4) var(--space-3) var(--space-2);
   border-bottom: 0;
   border-top: 1px solid var(--ih-line);
 }

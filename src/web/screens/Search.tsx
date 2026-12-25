@@ -3,6 +3,7 @@ import { newestFirst } from "../../shared/insights";
 import { parseDateQuery, textContains } from "../../shared/search";
 import { localDate, matchesInScope, personRecords, searchByName, placementGamesOf } from "../../shared/stats";
 import type { Snapshot } from "../../shared/types";
+import { PlayerMark } from "../playerMark";
 import { nameMap, rateHueText, rateText, standingsOf } from "../format";
 import { MatchCard, useExpectations, useLaneRivals } from "../matchCard";
 import { arrivedByBack } from "../nav";
@@ -304,6 +305,7 @@ export function Search(props: {
                     aria-pressed={comparing ? picked.includes(r.id) : undefined}
                     onClick={() => choose(r.id)}
                   >
+                    <PlayerMark name={r.name} />
                     <span className="name">{r.name}</span>
                     <span className="stat">
                       {r.games === 0 ? (

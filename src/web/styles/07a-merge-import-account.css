@@ -359,7 +359,7 @@ body:has(.intro) .topbar-login {
   color: var(--ih-text);
   border: 1px solid var(--ih-line);
   border-radius: var(--radius-panel);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  box-shadow: var(--shadow-float);
   font-size: var(--text-label);
 }
 .account-menu p {

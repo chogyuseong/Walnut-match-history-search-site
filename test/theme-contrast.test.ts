@@ -45,6 +45,15 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** color-mix(in srgb, front percent%, back)과 같은 색. */
+function mix(front: string, back: string, percent: number): string {
+  const channels = [1, 3, 5].map((i) => {
+    const [f, b] = [front, back].map((hex) => parseInt(hex.slice(i, i + 2), 16)) as [number, number];
+    return Math.round((f * percent + b * (100 - percent)) / 100).toString(16).padStart(2, "0");
+  });
+  return `#${channels.join("")}`;
+}
+
 /** 승률 3단(CLAUDE.md 5절)이 가리키는 토큰: 높음 강조색 · 기준 주요 글자 · 낮음 보조 글자. */
 const HEAT_TIERS = { high: "--ih-accent", mid: "--ih-text", low: "--ih-text-secondary" } as const;
 
@@ -120,6 +129,49 @@ describe("테마 색 대비", () => {
         atLeast("--ih-on-primary", "--ih-primary-hover", 4.5);
       });
 
+      // 보조 버튼은 테두리가 없고 면(--ih-button)만 있다. 글자가 버튼임을 알리므로 평소와 올렸을 때 모두 읽혀야 한다.
+      it("보조 버튼 글자 vs 면·올린 면 4.5:1", () => {
+        for (const fg of ["--ih-text", "--ih-text-secondary"])
+          for (const bg of ["--ih-button", "--ih-button-hover"]) atLeast(fg, bg, 4.5);
+      });
+
+      // 전광판(.sb-score)의 진영 면 위 글자는 두 테마 모두 흰색이다. 진 쪽의 흐린 면에서도 점수와 "패배"가 읽혀야 한다.
+      it("전광판 진영 면 넷 위 흰 글자 4.5:1", () => {
+        for (const face of ["--side-blue", "--side-blue-off", "--side-red", "--side-red-off"]) {
+          const ratio = contrast("#ffffff", get(face));
+          expect(ratio, `${name}: 흰 글자 / ${face} ${get(face)} = ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(4.5);
+        }
+      });
+
+      // 이긴 팀 줄·두 팀 상자·편성 칸은 진영의 옅은 면이고, 그 위에 이름과 진영 글자가 놓인다.
+      it("진영의 옅은 면 위 본문·보조·진영 글자 4.5:1", () => {
+        for (const [face, accent, tone] of [
+          ["--ih-win-bg", "--ih-win-accent", "--ih-win-text"],
+          ["--ih-loss-bg", "--ih-loss-accent", "--ih-loss-text"],
+        ] as const)
+          for (const under of ["--ih-bg", "--ih-panel"]) {
+            // 다크의 옅은 면은 진영 색을 12% 얹은 반투명이라 아래 바탕과 섞은 색으로 잰다. 라이트는 불투명한 값이다.
+            const ground = t.get(face) ?? mix(get(accent), get(under), 12);
+            for (const fg of ["--ih-text", "--ih-text-secondary", tone]) {
+              const ratio = contrast(get(fg), ground);
+              expect(ratio, `${name}: ${fg} / ${face} ${ground} = ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(4.5);
+            }
+          }
+      });
+
+      // 선수 문양: 여섯 색을 패널에 섞은 옅은 면 위에 같은 색 글자. 14px 글자가 가장 작다.
+      it("선수 문양 글자 vs 문양 면 4.5:1", () => {
+        const percent = Number(/var\(--mark\) (\d+)%, var\(--ih-panel\)/.exec(css)?.[1]);
+        expect(percent).toBeGreaterThan(0);
+        const marks = [...css.matchAll(/--mark: var\((--[\w-]+)\)/g)].map((m) => m[1]!);
+        expect(new Set(marks).size).toBe(6);
+        for (const token of marks) {
+          const face = mix(get(token), get("--ih-panel"), percent);
+          const ratio = contrast(get(token), face);
+          expect(ratio, `${name}: ${token} / 문양 면 ${face} = ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(4.5);
+        }
+      });
+
       it("컨트롤 경계 vs 패널·화면 배경 3:1", () => {
         for (const bg of ["--ih-panel", "--ih-bg"]) atLeast("--ih-control-border", bg, 3);
       });
@@ -146,16 +198,8 @@ describe("테마 색 대비", () => {
       it("흐린 예상 승률 막대 위 글자 4.5:1", () => {
         const percent = Number(/\.forecast-bar\.muted \.fc-seg \{[^}]*var\(--fc-tone\) (\d+)%, var\(--ih-bg\)/.exec(css)?.[1]);
         expect(percent).toBeGreaterThan(0);
-        const faded = (tone: string) =>
-          "#" +
-          [1, 3, 5]
-            .map((i) => {
-              const [front, back] = [tone, get("--ih-bg")].map((hex) => parseInt(hex.slice(i, i + 2), 16)) as [number, number];
-              return Math.round((front * percent + back * (100 - percent)) / 100).toString(16).padStart(2, "0");
-            })
-            .join("");
         for (const tone of ["--ih-win-accent", "--ih-loss-accent"])
-          expect(contrast(get("--ih-text"), faded(get(tone))), `${name}: ${tone}`).toBeGreaterThanOrEqual(4.5);
+          expect(contrast(get("--ih-text"), mix(get(tone), get("--ih-bg"), percent)), `${name}: ${tone}`).toBeGreaterThanOrEqual(4.5);
       });
 
       it("라인 색 글자 vs 바탕·패널 4.5:1", () => {

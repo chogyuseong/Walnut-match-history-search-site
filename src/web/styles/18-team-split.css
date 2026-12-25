@@ -31,6 +31,16 @@
   border-top: 1px solid var(--ih-line);
 }
 /* 이름표는 다른 팀 판 위를 지나간다. 뒤에 그리는 레드 판에 가려지지 않게 한 층 올린다. */
+/* 문양이 이름 안에 있어 섞을 때 이름과 함께 날아간다. 좁은 폰은 이름 자리가 모자라 문양을 뺀다. */
+.ts-name .player-mark {
+  margin-right: var(--space-2);
+  vertical-align: middle;
+}
+@media (max-width: 479px) {
+  .ts-name .player-mark {
+    display: none;
+  }
+}
 .ts-name {
   position: relative;
   z-index: 1;

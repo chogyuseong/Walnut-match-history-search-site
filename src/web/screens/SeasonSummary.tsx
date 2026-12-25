@@ -134,8 +134,7 @@ export function SeasonSummaryScreen(props: {
   if (!summary) {
     return (
       <div className="screen">
-        <BackLink label="← 기록" fallback={props.back} />
-        <h1>시즌 요약</h1>
+        <ScreenHead back={<BackLink label="← 기록" fallback={props.back} />} title="시즌 요약" />
         <p>시즌을 찾을 수 없어요. 아래에서 시즌이나 연도를 골라 주세요.</p>
         {picker}
       </div>

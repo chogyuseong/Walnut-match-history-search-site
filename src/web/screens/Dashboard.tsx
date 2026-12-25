@@ -19,6 +19,7 @@ import { seriesScoreOfMatch, useSeriesBadges } from "../seriesPanel";
 import { DataTable, type TableColumn } from "../dataTable";
 import { CountUp, rise } from "../motionParts";
 import { FormDots } from "../rateMeters";
+import { PlayerMark } from "../playerMark";
 import { StandingNote } from "../rankBadges";
 import { useMediaQuery } from "../screenKit";
 import "../styles/19-dashboard.css";
@@ -167,6 +168,7 @@ export function Dashboard(props: {
               // 1위는 이 화면의 주인공이라 이름과 승률을 크게 따로 짠다. 나머지 넷은 한 줄씩이다.
               <li key={r.participantId} className="rise">
                 <button type="button" className="list-row rank-lead" onClick={() => props.openPerson(r.participantId)}>
+                  <PlayerMark name={r.name} size="large" />
                   <span className="rank-lead-name">
                     <span className={rankClass(r.rank)}>{r.rank}</span> <span className="rank-person">{r.name}</span>
                   </span>
@@ -189,6 +191,7 @@ export function Dashboard(props: {
                   className="list-row rank-row"
                   onClick={() => props.openPerson(r.participantId)}
                 >
+                  <PlayerMark name={r.name} />
                   <span className="rank-main">
                     <span className="rank-name">
                       <span className={rankClass(r.rank)}>{r.rank}</span>{" "}
@@ -228,6 +231,7 @@ export function Dashboard(props: {
                     className="list-row"
                     onClick={() => props.openPerson(row.participantId)}
                   >
+                    <PlayerMark name={nameOf(row.participantId)} size="small" />
                     <span className="name">{nameOf(row.participantId)}</span>
                     <span className="stat">
                       <strong className="streak win">{streakText(row.streak)}</strong>
@@ -249,6 +253,7 @@ export function Dashboard(props: {
                     className="list-row"
                     onClick={() => props.openPerson(row.participantId)}
                   >
+                    <PlayerMark name={nameOf(row.participantId)} size="small" />
                     <span className="name">{nameOf(row.participantId)}</span>
                     <span className="stat">
                       <span className={rateHueText(row.recent.wins, row.recent.games)}>

@@ -11,7 +11,7 @@
   gap: var(--space-3);
   padding: var(--space-4);
   background: var(--ih-panel);
-  border: 1px solid var(--ih-line);
+  border: 1px solid var(--ih-edge);
   border-radius: var(--radius-panel);
   font-variant-numeric: tabular-nums;
 }
@@ -263,15 +263,14 @@
   gap: var(--space-1);
   padding: var(--space-2) var(--space-3);
   background: var(--ih-win-bg);
-  border: 1px solid var(--ih-win-border);
-  border-radius: var(--radius-panel);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
   font-weight: 500;
 }
 .prep-teams .side-red li > button.row {
   align-items: flex-end;
   text-align: right;
   background: var(--ih-loss-bg);
-  border-color: var(--ih-loss-border);
 }
 .prep-teams .team li > button.row .name {
   flex: none;
@@ -292,7 +291,7 @@
 .seat-head {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
   max-width: 100%;
 }
@@ -302,6 +301,12 @@
 .prep-teams .team li > button.row .seat-head .name {
   flex: 0 1 auto;
   min-width: 0;
+}
+/* 폰은 칸이 150px 남짓이라 긴 이름이 잘린다. 문양보다 이름이 먼저다. */
+@media (max-width: 767px) {
+  .seat-head .player-mark {
+    display: none;
+  }
 }
 .seat-head .tag {
   flex: none;

@@ -4,8 +4,9 @@
    <html data-theme="dark | light"> 로 테마를 바꾼다(예전 violet·deeplol 저장값은 theme.ts가 dark로 고쳐 쓴다).
    색 규칙은 저장소 맨 위 CLAUDE.md 5절: 색기 없는 먹색 바탕 + 강조색 골드 하나. 파랑은 블루 진영·승리 표시에만 쓴다.
    골드는 두 갈래다. --ih-accent는 글자·테두리·포커스(고른 메뉴·칸, 올린 링크), --ih-primary는 주 버튼 채움.
-   테두리도 두 갈래다. --ih-line은 카드·구분선 같은 장식용 1px 선, --ih-control-border는 입력·버튼·선택 상자의 경계(3:1 이상).
-   입력·버튼 바탕은 --ih-panel이나 --ih-bg로 둔다. 다크에서 보조 면(--ih-subtle) 위 컨트롤 경계는 3.16:1로 겨우 넘는다.
+   선은 세 갈래다. --ih-line은 목록 줄 사이의 옅은 선, --ih-edge는 패널 둘레(투명, 고대비 모드에서만 보인다),
+   --ih-control-border는 입력·선택 상자의 경계(3:1 이상). 패널은 선이 아니라 바탕의 밝기 차이로 나눈다.
+   입력 바탕은 --ih-panel이나 --ih-bg, 버튼 바탕은 --ih-button으로 둔다. 다크에서 보조 면(--ih-subtle) 위 컨트롤 경계는 3.16:1로 겨우 넘는다.
    대비 규칙(글자 4.5:1, 경계·막대 3:1)은 test/theme-contrast.test.ts가 이 파일을 읽어 검사한다. 값을 바꾸면 그 테스트를 돌린다. */
 :root,
 [data-theme="dark"] {
@@ -19,7 +20,10 @@
   --ih-text: #f5f5f3;
   --ih-text-secondary: #c6c8cc;
 
-  --ih-line: #43474d;
+  --ih-line: #30343a;
+  /* 버튼 면. 테두리 대신 이 면이 버튼의 자리를 알린다. 호버는 한 단계 밝다. */
+  --ih-button: #2c2f33;
+  --ih-button-hover: #3a3e44;
   --ih-control-border: #767b83;
 
   --ih-accent: #e3b04b;
@@ -31,6 +35,12 @@
   --ih-danger: #ea847f;
 
   /* 승리·블루 / 패배·레드. e2e/rate-colors.spec.ts가 이 값을 rgb로 확인한다. */
+  /* 전광판의 진영 면(19-dashboard.css .sb-score). 이긴 쪽은 진한 면, 진 쪽은 가라앉은 면이고 둘 다 흰 글자가 4.5:1을 넘는다. */
+  --side-blue: #2a5fb0;
+  --side-blue-off: #24364f;
+  --side-red: #b03a36;
+  --side-red-off: #4f2c2c;
+
   --ih-win-accent: #4f8ddd;
   --ih-win-bg: rgba(79, 141, 221, 0.12);
   --ih-win-bg-hover: rgba(79, 141, 221, 0.18);
@@ -104,7 +114,11 @@
   --ih-subtle: #f0f0ed;
   --ih-text: #17181a;
   --ih-text-secondary: #53555a;
-  --ih-line: #d0d0cb;
+  --ih-line: #e2e2dd;
+  --ih-button: #e8e8e3;
+  --ih-button-hover: #dcdcd6;
+  --side-blue-off: #5b6f8f;
+  --side-red-off: #93605e;
   --ih-control-border: #72736f;
   --ih-accent: #8f6414;
   --ih-primary: #9a6c12;
@@ -176,8 +190,8 @@
   --bleed-inline: max(var(--page-gutter), calc((100% - var(--content-max)) / 2 + var(--page-gutter)));
   /* 상단 바 높이. 768px 이상에서는 위에 붙어 따라오므로 따라오는 머리·판의 top과 앵커 이동 여백이 이 값에서 출발한다. */
   --topbar-height: 64px;
-  /* 768px 미만의 하단 고정 메뉴 높이. 기기 아래 안전 영역은 따로 더한다. */
-  --tabs-height: 64px;
+  /* 768px 미만에서 떠 있는 하단 메뉴가 차지하는 높이(메뉴 64px + 아래 틈 8px). 기기 아래 안전 영역은 따로 더한다. */
+  --tabs-height: 72px;
 
   /* 간격 척도(CLAUDE.md 1절). margin·padding·gap은 0, auto, 안전 영역 env()와 이 여덟 값만 쓴다.
      scripts/design-audit.mjs가 이 밖의 값을 찾으면 실패한다(배포 전 검사에 걸려 있다). */
@@ -190,12 +204,18 @@
   --space-7: 48px;
   --space-8: 64px;
 
-  /* 모서리(CLAUDE.md 3절): 배지·작은 라벨 4, 버튼·입력·선택 상자 6, 패널·카드·대화상자 8. 8을 넘기지 않는다.
-     값이 아니라 쓰임으로 고른다(작은 버튼도 control). 막대·칸 같은 데이터 그림은 토큰 없이 4px, 원(상태 점·아바타)만 50%.
-     예외는 카카오 로그인 버튼 12px 하나(브랜드 가이드). */
-  --radius-badge: 4px;
-  --radius-control: 6px;
-  --radius-panel: 8px;
+  /* 모서리(CLAUDE.md 3절): 배지·작은 라벨 6, 버튼·입력·목록 줄·선수 문양 12, 패널·카드·대화상자·떠 있는 메뉴 20.
+     값이 아니라 쓰임으로 고른다(작은 버튼도 control). 높이 60px 아래인 것에 panel을 쓰면 알약이 되므로 control을 쓴다.
+     control을 안에 담는 판(메뉴, 붙은 탭)은 안쪽 여백 4px을 더한 16px이라 모서리가 나란하다.
+     막대·칸 같은 데이터 그림은 토큰 없이 4px, 작은 문양 8px, 원(상태 점)만 50%. */
+  --radius-badge: 6px;
+  --radius-control: 12px;
+  --radius-panel: 20px;
+  /* 패널 둘레. 1px 자리는 남겨 두어 배치가 그대로이고, 고대비 모드에서는 브라우저가 이 선을 그려 준다. */
+  --ih-edge: transparent;
+  /* 떠 있는 것(하단 메뉴·확인 창·알림)의 그림자. 본문 패널에는 라이트에서만 --shadow-panel을 쓴다. */
+  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.24);
+  --shadow-panel: 0 1px 3px rgb(23 24 26 / 0.08);
   /* 움직임(CLAUDE.md 6절). --motion은 색 바뀜과 버튼 눌림, move는 자리 옮김·떠오름, enter는 등장, count는 숫자 세기.
      enter + stagger-max가 한 움직임의 상한 600ms다. 셋 중 하나를 늘리면 design-audit가 합을 보고 막는다.
      색 말고 자리를 옮기는 것은 17-motion.css의 "동작 줄이기" 미디어 쿼리 안에서만 쓴다. */
@@ -207,6 +227,8 @@
   --motion-stagger-max: 180ms;
   /* 빠르게 출발해 부드럽게 멈춘다. 누른 직후에 바로 반응하는 느낌을 준다. */
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  /* 살짝 지나쳤다 돌아온다. 손을 올린 선수 문양에만 쓴다. 등장에 쓰면 화면 전체가 출렁이고, 메뉴 표시에 쓰면 끝 칸에서 메뉴 판 밖으로 나간다. */
+  --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
   /* 누르는 것의 최소 크기(7절). 버튼·입력 높이이자 작은 글자 링크·정렬 머리의 최소 폭·높이다.
      보이는 모양을 작게 두고 싶은 곳도 누르는 영역은 이 값 아래로 줄이지 않는다. */
   --control-height: 44px;
@@ -217,9 +239,10 @@
   --text-label: 0.875rem;
   --text-body: 1rem;
   --text-section: 1.25rem;
-  --text-screen: 1.5rem;
+  --text-screen: 1.75rem;
   --text-hero: 2rem;
   --text-display: 3rem;
+  --text-score: 4rem;
 
   /* 상태 아이콘(CLAUDE.md 5절: 성공·주의는 색 대신 아이콘과 문구). ui.tsx LineIcon의 check·alert와 같은 20칸 그림을
      CSS 가림판(mask)으로 그리고 색은 currentColor를 따른다. .note·.saved·배지는 백 곳 넘게 쓰이고 사진 스펙이 배지 글자를

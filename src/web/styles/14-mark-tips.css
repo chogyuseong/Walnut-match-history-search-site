@@ -9,8 +9,8 @@
   background: var(--ih-panel);
   color: var(--ih-text);
   border: 1px solid var(--ih-line);
-  border-radius: var(--radius-panel);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-float);
   font-size: var(--text-meta);
   font-weight: 400;
   line-height: 1.5;

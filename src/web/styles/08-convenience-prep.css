@@ -153,7 +153,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   background: var(--ih-panel);
-  border: 1px solid var(--ih-line);
+  border: 1px solid var(--ih-edge);
   border-radius: var(--radius-panel);
   padding: var(--space-2) var(--space-3);
   margin: 0;
@@ -265,7 +265,7 @@
     gap: var(--space-3);
     padding: var(--space-3);
     background: var(--ih-panel);
-    border: 1px solid var(--ih-line);
+    border: 1px solid var(--ih-edge);
     border-radius: var(--radius-panel);
   }
 }
@@ -457,7 +457,7 @@ button.row.moved {
   margin-top: var(--space-1);
   padding: var(--space-3);
   background: var(--ih-panel);
-  border: 1px solid var(--ih-line);
+  border: 1px solid var(--ih-edge);
   border-radius: var(--radius-panel);
 }
 .support-panel h2 {

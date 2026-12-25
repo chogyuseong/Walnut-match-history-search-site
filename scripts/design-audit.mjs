@@ -20,8 +20,6 @@ const brief = process.argv.includes("--brief");
  * 예외를 늘릴 때는 CLAUDE.md에 같은 예외가 적혀 있는지 먼저 확인한다.
  */
 const EXCEPTIONS = [
-  // 5절: 카카오 로그인 버튼은 카카오 가이드의 반경 12px을 따른다.
-  { rule: "radius", selector: ".login-kakao", why: "카카오 버튼 반경 12px(5절 예외)" },
   // 1절: 데이터 좌표를 옮기는 translate는 정렬 보정이 아니다. 레이더 축 글자, MMR 기준선 글자.
   { rule: "translate", selector: ".radar-label", why: "레이더 좌표에 글자 중심 맞춤(데이터 좌표)" },
   { rule: "translate", selector: ".mmr-axis-start", why: "기준선 위치(--at)에 맞춘 글자(데이터 좌표)" },
@@ -37,7 +35,10 @@ const EXCEPTIONS = [
 const SPACE_OK = new Set(["0", "4px", "8px", "12px", "16px", "24px", "32px", "48px", "64px", "auto"]);
 const FONT_SIZE_OK = new Set(["0.75rem", "0.875rem", "1rem", "1.25rem", "1.5rem", "2rem", "inherit"]);
 const FONT_WEIGHT_OK = new Set(["400", "500", "600", "normal", "inherit"]);
-const RADIUS_OK = new Set(["0", "4px", "6px", "8px", "50%", "inherit"]);
+/** 700은 화면·섹션 제목, 전광판의 진영 이름과 점수, 선수 문양 글자에만 쓴다(4절). 본문이나 표로 번지면 다시 어디가 중요한지 안 보인다. */
+const BOLD_OK = /^(h1|h2|\.sb-side-name|\.sb-series|\.player-mark)$/;
+/** 3절. 4px은 데이터 막대, 8px은 작은 문양, 12px은 카카오 버튼, 16px은 버튼을 담는 판(메뉴·붙은 탭). 나머지는 토큰으로 쓴다. */
+const RADIUS_OK = new Set(["0", "4px", "8px", "12px", "16px", "50%", "inherit"]);
 const RADIUS_VAR_OK = /^var\(--radius-(badge|control|panel)\)$/;
 // 색 바꿈은 어디서나 120ms(6절). 자리를 옮기는 움직임(transform 전환, animation)은 "동작 줄이기"가 꺼져 있을 때만 돌게
 // 이 미디어 쿼리 안에 둔다. 밖에 두면 멀미가 나는 사람에게도 움직이고, 동작 줄이기로 도는 E2E의 위치 검사가 흔들린다.
@@ -47,7 +48,9 @@ const MOTION_QUERY = "prefers-reduced-motion: no-preference";
 const MOTION_MAX_MS = 600;
 /** @keyframes에서 바꿀 수 있는 속성. 폭·높이·여백을 움직이면 매 프레임 배치를 다시 계산해 버벅인다(clip-path와 승률 고리의 stroke-dashoffset은 배치를 바꾸지 않는다). */
 const KEYFRAME_PROP_OK = new Set(["transform", "opacity", "clip-path", "stroke-dashoffset", "visibility", "--count", "-webkit-text-fill-color"]);
-const DIALOG_SHADOW = "0 8px 24px rgb(0 0 0 / 0.12)";
+/** 그림자는 이 둘뿐이다(6절): 떠 있는 것(하단 메뉴·확인 창·말풍선)과 라이트 테마의 패널. */
+const FLOAT_SHADOW = "var(--shadow-float)";
+const PANEL_SHADOW = "var(--shadow-panel)";
 
 /** 주석을 같은 길이의 공백으로 바꾼다(줄 번호를 그대로 두려고). */
 function stripComments(text) {
@@ -162,7 +165,7 @@ for (const d of decls) {
   } else if (prop === "font-size") {
     if (!FONT_SIZE_OK.has(value) && !/^var\(--text-[a-z]+\)$/.test(value)) hit("font-size", value, line);
   } else if (prop === "font-weight") {
-    if (!FONT_WEIGHT_OK.has(value)) hit("font-weight", value, line);
+    if (!FONT_WEIGHT_OK.has(value) && !(value === "700" && BOLD_OK.test(d.selector))) hit("font-weight", value, line);
   } else if (/^border(-[a-z]+)*-radius$/.test(prop)) {
     for (const w of words(value)) {
       if (w === "50%") circleRadius++;
@@ -170,7 +173,9 @@ for (const d of decls) {
       if (!excuse("radius", d)) hit("radius", w, line);
     }
   } else if (prop === "box-shadow") {
-    if (value !== "none" && value !== DIALOG_SHADOW) hit("box-shadow", value, line);
+    if (value === "none" || value === FLOAT_SHADOW) continue;
+    if (value === PANEL_SHADOW && d.selector.startsWith('[data-theme="light"]')) continue;
+    hit("box-shadow", value, line);
   } else if (prop === "text-shadow") {
     if (value !== "none") hit("text-shadow", value, line);
   } else if (prop === "backdrop-filter" || prop === "-webkit-backdrop-filter") {
