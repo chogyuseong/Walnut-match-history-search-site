@@ -435,9 +435,11 @@ test.describe("폰의 확인 창", () => {
       await expect.poll(at).toBe(0);
       await expect(sheet).toBeVisible();
 
-      const height = (await sheet.boundingBox())!.height;
+      // 긴 창(운영의 로그인 창은 530px)도 짧게 튕기면 닫혀야 한다. 로컬에는 로그인 수단이 없어 창이 짧으므로 늘려 놓고 본다.
+      await sheet.evaluate((el) => (el.style.minHeight = "600px"));
+      head.y = (await sheet.locator(".dialog-head").boundingBox())!.y;
       await touch("touchStart");
-      for (const share of [0.3, 0.6, 0.8]) await touch("touchMove", height * share);
+      for (const y of [40, 80, 120]) await touch("touchMove", y);
       await touch("touchEnd");
       await expect(sheet).toHaveCount(0);
       await expect(open).toBeFocused();

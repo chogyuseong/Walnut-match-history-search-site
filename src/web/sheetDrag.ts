@@ -6,8 +6,11 @@ import { GLIDE, prefersStill } from "./springs";
 const PHONE = "(max-width: 767px)";
 /** 이만큼 움직이기 전에는 누른 것인지 끄는 것인지 정하지 않는다. */
 const DRAG_START_PX = 8;
-/** 손을 뗀 속도로 더 갔을 거리를 더해(px/ms × 이 값) 창 높이의 절반을 넘으면 닫는다. 짧고 빠르게 튕겨도 닫힌다. */
-const THROW_MS = 180;
+/**
+ * 이보다 빠르게(px/ms) 튕겨 내리면 얼마나 내려왔든 닫고, 튕겨 올리면 돌아간다. 느리게 놓으면 절반을 넘겼는지만 본다.
+ * 높이에 견주지 않는다. 창이 길수록 세게 튕겨야 해서, 로그인 창(530px)이 보통 손짓으로는 닫히지 않았다.
+ */
+const FLICK_SPEED = 0.5;
 /** 뗀 순간의 속도는 마지막 이 시간 동안의 움직임으로 잰다. 끌다가 멈춘 뒤 떼면 0에 가깝다. */
 const SPEED_WINDOW_MS = 80;
 /** 닫히는 시간. 나갈 때는 들어올 때(420ms)보다 빠르다. */
@@ -55,7 +58,8 @@ function drag(sheet: HTMLElement, press: PointerEvent) {
     const first = trail.find((point) => event.timeStamp - point.at < SPEED_WINDOW_MS);
     const speed = first ? (event.clientY - first.y) / Math.max(1, event.timeStamp - first.at) : 0;
     const height = sheet.offsetHeight;
-    if (event.type === "pointercancel" || offsetOf(sheet) + speed * THROW_MS < height / 2) return glide(sheet, 0, GLIDE.duration);
+    const leaves = Math.abs(speed) > FLICK_SPEED ? speed > 0 : offsetOf(sheet) > height / 2;
+    if (event.type === "pointercancel" || !leaves) return glide(sheet, 0, GLIDE.duration);
     glide(sheet, height, LEAVE_MS, () => {
       sheet.querySelector<HTMLButtonElement>(".dialog-head button")?.click();
       // 닫지 않기로 한 창(저장 중이거나 되묻는 창)은 다시 올라온다.
