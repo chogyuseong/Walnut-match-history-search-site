@@ -200,7 +200,7 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
       {busy ? "저장 중" : "이 팀으로 시작"}
     </button>
   );
-  // 명단 복사·편성 이미지·되돌리기·다시 고르기 줄. 1200px 이상은 아래 고정 줄 왼쪽에 둔다(styles.css .prep-deskbar).
+  // 팀 매칭 복사·편성 이미지·되돌리기·다시 고르기 줄. 1200px 이상은 아래 고정 줄 왼쪽에 둔다(styles.css .prep-deskbar).
   // 본문 맨 아래에 두면 1440×900에서 처음 열었을 때 이 줄이 고정 줄 뒤에 반쯤 걸려 잘려 보였다.
   const draftTools = (
     <div className="button-row">

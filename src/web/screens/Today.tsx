@@ -128,7 +128,7 @@ export function Today() {
         <p className="note warn" role="alert">
           {snapshot
             ? "최신 상태를 불러오지 못했어요. 아래는 마지막으로 받은 내용이에요."
-            : "서버에 연결하지 못했어요. 팀 짜기와 명단 복사는 그대로 쓸 수 있어요."}{" "}
+            : "서버에 연결하지 못했어요. 팀 짜기와 팀 매칭 복사는 그대로 쓸 수 있어요."}{" "}
           <button type="button" className="link" onClick={() => void app.refresh()}>
             다시 불러오기
           </button>
@@ -390,7 +390,7 @@ export function Today() {
         // 길었다. 안내 한 문장과 결과를 적은 링크 한 줄로 나눈다(CLAUDE.md 8절: 버튼 이름에 결과).
         <div className="login-note">
           <p className="hint">
-            팀 짜기와 명단 복사는 로그인 없이 돼요. 경기를 저장하거나 지난 기록을 가져올 때 로그인해요.
+            팀 짜기와 팀 매칭 복사는 로그인 없이 돼요. 경기를 저장하거나 지난 기록을 가져올 때 로그인해요.
           </p>
           <button type="button" className="link" onClick={() => setLoginOpen(true)}>
             로그인하고 내 모임 불러오기

@@ -118,7 +118,7 @@ export function Intro() {
             로그인하고 모임 만들기
           </button>
         </div>
-        <p className="intro-note rise" style={rise(3)}>팀 짜기와 명단 복사는 로그인 없이 돼요. 경기 결과를 저장할 때만 로그인해요.</p>
+        <p className="intro-note rise" style={rise(3)}>팀 짜기와 팀 매칭 복사는 로그인 없이 돼요. 경기 결과를 저장할 때만 로그인해요.</p>
       </div>
       <section className="intro-features" aria-labelledby={featuresTitle}>
         <h2 id={featuresTitle}>모임에서 이렇게 써요</h2>
