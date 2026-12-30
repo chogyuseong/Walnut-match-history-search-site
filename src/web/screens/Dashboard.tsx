@@ -13,6 +13,8 @@ import {
 } from "../../shared/insights";
 import { isCounted, placementGamesOf, ratePercent } from "../../shared/stats";
 import type { MatchView, Snapshot, Team } from "../../shared/types";
+import { useChampionNames } from "../championNames";
+import { ChampionPortrait } from "../championPortrait";
 import { formatDate, formatTime, knownSideOf, nameMap, rankClass, rateHueText, rateText, resultLine, sideColorOf, standingsOf, teamName, teamRoster } from "../format";
 import { MatchCard, MatchScoreboard, useExpectations } from "../matchCard";
 import { seriesScoreOfMatch, useSeriesBadges } from "../seriesPanel";
@@ -43,6 +45,8 @@ function DashboardEmpty() {
 /** 홈에 보여주는 최근 경기·랭킹 수. */
 const RECENT_MATCHES = 5;
 const TOP_PEOPLE = 5;
+/** 이전 경기 표의 초상화 폭(px). 경기 카드와 같은 크기다. */
+const TABLE_PORTRAIT_SIZE = 24;
 /**
  * "기록 전체 보기"·"랭킹 전체"가 여는 기록 화면의 범위. 이 요약은 전체 누적이라 범위를 꼭 적는다.
  * 빼면 기록 화면은 오늘 경기가 있는 날 "오늘"로 열려 위 목록과 다른 사람·순서가 나온다(recordsView.tsx readRecordsView).
@@ -86,6 +90,7 @@ export function Dashboard(props: {
       recent: newest.filter((m) => m !== top).slice(0, top ? RECENT_MATCHES - 1 : RECENT_MATCHES),
     };
   }, [snapshot, skipIds, props.headline]);
+  const championName = useChampionNames(headline ? [headline, ...recent] : recent);
   const headlineSeries = useMemo(() => (headline ? seriesScoreOfMatch(snapshot, headline) : null), [snapshot, headline]);
   const placement = useMemo(() => standingsOf(snapshot), [snapshot]);
   const placementGames = placementGamesOf(snapshot.group.settings);
@@ -115,6 +120,7 @@ export function Dashboard(props: {
             onPerson={props.openPerson}
             series={headlineSeries}
             upset={expectation.get(headline.id)?.upset}
+            championName={championName}
           />
         )}
         {recent.length > 0 && (
@@ -133,6 +139,7 @@ export function Dashboard(props: {
                 openMatch={props.openMatch}
                 seriesBadge={seriesBadge}
                 upset={(id) => expectation.get(id)?.upset === true}
+                championName={championName}
               />
             ) : (
               <ul className="list match-cards">
@@ -147,6 +154,7 @@ export function Dashboard(props: {
                     seriesBadge={seriesBadge(m.id)}
                     upset={expectation.get(m.id)?.upset}
                     onPerson={props.openPerson}
+                    championName={championName}
                   />
                 ))}
               </ul>
@@ -299,6 +307,7 @@ function teamInColumn(match: MatchView, column: "blue" | "red"): Team {
  * 팀 칸은 윗줄에 팀 이름, 아랫줄에 다섯 이름을 한 줄로 둔다. 이름 앞에 팀 이름을 붙이면 3명·2명으로 꺾였다.
  * 이름은 버튼이 아니라 글자다: 이름마다 44px 누르는 칸을 두면 다섯 이름이 두 줄로 꺾여 줄이 100px 넘게 높아졌다.
  * 줄 전체(48px 이상)가 누르는 영역이고, 개인 통계는 경기 상세의 이름이나 오른쪽 랭킹에서 연다.
+ * 챔피언을 기록한 사람은 이름 위에 초상화를 둔다. 옆에 두면 다섯 이름이 한 줄에 들어가지 않는다.
  * 메모는 없는 경기가 많아 칸을 두지 않는다(빈 칸이 줄줄이 생긴다). 경기 상세에서 본다.
  */
 function RecentMatchTable(props: {
@@ -308,6 +317,7 @@ function RecentMatchTable(props: {
   openMatch: (id: string) => void;
   seriesBadge: (id: string) => string | null;
   upset: (id: string) => boolean;
+  championName: (key: string) => string;
 }) {
   const team = (column: "blue" | "red"): TableColumn<MatchView> => ({
     key: column,
@@ -321,7 +331,12 @@ function RecentMatchTable(props: {
           <span className="rm-team-name">{teamName(t, m.teamASide)}</span>
           <span className="rm-names">
             {teamRoster(m, t).map((entry) => (
-              <span key={entry.participantId} className="rm-name">
+              <span
+                key={entry.participantId}
+                className="rm-name"
+                title={(entry.champion && props.championName(entry.champion)) || undefined}
+              >
+                {entry.champion && <ChampionPortrait championKey={entry.champion} size={TABLE_PORTRAIT_SIZE} />}
                 {props.nameOf(entry.participantId)}
               </span>
             ))}

@@ -2,6 +2,7 @@ import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { sessionSummary, sessionSummaryText } from "../../shared/sessionSummary";
 import { isCounted, personRecords, searchByName, todayMatches, placementGamesOf } from "../../shared/stats";
 import { mutate, newRequestId } from "../api";
+import { useChampionNames } from "../championNames";
 import { PlayerMark } from "../playerMark";
 import { formatDate, formatTime, nameMap, rateHueText, rateText, standingsOf } from "../format";
 import { MatchCard, useExpectations } from "../matchCard";
@@ -53,6 +54,7 @@ export function Today() {
     .filter((m) => m.state === "awaiting_result")
     .sort((a, b) => b.matchNo - a.matchNo);
   const today = useMemo(() => (snapshot ? todayMatches(snapshot) : []), [snapshot]);
+  const championName = useChampionNames(today);
   const todayIds = useMemo(() => new Set(today.map((m) => m.id)), [today]);
   const confirmedToday = today.filter((m) => m.state === "confirmed");
   // 오늘 마지막으로 끝낸 경기(결과 확정·결과 미입력). 있으면 주 버튼이 "다음 경기 준비"다.
@@ -299,6 +301,7 @@ export function Today() {
                 seriesBadge={seriesBadge(m.id)}
                 upset={expectation.get(m.id)?.upset}
                 onPerson={(id) => go(`/p/${id}`)}
+                championName={championName}
               />
             ))}
           </ul>

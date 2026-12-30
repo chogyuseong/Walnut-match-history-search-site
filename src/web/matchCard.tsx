@@ -30,6 +30,8 @@ import { PosLabel } from "./roleIcon";
  */
 /** 기록 카드 이름 위 초상화 폭(px). 폰에서 이름 칸이 54px이라 그보다 작아야 하고, 다른 화면 초상화(24~44px) 중 가장 작은 값에 맞췄다. */
 const CARD_PORTRAIT_SIZE = 24;
+/** 전광판 초상화 폭(px). 대신하는 작은 선수 문양(.player-mark.small)과 같아야 두 팀의 이름이 한 줄로 선다. */
+const SCOREBOARD_PORTRAIT_SIZE = 28;
 
 const UPSET_BADGE_TITLE = `팀 평균 MMR이 ${UPSET_MMR_GAP}점 이상 낮은 팀이 이겼어요`;
 
@@ -71,9 +73,10 @@ export function MatchCard(props: {
    */
   spellOutRivals?: boolean;
   /**
-   * 있으면(기록 화면) 챔피언을 기록한 사람의 이름 위에 초상화를 둔다(2026-12-13 사용자 요청, 기록 화면에서만).
-   * 챔피언 목록(src/shared/champions.ts)을 이 카드를 쓰는 모든 화면 조각에 싣지 않으려고 이름 함수를 부르는 화면에서 받는다
-   * (MatchTeams의 championName과 같은 까닭). 챔피언 이름은 화면 읽기 글과 title로만 전한다.
+   * 있으면(기록·오늘·요약 화면) 챔피언을 기록한 사람의 이름 위에 초상화를 둔다. 검색·개인 기록·비교는 전적을 보는
+   * 화면이라 두지 않는다(2026-12-30 사용자 결정). 챔피언 목록(src/shared/champions.ts)을 이 카드를 쓰는 모든 화면 조각에
+   * 싣지 않으려고 이름 함수를 부르는 화면에서 받는다(MatchTeams의 championName과 같은 까닭). 이름은 화면 읽기 글과
+   * title로만 전하고, 아직 못 받아 빈 글자여도(championNames.ts) 초상화는 그린다.
    */
   championName?: (key: string) => string;
   /** 있으면(기록 화면) 목록이 열릴 때 이 순번대로 차례로 올라온다. */
@@ -213,19 +216,20 @@ function TeamLine(props: {
       {teamRoster(match, team).map((entry) => {
         const name = props.nameOf(entry.participantId);
         const position = entry.position ? POSITION_LABEL[entry.position] : null;
-        const champion = entry.champion && props.championName ? props.championName(entry.champion) : null;
+        const champion = props.championName ? entry.champion : undefined;
+        const championLabel = champion && props.championName!(champion);
         const who = position && !props.withPositions ? `${position} ${name}` : name;
         return (
           <button
             key={entry.participantId}
             type="button"
             className={`mc-name${props.highlight.has(entry.participantId) ? " is-me" : ""}${champion ? " with-champ" : ""}`}
-            title={champion ? `${who} · ${champion}` : who}
+            title={championLabel ? `${who} · ${championLabel}` : who}
             onClick={() => props.onPerson(entry.participantId)}
           >
-            {champion && <ChampionPortrait championKey={entry.champion!} size={CARD_PORTRAIT_SIZE} />}
+            {champion && <ChampionPortrait championKey={champion} size={CARD_PORTRAIT_SIZE} />}
             <span className="mc-name-text">{name}</span>
-            {champion && <span className="sr-only"> 챔피언 {champion}</span>}
+            {championLabel && <span className="sr-only"> 챔피언 {championLabel}</span>}
           </button>
         );
       })}
@@ -241,6 +245,7 @@ function TeamLine(props: {
  * - 포지션이 모두 있으면 가운데 라인 칸을 두고 라인끼리 마주 세운다. 없으면 라인 칸 없이 두 줄로만 나눈다.
  *   라인 칸은 두 팀 group 사이에 따로 두어(읽지 않음) 팀 group 안에는 그 팀 이름만 들어간다.
  * - 가운데 숫자는 시리즈 점수(seriesScoreOfMatch)이고, 시리즈가 아니면 숫자 없이 승패만 쓴다.
+ * - 챔피언을 기록한 사람은 선수 문양 자리에 초상화가 온다. 크기가 같아 이름 칸 폭은 그대로다.
  */
 export function MatchScoreboard(props: {
   match: MatchView;
@@ -251,6 +256,7 @@ export function MatchScoreboard(props: {
   /** 이 경기의 시리즈 이름과 팀별 시리즈 승수. 없으면 가운데 숫자를 그리지 않는다. */
   series: { title: string; wins: Record<Team, number> } | null;
   upset?: boolean;
+  championName: (key: string) => string;
 }) {
   const { match, series } = props;
   // 팀 A가 레드인 경기만 B를 왼쪽에 둔다(블루가 늘 왼쪽). 진영 미상은 A가 왼쪽.
@@ -277,16 +283,24 @@ export function MatchScoreboard(props: {
       >
         {teamRoster(match, t).map((entry) => {
           const name = props.nameOf(entry.participantId);
+          const who = entry.position && !withPositions ? `${POSITION_LABEL[entry.position]} ${name}` : name;
+          const champion = entry.champion && props.championName(entry.champion);
+          const mark = <PlayerMark name={name} size="small" />;
           return (
             <button
               key={entry.participantId}
               type="button"
               className="sb-name"
-              title={entry.position && !withPositions ? `${POSITION_LABEL[entry.position]} ${name}` : name}
+              title={champion ? `${who} · ${champion}` : who}
               onClick={() => props.onPerson(entry.participantId)}
             >
-              <PlayerMark name={name} size="small" />
+              {entry.champion ? (
+                <ChampionPortrait championKey={entry.champion} size={SCOREBOARD_PORTRAIT_SIZE} instead={mark} />
+              ) : (
+                mark
+              )}
               <span className="sb-name-text">{name}</span>
+              {champion && <span className="sr-only"> 챔피언 {champion}</span>}
             </button>
           );
         })}

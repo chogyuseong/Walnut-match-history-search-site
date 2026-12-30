@@ -107,6 +107,48 @@ test("예시 모임: 표가 열리고 승률로 정렬되며, 줄을 펼치면 �
   await expect(table.locator(".ct-name", { hasText: "아리" })).toHaveCount(0);
 });
 
+for (const width of [360, 1440])
+  test(`플레이어 티어: 전체가 기본이고, 고르면 그 티어 사람들이 쓴 챔피언만 남는다 (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/#/demo/champions");
+    const picker = page.getByRole("combobox", { name: "플레이어 티어" });
+    await expect(picker).toHaveValue("all");
+    await expect(picker.locator("option").first()).toHaveText("전체");
+    const names = () => page.locator(".ct-main .ct-name").allInnerTexts();
+    const everyone = await names();
+
+    const tiers = picker.locator("option:not([disabled]):not([value=all])");
+    expect(await tiers.count()).toBeGreaterThan(1);
+    for (const tier of await tiers.all()) {
+      const [name, count] = (await tier.innerText()).split(" · ");
+      await picker.selectOption((await tier.getAttribute("value"))!);
+      await expect(page.getByRole("status").filter({ hasText: `지금 MMR이 ${name}인 ${count}이 쓴 챔피언만` })).toBeVisible();
+      const some = await names();
+      expect(some.length).toBeLessThanOrEqual(everyone.length);
+      for (const champion of some) expect(everyone).toContain(champion);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    }
+    await picker.selectOption("all");
+    await expect.poll(names).toEqual(everyone);
+  });
+
+/** 막아 둔 초상화를 빈 그림으로 바꿔, 불러오기에 성공한 모습을 본다. */
+async function servePortraits(page: Page) {
+  await page.unroute("**/ddragon.leagueoflegends.com/**");
+  await page.route("**/ddragon.leagueoflegends.com/**", (route) =>
+    route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"/>' }),
+  );
+}
+
+test("요약 화면: 최근 경기 카드와 PC 표에 챔피언 초상화가 보인다", async ({ page }) => {
+  await servePortraits(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#/demo");
+  await expect(page.locator(".dash-recent .with-champ .champ-portrait").first()).toBeAttached();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.locator(".recent-table .rm-name .champ-portrait").first()).toBeAttached();
+});
+
 test("운영자: 빈 상태 → 빠진 경기에 챔피언을 기록하면 티어 화면에 반영되고, 조회 링크에서도 열린다", async ({ page, browser }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const s = await setup(page);
@@ -138,6 +180,12 @@ test("운영자: 빈 상태 → 빠진 경기에 챔피언을 기록하면 티�
   await dialog.getByRole("button", { name: "챔피언 저장" }).click();
   await expect(dialog).toBeHidden();
 
+  // 방금 기록한 챔피언이 오늘의 결과 카드에 바로 보인다.
+  await page.goto("/#/");
+  const today = page.getByRole("region", { name: "오늘의 결과" });
+  await expect(today.locator('.mc-name[title="선수01 · 아리"]')).toBeVisible();
+  await expect(today.locator(".with-champ")).toHaveCount(1);
+
   await page.goto("/#/champions");
   await expect(page.getByText("챔피언 기록 1 / 1경기")).toBeVisible();
   // 1판이라 티어 없이 "기록 부족" 묶음에 들어간다.
@@ -155,5 +203,14 @@ test("운영자: 빈 상태 → 빠진 경기에 챔피언을 기록하면 티�
   await expect(guest).toHaveURL(new RegExp(`#/v/${token}/champions$`));
   await expect(guest.getByRole("region", { name: "기록 부족" }).locator(".ct-name", { hasText: "아리" })).toBeVisible();
   await expect(guest.getByRole("button", { name: /빠진 경기 채우기/ })).toHaveCount(0);
+
+  // 요약의 전광판: 그림을 못 받으면 선수 문양이 그대로 남고, 받으면 기록한 한 사람만 초상화로 바뀐다.
+  await guest.goto(`/#/v/${token}/home`);
+  await expect(guest.locator('.sb-name[title="선수01 · 아리"]')).toBeVisible();
+  await expect(guest.locator(".sb-name .player-mark")).toHaveCount(10);
+  await servePortraits(guest);
+  await guest.reload();
+  await expect(guest.locator(".sb-name .champ-portrait")).toHaveCount(1);
+  await expect(guest.locator(".sb-name .player-mark")).toHaveCount(9);
   await guest.context().close();
 });

@@ -12,7 +12,11 @@ import {
 } from "../src/shared/championTier";
 import { CHAMPIONS, championInitial } from "../src/shared/champions";
 import { buildDemoSnapshot } from "../src/shared/demo";
+import { ratingTierMembers } from "../src/shared/ranking";
+import { computeRatings, RATING_TIERS, ratingOptionsOf, ratingTierOf } from "../src/shared/rating";
 import { DEFAULT_SETTINGS, POSITIONS, type MatchView, type Snapshot, type Team } from "../src/shared/types";
+import { placementGamesOf } from "../src/shared/stats";
+import { DEFAULT_TITLE_BANDS, standings } from "../src/shared/titles";
 import { championPortraitUrl } from "../src/web/portraits";
 
 // 챔피언 티어(src/shared/championTier.ts)와 초상화 주소(src/web/portraits.ts).
@@ -285,6 +289,46 @@ describe("챔피언 티어 계산", () => {
     expect(result.few.length).toBeGreaterThan(0);
     expect(new Set(result.rows.map((r) => r.tier)).size).toBeGreaterThanOrEqual(4);
     for (const m of demo.matches) for (const r of m.roster) if (r.champion) expect(CHAMPIONS.some((c) => c.key === r.champion)).toBe(true);
+  });
+});
+
+describe("플레이어 티어로 거르기", () => {
+  it("고른 사람이 쓴 칸만 세고, 입력률의 분자·분모는 그대로다", () => {
+    const snapshot = snap([
+      game(1, ["Garen", "Ahri", undefined, undefined, undefined, "Garen"], { winner: "A" }),
+      game(2, ["Garen", undefined, undefined, undefined, undefined, "Darius"], { winner: "B" }),
+      game(3, [undefined, "Ahri"], { winner: "A" }),
+      game(4, []),
+    ]);
+    const result = championTiers(snapshot, { ...all, people: new Set(["p0", "p5"]), minGames: 1 });
+    const rowOf = (key: string) => [...result.rows, ...result.few].find((row) => row.key === key);
+    expect(rowOf("Garen")).toMatchObject({ games: 3, wins: 1, pickRate: 1 });
+    expect(rowOf("Darius")).toMatchObject({ games: 1, wins: 1, pickRate: 0.5 });
+    // 정글 p1만 쓴 아리는 이 사람들의 기록이 아니다.
+    expect(rowOf("Ahri")).toBeUndefined();
+    expect(result).toMatchObject({ recordedMatches: 3, countedMatches: 4, pickBase: 2 });
+    expect(championTiers(snapshot, { ...all, people: new Set() }).rows).toEqual([]);
+  });
+
+  it("예시 모임: 티어마다 나눈 판 수에 배치 중인 사람의 판을 더하면 전체와 같다", () => {
+    const snapshot = buildDemoSnapshot();
+    const { settings } = snapshot.group;
+    const table = computeRatings(snapshot.matches, ratingOptionsOf(settings));
+    const placement = standings(snapshot.matches, DEFAULT_TITLE_BANDS, placementGamesOf(settings));
+    const members = ratingTierMembers(table, placement);
+    const placed = [...members.values()].flatMap((people) => [...people]);
+    expect(new Set(placed).size).toBe(placed.length);
+    for (const [key, people] of members)
+      for (const id of people) expect(ratingTierOf(table.get(id)!.rating, true)!.key).toBe(key);
+
+    const still = new Set([...table.keys()].filter((id) => !placed.includes(id)));
+    const games = (people?: ReadonlySet<string>) => {
+      const { rows, few } = championTiers(snapshot, { ...all, people });
+      return [...rows, ...few].reduce((sum, row) => sum + row.games, 0);
+    };
+    const byTier = RATING_TIERS.reduce((sum, tier) => sum + games(members.get(tier.key) ?? new Set()), 0);
+    expect(byTier).toBeGreaterThan(0);
+    expect(byTier + games(still)).toBe(games());
   });
 });
 

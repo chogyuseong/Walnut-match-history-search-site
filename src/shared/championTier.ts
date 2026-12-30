@@ -66,7 +66,7 @@ export interface ChampionTierRow {
   rank: number | null;
   /** 판 수가 많은 사람부터. */
   players: ChampionPlayer[];
-  /** 라인별 판 수(라인 필터와 상관없이 범위 안 전체). 포지션 없이 기록된 판은 noLane. */
+  /** 라인별 판 수(라인 필터와 상관없이 범위 안 전체, 사람 필터는 따른다). 포지션 없이 기록된 판은 noLane. */
   lanes: { position: Position; games: number }[];
   noLane: number;
   /** 이 챔피언이 나온 경기, 최근 것부터 RECENT_MATCHES개. */
@@ -83,11 +83,11 @@ export interface ChampionTierResult {
   rows: ChampionTierRow[];
   /** 최소 판 수 미만, 판 수 많은 순. */
   few: ChampionTierRow[];
-  /** 범위 안의 확정 경기 수(라인 필터와 상관없다). 입력률의 분모. */
+  /** 범위 안의 확정 경기 수(라인·사람 필터와 상관없다). 입력률의 분모. */
   countedMatches: number;
   /** 그중 챔피언이 하나라도 기록된 경기 수. 입력률의 분자. */
   recordedMatches: number;
-  /** 픽률의 분모: 라인 필터가 있으면 그 라인에 챔피언이 기록된 경기 수, 없으면 recordedMatches. */
+  /** 픽률의 분모: 고른 라인·사람 가운데 챔피언이 기록된 칸이 있는 경기 수. 아무것도 고르지 않으면 recordedMatches. */
   pickBase: number;
 }
 
@@ -119,9 +119,10 @@ interface Tally {
   recent: { id: string; wins: number; losses: number }[];
 }
 
+/** people이 있으면 그 사람들이 쓴 칸만 센다(플레이어 티어로 거르기, ranking.ts ratingTierMembers). */
 export function championTiers(
   snapshot: Snapshot,
-  options: { scope: Scope; lane: LaneFilter; minGames?: number },
+  options: { scope: Scope; lane: LaneFilter; people?: ReadonlySet<string>; minGames?: number },
 ): ChampionTierResult {
   const minGames = options.minGames ?? TIER_MIN_GAMES;
   const counted = matchesInScope(snapshot, options.scope).filter(isCounted).sort(newestFirst);
@@ -130,9 +131,11 @@ export function championTiers(
   let pickBase = 0;
 
   for (const match of counted) {
-    const recorded = match.roster.filter((r) => r.champion);
-    if (recorded.length === 0) continue;
+    const allRecorded = match.roster.filter((r) => r.champion);
+    if (allRecorded.length === 0) continue;
     recordedMatches += 1;
+    const { people } = options;
+    const recorded = people ? allRecorded.filter((r) => people.has(r.participantId)) : allRecorded;
     const inLane = options.lane === "all" ? recorded : recorded.filter((r) => r.position === options.lane);
     if (inLane.length > 0) pickBase += 1;
     for (const entry of recorded) {

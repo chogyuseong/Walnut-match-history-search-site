@@ -242,7 +242,12 @@
   flex-wrap: wrap;
   gap: 0 var(--space-2);
 }
+/* 초상화는 이름 위. 한 팀에서 몇 명만 기록했어도 이름이 같은 줄에 서게 아래로 맞춘다. */
 .rm-name {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-1);
   font-size: var(--text-label);
   white-space: nowrap;
 }
@@ -580,6 +585,9 @@
   }
   .ct-lanes {
     order: 2;
+  }
+  .ct-player-tier {
+    order: 3;
   }
 }
 @media (max-width: 480px) {

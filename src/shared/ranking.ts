@@ -9,6 +9,7 @@ import {
   type RatingOptions,
   type RatingTable,
   type RatingTier,
+  type RatingTierKey,
 } from "./rating";
 import { isCounted, localDate, personRecords, type Placement, type Tally } from "./stats";
 import type { MatchView } from "./types";
@@ -113,6 +114,26 @@ export function ratingTierCounts(
     if (tier) counts.set(tier, (counts.get(tier) ?? 0) + 1);
   }
   return RATING_TIERS.filter((tier) => counts.has(tier)).map((tier) => ({ tier, count: counts.get(tier)! }));
+}
+
+/**
+ * 티어 → 지금 그 티어인 사람들(챔피언 티어 화면의 "플레이어 티어" 고르기). 배치 중인 사람은 티어가 없어 어디에도 없다.
+ * 경기 당시가 아니라 지금 MMR로 나눈다: 랭킹 화면에서 골드로 보이는 사람이 여기서도 골드여야 하고, 당시 MMR로 나누면
+ * 한 사람의 판이 여러 티어로 흩어져 가뜩이나 적은 표본이 더 잘게 쪼개진다.
+ */
+export function ratingTierMembers(
+  table: RatingTable,
+  placement: ReadonlyMap<string, Placement>,
+): ReadonlyMap<RatingTierKey, ReadonlySet<string>> {
+  const members = new Map<RatingTierKey, Set<string>>();
+  for (const [id, { rating }] of table) {
+    const tier = ratingTierOf(rating, rankingGroup(placement, id) !== STILL_PLACING);
+    if (!tier) continue;
+    const people = members.get(tier.key);
+    if (people) people.add(id);
+    else members.set(tier.key, new Set([id]));
+  }
+  return members;
 }
 
 /**

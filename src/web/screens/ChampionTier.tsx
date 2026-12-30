@@ -15,10 +15,12 @@ import {
   type Tier,
 } from "../../shared/championTier";
 import { championInitial, championName, INITIAL_GROUPS, searchChampions } from "../../shared/champions";
+import { ratingTierMembers } from "../../shared/ranking";
+import { computeRatings, RATING_TIERS, ratingOptionsOf, type RatingTierKey } from "../../shared/rating";
 import { fractionPercent, ratePercent, roundRatio, type Scope } from "../../shared/stats";
 import { POSITIONS, type Snapshot } from "../../shared/types";
 import { ChampionPortrait } from "../championPortrait";
-import { formatDate, nameMap, POSITION_LABEL, rateHueText, rateText } from "../format";
+import { formatDate, nameMap, POSITION_LABEL, rateHueText, rateText, standingsOf } from "../format";
 import { DataTable, type TableColumn } from "../dataTable";
 import { useSeenCards } from "../motionParts";
 import { FilterBar, Help, InfoTip, ScreenHead, StatCard, useMediaQuery, type SortState } from "../screenKit";
@@ -33,7 +35,7 @@ import "../styles/15-rank-table-extras.css";
  * 챔피언 티어(#/champions, 모임 링크·예시 모임은 …/champions). 계산은 src/shared/championTier.ts.
  * 전적 사이트의 챔피언 티어 화면 구조(왼쪽 초성별 챔피언 격자 + 오른쪽 정렬 표)를 따르되, 이 모임은 운영자가 손으로 넣은
  * 기록만 있으므로 머리에 입력률("챔피언 기록 34 / 111경기")을 늘 보여 주고 운영자에게는 빠진 경기로 가는 길을 둔다.
- * 틀: 화면 머리 → 필터 줄(범위·라인·검색) → 요약 카드 → [왼쪽 격자 | 오른쪽 표 + 기록 부족 표].
+ * 틀: 화면 머리 → 필터 줄(범위·라인·플레이어 티어·검색) → 요약 카드 → [왼쪽 격자 | 오른쪽 표 + 기록 부족 표].
  * 1200px 미만은 한 단이고 격자는 접어 둔다(검색 칸이 같은 일을 한다). 두 단 기준은 styles.css .ct-body와 같이 바꾼다.
  * 해외 전적 사이트(deeplol) 표를 참고해 이름 옆 주 라인 아이콘, "판" 열의 승·패 수 막대, 라인 탭의 라인 비율을 더했다(2026-12-13).
  */
@@ -59,6 +61,7 @@ export function ChampionTier(props: {
   const { snapshot } = props;
   const [scope, setScope] = useState<Scope>({ kind: "all" });
   const [lane, setLane] = useState<LaneFilter>("all");
+  const [chosenTier, setChosenTier] = useState<RatingTierKey | "all">("all");
   const [query, setQuery] = useState("");
   const tableJump = useSearchJump<HTMLElement>();
   const screen = useSeenCards<HTMLDivElement>(".ct-table tbody > tr");
@@ -68,7 +71,14 @@ export function ChampionTier(props: {
   const [open, setOpen] = useState<string | null>(null);
   const narrow = useMediaQuery("(max-width: 1199px)");
   const nameOf = useMemo(() => nameMap(snapshot), [snapshot]);
-  const result = useMemo(() => championTiers(snapshot, { scope, lane }), [snapshot, scope, lane]);
+  const tierMembers = useMemo(
+    () => ratingTierMembers(computeRatings(snapshot.matches, ratingOptionsOf(snapshot.group.settings)), standingsOf(snapshot)),
+    [snapshot],
+  );
+  // 보고 있는 동안 새 경기가 들어와 고른 티어에 아무도 남지 않으면 전체로 본다.
+  const people = chosenTier === "all" ? undefined : tierMembers.get(chosenTier);
+  const playerTier = people ? RATING_TIERS.find((tier) => tier.key === chosenTier)! : null;
+  const result = useMemo(() => championTiers(snapshot, { scope, lane, people }), [snapshot, scope, lane, people]);
   const missing = useMemo(
     () => (props.operator ? latestMatchWithoutChampions(snapshot.matches) : null),
     [snapshot, props.operator],
@@ -269,7 +279,7 @@ export function ChampionTier(props: {
     <div className="screen page-wide champ-tier" ref={screen}>
       {head}
 
-      <FilterBar label="챔피언 티어 거르기" meta={`${result.rows.length + result.few.length}개 챔피언`}>
+      <FilterBar label="챔피언 티어 거르기">
         <ScopePicker snapshot={snapshot} scope={scope} onChange={setScope} />
         <div className="segmented ct-lanes" role="group" aria-label="라인">
           {LANES.map((item) => (
@@ -283,6 +293,23 @@ export function ChampionTier(props: {
             </button>
           ))}
         </div>
+        <label className="ct-player-tier">
+          플레이어 티어
+          <select
+            value={playerTier?.key ?? "all"}
+            onChange={(e) => setChosenTier(e.target.value as RatingTierKey | "all")}
+          >
+            <option value="all">전체</option>
+            {RATING_TIERS.map((tier) => {
+              const count = tierMembers.get(tier.key)?.size ?? 0;
+              return (
+                <option key={tier.key} value={tier.key} disabled={count === 0}>
+                  {tier.name} · {count}명
+                </option>
+              );
+            })}
+          </select>
+        </label>
         <input
           type="search"
           className="filter-search"
@@ -294,6 +321,11 @@ export function ChampionTier(props: {
           onKeyDown={tableJump.onSearchKey}
         />
       </FilterBar>
+      {playerTier && (
+        <p className="hint" role="status">
+          지금 MMR이 {playerTier.name}인 {people!.size}명이 쓴 챔피언만 세었어요. 배치 중인 사람은 티어가 없어 전체에서만 보여요.
+        </p>
+      )}
 
       <section aria-label="챔피언 요약">
         <h2 className="sr-only">요약</h2>
@@ -324,7 +356,7 @@ export function ChampionTier(props: {
         </div>
         {/* 입력률은 표의 믿을 만한 정도를 알리는 보조 정보라 요약 카드(최대 셋)에서 이 줄로 내렸다. */}
         <p className="hint">
-          챔피언 입력률 {result.countedMatches === 0 ? 0 : roundRatio(result.recordedMatches, result.countedMatches)}% · 기록된 경기{" "}
+          {result.rows.length + result.few.length}개 챔피언 · 챔피언 입력률 {result.countedMatches === 0 ? 0 : roundRatio(result.recordedMatches, result.countedMatches)}% · 기록된 경기{" "}
           {result.recordedMatches} / {result.countedMatches}
         </p>
       </section>
@@ -345,7 +377,7 @@ export function ChampionTier(props: {
           {result.recordedMatches === 0 ? (
             <p className="hint">이 범위에는 챔피언이 기록된 경기가 없어요.</p>
           ) : rows.length === 0 && few.length === 0 ? (
-            <p className="hint">{found ? "맞는 챔피언이 없어요." : "이 라인에 기록된 챔피언이 없어요."}</p>
+            <p className="hint">{found ? "맞는 챔피언이 없어요." : "고른 조건에 기록된 챔피언이 없어요."}</p>
           ) : (
             <>
               {rows.length > 0 ? (
@@ -365,7 +397,7 @@ export function ChampionTier(props: {
           )}
           <Help label="티어 매기는 법">
             챔피언을 기록한 확정 경기만 세어요. 픽률은 그 챔피언이 나온 경기 수를 챔피언이 하나라도 기록된 경기 수로 나눈
-            값이에요(라인을 고르면 그 라인에 기록된 경기 수로 나눠요). 티어 점수는 승률에 50% 승률의 가상 경기{" "}
+            값이에요(라인이나 플레이어 티어를 고르면 거기에 기록된 경기 수로 나눠요). 티어 점수는 승률에 50% 승률의 가상 경기{" "}
             {TIER_PRIOR_GAMES}판을 더한 보정 승률에 픽률 × {TIER_PICK_WEIGHT}를 더한 값이에요. 그래서 2판 2승이 20판 13승보다
             위에 오지 않아요. 점수 {TIER_CUTS.map((cut) => `${fractionPercent(cut)}%`).join(" · ")} 이상이 1~4티어이고 그
             아래는 5티어예요. 1티어는 {TIER_TOP_MIN_GAMES}판 이상만 받고, 그보다 적으면 점수가 높아도 2티어예요.{" "}
