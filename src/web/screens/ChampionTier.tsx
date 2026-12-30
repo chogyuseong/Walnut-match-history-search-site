@@ -334,6 +334,7 @@ export function ChampionTier(props: {
         <div className="stat-cards ct-cards">
           <StatCard
             title="점수 1위"
+            className={top ? "ct-lead-card" : undefined}
             order={0}
             lead={top ? <ChampLabel championKey={top.key} /> : undefined}
             value={top ? rateText(top.wins, top.games) : "—"}
@@ -440,7 +441,7 @@ function ChampLabel(props: { championKey: string }) {
   return (
     <span className="ct-label">
       <ChampionPortrait championKey={props.championKey} size={24} />
-      {championName(props.championKey)}
+      <span className="ct-label-name">{championName(props.championKey)}</span>
     </span>
   );
 }

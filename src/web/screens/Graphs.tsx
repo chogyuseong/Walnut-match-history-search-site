@@ -6,7 +6,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { isCounted, localDate, matchesInScope, personRecordsByLine, placementGamesOf, scopeLabel as scopeLabelOf, playerLineMatrix, ratePercent, sideTotals, SMALL_SAMPLE, type PersonRecord } from "../../shared/stats";
 import { POSITIONS, type Position, type Snapshot } from "../../shared/types";
 import { nameMap, percentText, POSITION_LABEL, standingsOf } from "../format";
-import { BackLink, FilterBar, InfoTip, ScreenHead } from "../screenKit";
+import { BackLink, FilterBar, InfoTip, ScreenHead, useMediaQuery } from "../screenKit";
 import { ScopeBasis, ScopePicker, scopeSuffix, useRouteScope } from "../routeScope";
 import { useExpectations } from "../matchCard";
 import { fairnessReport } from "../../shared/upset";
@@ -41,6 +41,7 @@ import { MatrixTable, RateBar, standingText, StepLegend } from "./graphBars";
 import { CommentaryCard } from "./graphCommentary";
 import { FairnessSection } from "./graphFairness";
 import { PlayerProfile } from "./graphProfile";
+import "../styles/25-graphs-wide.css";
 
 /** 보기 전환: 한 번에 하나만 전체 폭으로 그린다(2026-11-08 재구성). */
 type View = "people" | "matrix" | "lines" | "race" | "shape" | "activity";
@@ -113,6 +114,7 @@ export function Graphs(props: {
   // 순위 변동·달력은 그 보기를 열었을 때만 계산한다(경기 수 × 사람 수라 다른 보기에서는 아깝다).
   const ratings = useMemo(() => computeRatings(snapshot.matches, ratingOptionsOf(snapshot.group.settings)), [snapshot]);
   const attendance = useMemo(() => attendanceReport(scoped, timeZone), [scoped, timeZone]);
+  const wide = useMediaQuery("(min-width: 1200px)");
   const stories = useMemo(
     () => storyCards({ scoped, expectations, attendance, ratings, nameOf, picked: playerId || null }),
     [scoped, expectations, attendance, ratings, nameOf, playerId],
@@ -349,10 +351,12 @@ export function Graphs(props: {
         </p>
       </section>
       )}
+      {/* PC에서는 이야기 카드가 먼저다. 코멘트가 길어 그 아래 두면 첫 화면에 글만 남는다. */}
+      {wide && <StoryStrip cards={stories} picked={playerId} onPick={choosePlayer} nameOf={nameOf} />}
       {groupNotes && <CommentaryCard notes={groupNotes} snapshot={snapshot} openMatch={props.openMatch} />}
 
       {/* ─ 이야기 띠: 범위 안 유효 경기 5개부터. 카드를 누르면 그 사람을 고른다 ─ */}
-      <StoryStrip cards={stories} picked={playerId} onPick={choosePlayer} />
+      {!wide && <StoryStrip cards={stories} picked={playerId} onPick={choosePlayer} />}
 
       {/* ─ 섞기 공정성: 늘 모임 전체(고른 사람과 무관) ─ */}
       <FairnessSection fairness={fairness} />

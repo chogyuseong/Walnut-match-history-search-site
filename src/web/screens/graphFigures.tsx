@@ -9,6 +9,7 @@ import {
 import { ratePercent, SMALL_SAMPLE } from "../../shared/stats";
 import { POSITION_LABEL } from "../format";
 import { rise } from "../motionParts";
+import { PlayerMark } from "../playerMark";
 import { RoleIcon } from "../roleIcon";
 
 /**
@@ -46,7 +47,13 @@ function useWidth<T extends HTMLElement>(fallback: number): [RefObject<T | null>
 // ---------------------------------------------------------------------------
 // 이야기 띠: 카드 2~4장. 누르면 카드의 첫 사람을 "고른 플레이어"로(Graphs의 choosePlayer).
 
-export function StoryStrip(props: { cards: StoryCard[]; picked: string; onPick: (id: string) => void }) {
+export function StoryStrip(props: {
+  cards: StoryCard[];
+  picked: string;
+  onPick: (id: string) => void;
+  /** 있으면(PC) 누르면 열리는 사람의 문양을 앞에 둔다. 좁은 화면은 카드가 두 칸이라 문양까지 넣으면 글이 네 줄이 된다. */
+  nameOf?: (id: string) => string;
+}) {
   if (props.cards.length === 0) return null;
   return (
     <section className="story-strip" aria-label="이번 범위 이야기">
@@ -62,6 +69,7 @@ export function StoryStrip(props: { cards: StoryCard[]; picked: string; onPick: 
                 title="누르면 이 사람을 플레이어로 골라요"
                 onClick={() => props.onPick(card.people[0]!)}
               >
+                {props.nameOf && <PlayerMark name={props.nameOf(card.people[0]!)} />}
                 <span className="tile-label">{card.label}</span>
                 <strong>{card.text}</strong>
               </button>

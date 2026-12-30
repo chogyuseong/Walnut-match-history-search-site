@@ -172,6 +172,23 @@
     }
   }
 
+  /* 경기 카드: 이름을 뺀 카드 전체가 누르는 자리(.mc-main::after)라 어디에 올려도 떠오른다. 이름 위에서는 카드가 아니라
+     그 사람의 초상화가 커져, 누르면 경기가 열릴지 사람이 열릴지 미리 보인다. */
+  .match-card {
+    transition: transform var(--motion-move) var(--ease-out);
+  }
+  .mc-name .champ-portrait {
+    transition: transform var(--motion-move) var(--ease-spring);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .match-card:has(.mc-main:hover) {
+      transform: translateY(-2px);
+    }
+    .mc-name:hover .champ-portrait {
+      transform: scale(1.12);
+    }
+  }
+
   /* 접는 상자·펼친 설명·펼친 추이: 내용이 머리 아래에서 내려오며 나타난다. 높이는 움직이지 않는다(6절). */
   details[open] > :not(summary),
   .info-tip-body,

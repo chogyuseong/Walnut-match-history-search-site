@@ -581,3 +581,36 @@ test("랭킹 1위 추이는 1200px부터 카드 안에 보인다", async ({ page
   await expect(trend).toBeVisible();
   await noHorizontalOverflow(page, "랭킹 1200");
 });
+
+test("PC 분석·챔피언·개인 기록: 1200px부터 배치가 바뀌고 그 아래는 그대로다", async ({ page }) => {
+  // 분석: 이야기 카드가 긴 코멘트보다 먼저 온다(1199px에서는 코멘트 다음).
+  const storyFirst = () =>
+    page.evaluate(() => {
+      const story = document.querySelector(".story-strip")!;
+      const notes = document.querySelector(".commentary")!;
+      return Boolean(story.compareDocumentPosition(notes) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.goto("/#/demo/graphs");
+  await expect(page.locator(".story-card .player-mark")).toHaveCount(4);
+  expect(await storyFirst()).toBe(true);
+  await page.setViewportSize({ width: 1199, height: 900 });
+  await expect(page.locator(".story-card .player-mark")).toHaveCount(0);
+  expect(await storyFirst()).toBe(false);
+
+  // 챔피언: 점수 1위의 초상화.
+  await page.goto("/#/demo/champions");
+  const lead = page.locator(".ct-lead-card .champ-portrait");
+  await expect(lead).toHaveCSS("width", "24px");
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await expect(lead).toHaveCSS("width", "120px");
+
+  // 개인 기록: 최근 경기 다섯이 한 줄에 선다.
+  await page.goto("/#/demo/p/demo-p03");
+  const recent = page.locator(".recent-strip > li");
+  await expect(recent).toHaveCount(5);
+  const rowsOf = () => recent.evaluateAll((items) => new Set(items.map((item) => (item as HTMLElement).offsetTop)).size);
+  expect(await rowsOf()).toBe(1);
+  await page.setViewportSize({ width: 1199, height: 900 });
+  expect(await rowsOf()).toBe(5);
+});

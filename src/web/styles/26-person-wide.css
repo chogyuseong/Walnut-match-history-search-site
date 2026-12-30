@@ -1,0 +1,32 @@
+/* 개인 기록(screens/Person.tsx)의 PC 배치. 1200px 아래에서는 아무것도 바꾸지 않는다. */
+@media (min-width: 1200px) {
+  /* 폭은 두 배가 됐는데 높이가 폰과 같으면 오르내림이 납작한 선으로 보인다. */
+  .person-summary .trend svg {
+    height: 128px;
+  }
+  /* 최근 경기 다섯: 줄로 두면 왼쪽 날짜와 오른쪽 승패 사이가 900px 비었다. 한 판을 다섯 칸으로 나누고 왼쪽이 최근이다.
+     칸 수는 Person.tsx RECENT_PREVIEW와 같아야 한다. 경기가 적으면 남는 칸은 빈 채로 둔다. */
+  .recent-strip {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .recent-strip.list-card > li > .list-row {
+    height: 100%;
+    border-width: 0;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: var(--space-4) var(--space-5);
+    color: var(--ih-text-secondary);
+  }
+  .recent-strip.list-card > li + li > .list-row {
+    border-left-width: 1px;
+  }
+  .recent-strip .stat {
+    color: var(--ih-text);
+    font-size: var(--text-section);
+  }
+  .recent-strip .form-dot {
+    font-size: inherit;
+  }
+}

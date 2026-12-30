@@ -37,6 +37,7 @@ import { MatchCard, useExpectations, useLaneRivals } from "../matchCard";
 import { useRowSlide, useSeenCards } from "../motionParts";
 import { SectionJump, type JumpTarget } from "../sectionJump";
 import "../styles/21-section-jump.css";
+import "../styles/26-person-wide.css";
 import { useSeriesBadges } from "../seriesPanel";
 import { BackLink, Help, ScreenHead, FilterBar } from "../screenKit";
 import { FormDots, Meter, RateBar, RateRing, WinLossBar } from "../rateMeters";
@@ -530,7 +531,7 @@ export function Person(props: {
       {detail.matches.length > 0 && (
         <section className="full" aria-label="최근 경기">
           <h2>최근 경기</h2>
-          <ul className="list list-card">
+          <ul className="list list-card recent-strip">
             {detail.matches.slice(0, RECENT_PREVIEW).map((m) => {
               const seat = m.roster.find((r) => r.participantId === participantId);
               const won = seat !== undefined && seat.team === m.winnerTeam;

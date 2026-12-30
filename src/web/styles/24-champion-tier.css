@@ -22,6 +22,55 @@
 .champ-coverage strong {
   color: var(--ih-text);
 }
+@media (min-width: 1200px) {
+  /* 점수 1위가 주인공이고, 티어 분포는 다섯 티어 개수가 한 줄에 들어갈 만큼은 넓어야 한다. */
+  .ct-cards {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.4fr);
+  }
+  /* 1위 초상화를 카드 왼쪽에 세운다. 초상화와 이름이 .stat-card-lead 안에 함께 있어 두 겹을 풀어 카드의 격자에 놓는다.
+     원본이 120px이라 그보다 키우면 흐려진다. */
+  .ct-lead-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    column-gap: var(--space-5);
+  }
+  .ct-lead-card:has(.champ-portrait) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .ct-lead-card :is(.stat-card-lead, .ct-label) {
+    display: contents;
+  }
+  .ct-lead-card .champ-portrait {
+    grid-row: 1 / span 4;
+    align-self: center;
+    width: 120px;
+    height: 120px;
+    border-radius: var(--radius-control);
+  }
+  .ct-lead-card > :is(.stat-card-title, .stat-card-value, .stat-card-rows),
+  .ct-lead-card .ct-label-name {
+    grid-column: -2 / -1;
+  }
+  .ct-lead-card .ct-label-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-section);
+    font-weight: 500;
+  }
+}
+/* 누를 수 있는 칸과 줄만 초상화가 커진다. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.ct-cell, .ct-table) .champ-portrait {
+    transition: transform var(--motion-move) var(--ease-spring);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :is(.ct-cell:not(:disabled), .ct-table tr.is-clickable):hover .champ-portrait {
+      transform: scale(1.12);
+    }
+  }
+}
 .ct-body {
   display: grid;
   gap: var(--space-4);
