@@ -276,16 +276,22 @@ test("준비 화면 추가 기능(390px): 대기자 교체 · 예상 승률 판(
   await expect(forecast).toContainText("아직 MMR이 쌓이지 않아 예상이 정확하지 않아요");
   await expect(forecast).toContainText("팀 평균 MMR 1200 : 1200 · 배치 완료 0/10명");
 
-  // 티어 점수: 판 맨 아래에 접힌 채로 있고, 열면 두 팀 티어 점수와 티어별 인원이 보인다(운영자만).
-  const balanceList = page.getByRole("list", { name: "티어별 인원" });
+  // 티어 점수: 판 맨 아래에 접힌 채로 있고, 열면 두 팀 티어 점수와 티어마다 누가 있는지 보인다(운영자만).
+  const balanceList = page.getByRole("list", { name: "티어별 플레이어" });
   await expect(forecast.getByText("티어 점수 보기", { exact: true })).toBeVisible();
   await expect(balanceList).toBeHidden();
   await forecast.getByText("티어 점수 보기", { exact: true }).click();
   await expect(balanceList).toBeVisible();
-  await expect(balanceList.getByRole("listitem")).toHaveCount(6);
   // 아무도 티어를 정하지 않았으므로 두 팀 모두 0점이고 균형이다.
   await expect(page.getByText(/블루팀 티어 점수 0 · 레드팀 0 · 균형/)).toBeVisible();
-  await expect(balanceList.getByRole("listitem").last()).toContainText("블루 5 · 레드 5");
+  // 정한 티어가 없으니 "미지정" 한 줄이고, 편성판의 두 팀과 같은 이름이 같은 쪽에 있다.
+  const tierRows = balanceList.getByRole("listitem");
+  await expect(tierRows).toHaveCount(1);
+  await expect(tierRows).toContainText("미지정");
+  for (const [side, column] of [["블루팀", 0], ["레드팀", 1]] as const) {
+    const seated = await page.getByRole("region", { name: side }).locator("li .name").allInnerTexts();
+    expect(await tierRows.locator(".tier-names").nth(column).locator("span:not(.sr-only)").allInnerTexts()).toEqual(seated);
+  }
   await noHorizontalOverflow(page);
 
   await forecast.getByText("라인별 우위 보기", { exact: true }).click();
@@ -325,8 +331,8 @@ test("준비 화면 추가 기능(390px): 대기자 교체 · 예상 승률 판(
   await expect(page.getByRole("button", { name: "다시 앞으로" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "직전 편성으로 (1)" })).toBeVisible();
 
-  // 편성 이미지: 명단 텍스트 복사 옆 버튼. 누르면 미리보기 이미지가 만들어진다.
-  await expect(page.getByRole("button", { name: "명단 텍스트 복사" })).toBeVisible();
+  // 편성 이미지: 팀 매칭 복사 옆 버튼. 누르면 미리보기 이미지가 만들어진다.
+  await expect(page.getByRole("button", { name: "팀 매칭 복사" })).toBeVisible();
   await page.getByRole("button", { name: "편성 이미지" }).click();
   const imageDialog = page.getByRole("dialog", { name: "편성 이미지" });
   await expect(imageDialog.getByRole("img", { name: "편성 이미지 미리보기" })).toBeVisible({ timeout: SHARE_IMAGE_TIMEOUT });
@@ -416,7 +422,7 @@ test("직전 편성 대비 한 줄(390px): 두 사람을 바꾸면 달라진 조
 
   // 명단 텍스트에는 이 줄이 들어가지 않는다.
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.getByRole("button", { name: "명단 텍스트 복사" }).click();
+  await page.getByRole("button", { name: "팀 매칭 복사" }).click();
   const manual = page.locator("textarea");
   const copied = page.getByRole("button", { name: "복사했어요" });
   await expect(manual.or(copied)).toBeVisible();

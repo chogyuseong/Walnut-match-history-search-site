@@ -204,7 +204,7 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
   // 본문 맨 아래에 두면 1440×900에서 처음 열었을 때 이 줄이 고정 줄 뒤에 반쯤 걸려 잘려 보였다.
   const draftTools = (
     <div className="button-row">
-      <CopyButton label="명단 텍스트 복사" text={() => draftRosterText(draft)} />
+      <CopyButton label="팀 매칭 복사" text={() => draftRosterText(draft)} />
       <button
         type="button"
         className="secondary"

@@ -540,6 +540,8 @@
   cursor: grab;
 }
 .rest-main .name {
+  /* .name은 남는 자리를 채우게 되어 있어, 아랫줄이 없으면 글자가 칸 위쪽에 붙는다. */
+  flex: none;
   max-width: 100%;
   overflow: hidden;
   font-size: var(--text-label);

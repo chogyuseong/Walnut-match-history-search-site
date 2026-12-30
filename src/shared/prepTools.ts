@@ -1,7 +1,7 @@
 import { replacePerson, type Draft, type DraftPerson } from "./draft";
 import { pairRecord } from "./headToHead";
 import { lastLiveMatch } from "./lastPick";
-import { normalizePriority, priorityCounts, type PriorityCount, type PriorityMap } from "./priority";
+import { normalizePriority, priorityClasses, type Priority, type PriorityMap } from "./priority";
 import type { RatingTable } from "./rating";
 import { rngFromSeed } from "./random";
 import {
@@ -22,7 +22,7 @@ import { POSITIONS, type GroupWeights, type MatchView, type Position, type Roste
 
 /**
  * 준비 화면 추가 기능(2026-11-07)의 순수 계산. 화면은 src/web/screens/Prep.tsx·Pick.tsx.
- * - 편성 균형: 두 팀의 티어 점수 합과 티어별 인원(운영자만 보는 정보).
+ * - 편성 균형: 두 팀의 티어 점수 합과 티어마다 누가 있는지(운영자만 보는 정보).
  * - 라인 맞대결: 같은 라인에 선 두 사람이 지난 확정 경기에서 서로 다른 팀으로 만난 전적.
  * - 대기자: 11명 이상 고르면 10명으로 편성을 만들고 나머지를 초안의 bench에 둔다(기기에만, 서버로 보내지 않음).
  * - 같은 편성 경고: 직전 경기와 두 팀 구성이 같은지(진영이 바뀐 것은 같은 것으로 본다).
@@ -33,14 +33,20 @@ import { POSITIONS, type GroupWeights, type MatchView, type Position, type Roste
 /* 편성 균형                                                            */
 /* ------------------------------------------------------------------ */
 
+export interface TierSeats {
+  priority: Priority;
+  a: string[];
+  b: string[];
+}
+
 export interface DraftBalance {
   /** 팀 A(블루)·팀 B(레드)의 티어 점수 합. 미지정은 팀 추천과 같은 중앙값(priorityWeightOf). */
   sumA: number;
   sumB: number;
   /** sumA − sumB(소수 셋째 자리에서 반올림). 0이면 균형. */
   diff: number;
-  /** 티어 칸(1~5·미지정)마다 팀 A·B 인원. 6칸 모두. */
-  counts: PriorityCount[];
+  /** 티어 칸(1~5·미지정)마다 두 팀에 앉은 사람의 key. 탑부터 서폿 순. 두 팀 모두 비는 티어는 뺀다. */
+  tiers: TierSeats[];
   /** 티어를 정한 사람 수. */
   assigned: number;
 }
@@ -64,13 +70,20 @@ export function draftBalance(draft: Draft, priorityOf: PriorityMap, groupWeights
         .filter((s) => s.team === team)
         .reduce((total, s) => total + weightOf(byKey.get(s.key) ?? { key: s.key, skillGroup: null }), 0),
     );
+  const tiers = priorityClasses(groupWeights.length).map((priority): TierSeats => {
+    const seated = POSITIONS.flatMap((position) => draft.slots.filter((s) => s.position === position)).filter(
+      (s) => (byKey.get(s.key)?.skillGroup ?? null) === priority,
+    );
+    const keysOf = (team: "A" | "B") => seated.filter((s) => s.team === team).map((s) => s.key);
+    return { priority, a: keysOf("A"), b: keysOf("B") };
+  });
   const sumA = sum("A");
   const sumB = sum("B");
   return {
     sumA,
     sumB,
     diff: round3(sumA - sumB),
-    counts: priorityCounts(draft, priorityOf, groupWeights.length),
+    tiers: tiers.filter((tier) => tier.a.length + tier.b.length > 0),
     assigned: people.filter((p) => p.skillGroup !== null).length,
   };
 }

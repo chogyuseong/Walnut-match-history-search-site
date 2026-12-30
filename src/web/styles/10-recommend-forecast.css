@@ -268,15 +268,46 @@
     text-align: right;
   }
 }
-/* 티어 점수 표의 인원: 진영 색 글자, 0명은 흐리게(눈이 있는 칸으로 가도록). */
-.tier-count .tc-blue {
-  color: var(--ih-win-accent);
+/* 티어 점수: 블루 이름 | 티어 | 레드 이름. 가운데 칸 폭을 고정해야 줄마다 티어 이름표가 세로로 맞는다(가장 긴 "미지정"이 54px). */
+.tier-teams {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+  font-size: var(--text-label);
+  font-weight: 500;
 }
-.tier-count .tc-red {
-  color: var(--ih-loss-accent);
+.tier-teams .tc-blue {
+  color: var(--ih-win-text);
 }
-.tier-count .zero {
-  opacity: 0.45;
+.tier-teams .tc-red {
+  color: var(--ih-loss-text);
+}
+.tier-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--ih-line);
+}
+.tier-row > .cand-tier {
+  justify-self: center;
+}
+.tier-names {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-label);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.tier-names:last-child {
+  text-align: right;
+}
+.tier-nobody {
+  color: var(--ih-text-secondary);
+  font-weight: 400;
 }
 
 /* 개인 통계 맞라인 상대: 라인 이름 옆에 가장 어려운(빨강)·쉬운(초록) 상대 칩. 좁으면 칩이 아래 줄로 감긴다. */

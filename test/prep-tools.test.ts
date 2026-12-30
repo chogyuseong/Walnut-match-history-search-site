@@ -90,7 +90,7 @@ function match(
 const ids = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => `id${from + i}`);
 
 describe("편성 균형", () => {
-  it("티어 점수 합은 팀 추천과 같은 계산(미지정은 지정된 사람 가중치의 중앙값)이고 티어별 인원을 센다", () => {
+  it("티어 점수 합은 팀 추천과 같은 계산(미지정은 지정된 사람 가중치의 중앙값)이고 티어마다 누가 있는지 담는다", () => {
     const d = fixedDraft();
     // 팀 A: 1·1·2·미지정·미지정, 팀 B: 3·4·5·미지정·미지정. 가중치 [5,4,3,2,1], 지정 가중치 [5,5,4,3,2,1]의 중앙값 3.5.
     const priority = { "p:id0": 1, "p:id1": 1, "p:id2": 2, "p:id5": 3, "p:id6": 4, "p:id7": 5 };
@@ -99,14 +99,20 @@ describe("편성 균형", () => {
     expect(balance.sumB).toBe(3 + 2 + 1 + 3.5 + 3.5);
     expect(balance.diff).toBe(balance.sumA - balance.sumB);
     expect(balance.assigned).toBe(6);
-    expect(balance.counts).toEqual([
-      { priority: 1, a: 2, b: 0 },
-      { priority: 2, a: 1, b: 0 },
-      { priority: 3, a: 0, b: 1 },
-      { priority: 4, a: 0, b: 1 },
-      { priority: 5, a: 0, b: 1 },
-      { priority: null, a: 2, b: 2 },
+    // 탑부터 서폿 순의 이름. 라인은 초안이 정하므로 사람만 견준다.
+    const who = balance.tiers.map((t) => ({ priority: t.priority, a: [...t.a].sort(), b: [...t.b].sort() }));
+    expect(who).toEqual([
+      { priority: 1, a: ["p:id0", "p:id1"], b: [] },
+      { priority: 2, a: ["p:id2"], b: [] },
+      { priority: 3, a: [], b: ["p:id5"] },
+      { priority: 4, a: [], b: ["p:id6"] },
+      { priority: 5, a: [], b: ["p:id7"] },
+      { priority: null, a: ["p:id3", "p:id4"], b: ["p:id8", "p:id9"] },
     ]);
+    const laneOf = (key: string) => POSITIONS.indexOf(d.slots.find((s) => s.key === key)!.position);
+    for (const tier of balance.tiers) {
+      for (const side of [tier.a, tier.b]) expect(side.map(laneOf)).toEqual(side.map(laneOf).sort((x, y) => x - y));
+    }
     expect(balanceText(balance, ["블루팀", "레드팀"])).toBe(`블루팀이 ${balance.diff} 높아요`);
     // 팀을 맞바꾸면 레드팀이 높다.
     const swapped = draftBalance(swapSides(d), priority, DEFAULT_SETTINGS.groupWeights);
@@ -132,7 +138,8 @@ describe("편성 균형", () => {
     expect(balanceText(even, ["블루팀", "레드팀"])).toBe("균형");
     const empty = draftBalance(d, {}, DEFAULT_SETTINGS.groupWeights);
     expect([empty.sumA, empty.sumB, empty.diff, empty.assigned]).toEqual([0, 0, 0, 0]);
-    expect(empty.counts.find((c) => c.priority === null)).toEqual({ priority: null, a: 5, b: 5 });
+    // 아무도 없는 티어 줄은 없다.
+    expect(empty.tiers.map((t) => [t.priority, t.a.length, t.b.length])).toEqual([[null, 5, 5]]);
   });
 });
 

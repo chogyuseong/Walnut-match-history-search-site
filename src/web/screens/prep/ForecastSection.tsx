@@ -193,17 +193,19 @@ export function ForecastSection(props: {
             {names[0]} 티어 점수 {balance.sumA} · {names[1]} {balance.sumB} ·{" "}
             <strong>{balanceText(balance, names)}</strong>
           </p>
-          {/* 티어 색은 팀 추천 창의 .cand-tier를 빌려 쓴다(같은 티어가 화면마다 다른 색이면 헷갈린다). */}
-          <ul className="list viz-root" aria-label="티어별 인원">
-            {balance.counts.map((row) => (
-              <li key={row.priority ?? "none"} className="list-row static">
-                <span className={row.priority === null ? "cand-tier none" : `cand-tier t${row.priority}`}>
-                  {priorityLabel(row.priority)}
+          {/* 편성판과 같은 자리(왼쪽 블루, 가운데 기준, 오른쪽 레드)라 위의 두 팀과 눈으로 이어진다. */}
+          <div className="tier-teams" aria-hidden="true">
+            <span className="tc-blue">● {names[0]}</span>
+            <span className="tc-red">{names[1]} ■</span>
+          </div>
+          <ul className="list" aria-label="티어별 플레이어">
+            {balance.tiers.map((tier) => (
+              <li key={tier.priority ?? "none"} className="tier-row">
+                <TierNames team={names[0]} people={tier.a.map(nameOf)} />
+                <span className={tier.priority === null ? "cand-tier none" : `cand-tier t${tier.priority}`}>
+                  {priorityLabel(tier.priority)}
                 </span>
-                <span className="stat tier-count">
-                  <span className={row.a === 0 ? "tc-blue zero" : "tc-blue"}>블루 {row.a}</span> ·{" "}
-                  <span className={row.b === 0 ? "tc-red zero" : "tc-red"}>레드 {row.b}</span>
-                </span>
+                <TierNames team={names[1]} people={tier.b.map(nameOf)} />
               </li>
             ))}
           </ul>
@@ -221,6 +223,19 @@ export function ForecastSection(props: {
         </details>
       )}
     </section>
+  );
+}
+
+/** 한 티어의 한 팀 이름들, 한 줄에 한 명. 화면에서는 자리로 팀을 알지만 화면 읽기에는 팀 이름을 붙인다. */
+function TierNames(props: { team: string; people: string[] }) {
+  return (
+    <span className="tier-names">
+      <span className="sr-only">{props.team} </span>
+      {props.people.length === 0 && <span className="tier-nobody">없음</span>}
+      {props.people.map((name, i) => (
+        <span key={i}>{name}</span>
+      ))}
+    </span>
   );
 }
 

@@ -144,7 +144,7 @@ test("12명 밤: 결과 저장 창의 제안 → 쉬던 두 명이 들어간 초
 
   // 명단 텍스트(단톡용)에는 쉬는 사람이 들어가지 않는다.
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.getByRole("button", { name: "명단 텍스트 복사" }).click();
+  await page.getByRole("button", { name: "팀 매칭 복사" }).click();
   const manual = page.locator("textarea");
   const copied = page.getByRole("button", { name: "복사했어요" });
   await expect(manual.or(copied)).toBeVisible();
