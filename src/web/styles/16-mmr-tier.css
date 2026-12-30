@@ -1,8 +1,8 @@
-/* MMR 티어 색과 티어 휘장. MMR 랭킹 순위표(Ranking.tsx)와 개인 기록 요약(Person.tsx)이 직접 불러온다. styles.css의 @import 목록에
+/* MMR 티어 색과 티어 휘장. MMR 랭킹 순위표(Ranking.tsx)·개인 기록 요약(Person.tsx)·팀 짜기(prep/seatTier.tsx)가 직접 불러온다. styles.css의 @import 목록에
    넣지 않는 것은 첫 화면 CSS 예산(scripts/check-bundle.mjs, brotli 97KB) 여유가 거의 없어서다(15-rank-table-extras.css와 같은 방식).
 
    티어 색(CLAUDE.md 5절 예외, 2026-12-13 사용자 요청): MMR 숫자(.mmr-tier-tone-*)·순위표의 티어 글자(.mmr-tier-*)·
-   개인 기록 휘장(.tier-emblem.mmr-tier-tone-*)을 같은 색으로 칠한다. 이름(브론즈~다이아몬드)에 맞는 색을 이미 있는 토큰에서 골라
+   개인 기록과 팀 짜기의 휘장(.tier-emblem.mmr-tier-tone-*)·팀 짜기의 티어 글자(.seat-tier)를 같은 색으로 칠한다. 이름(브론즈~다이아몬드)에 맞는 색을 이미 있는 토큰에서 골라
    새 색은 없다: 브론즈 주황(--rate-hue-2)·실버 보조 글자(--ih-text-secondary)·골드 노랑(--rate-hue-3)·플래티넘 청록(--title-3)·
    다이아몬드 하늘(--title-4). 모두 theme-contrast.test.ts가 바탕·패널·보조 면 위 4.5:1을 검사하는 토큰이다.
    골드 노랑은 강조색(--ih-accent)과 가까운 계열이지만 티어 이름 "골드"의 뜻 색이라 사용자 결정으로 쓴다(CLAUDE.md 5절).

@@ -331,6 +331,48 @@
   flex: 0 1 auto;
   min-width: 0;
 }
+/* 이름과 그 아래 내전 티어(seatTier.tsx). 이름 줄 높이 + 티어 18px이 칸 최소 높이 안이라 티어가 있든 없든 칸 높이가 같다. */
+.seat-who {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.prep-teams .side-red .seat-who {
+  align-items: flex-end;
+}
+.seat-tier {
+  flex: none;
+  font-size: var(--text-meta);
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+/* 배치 중은 티어가 아니라 상태라 색을 주지 않는다. */
+.seat-tier:not([class*="mmr-tier-tone-"]) {
+  color: var(--ih-text-secondary);
+  font-weight: 400;
+}
+.seat-head .tier-emblem {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+/* 방패 안쪽은 뚫린 것처럼 보여야 한다. 칸 바탕(--ih-win-bg)은 다크에서 반투명이라 채우면 휘장 색이 비친다. */
+.seat-head .tier-emblem .emblem-inner {
+  fill: var(--ih-bg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .seat-head .tier-emblem {
+    transition: transform var(--motion-move) var(--ease-spring);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .row:hover .tier-emblem {
+      transform: scale(1.12);
+    }
+  }
+}
 /* 바꿨을 때의 블루 예상 승률(TeamBoards.tsx SwapOdds). 이름과 같은 줄의 안쪽 끝(가운데 라인 칸 쪽)에 둔다. */
 .prep-teams .seat-head {
   width: 100%;
@@ -354,9 +396,9 @@
 .prep-teams .side-red .swap-odds {
   margin-right: auto;
 }
-/* 폰은 칸이 150px 남짓이라 긴 이름이 잘린다. 문양보다 이름이 먼저다. */
+/* 폰은 칸이 150px 남짓이라 긴 이름이 잘린다. 문양·휘장보다 이름이 먼저다. */
 @media (max-width: 767px) {
-  .seat-head .player-mark {
+  .seat-head :is(.player-mark, .tier-emblem) {
     display: none;
   }
 }
@@ -410,6 +452,14 @@
   }
   .prep-teams .lane-cell .pos {
     flex-direction: row;
+  }
+  /* 아랫줄은 꼬리표 다음에 티어다. 한 줄 높이로 묶어 두어, 꼬리표가 셋이라 자리가 모자라면 티어가 통째로 빠지고 칸 높이는 그대로다. */
+  .seat-tags {
+    align-items: center;
+    column-gap: var(--space-2);
+    row-gap: 0;
+    max-height: 20px;
+    overflow: clip;
   }
 }
 /* 끌기 손잡이: 칸 바깥쪽 가장자리 가운데. 마우스 기기·768px 이상에서만 보이고(아래 .grip 규칙) 그때만 자리를 비운다. */
@@ -505,6 +555,11 @@
   padding: 0;
   list-style: none;
 }
+@media (min-width: 768px) {
+  .rest-chips {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+}
 .rest-chip {
   display: flex;
   min-width: 0;
@@ -549,6 +604,20 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* 이름 다음에 티어. 한 줄 높이로 묶어 두어, 자리가 모자라면 티어가 통째로 빠지고 이름은 티어 때문에 잘리지 않는다. */
+.rest-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  max-width: 100%;
+  max-height: 22px;
+  overflow: clip;
+}
+.rest-who .name {
+  flex: 0 1 auto;
+  min-width: 0;
+}
 .rest-meta {
   color: var(--ih-text-secondary);
   font-size: var(--text-meta);
@@ -566,6 +635,10 @@
 @media (hover: hover) {
   .rest-chip:hover {
     background: var(--ih-button-hover);
+  }
+  /* 라이트의 올린 면 위에서는 플래티넘 색이 4.34:1이라 읽기 어렵다. */
+  .rest-chip:hover .seat-tier {
+    color: var(--ih-text);
   }
   .rest-chip > .rest-drop:hover {
     color: var(--ih-text);

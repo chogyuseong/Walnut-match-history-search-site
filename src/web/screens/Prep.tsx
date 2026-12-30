@@ -28,6 +28,7 @@ import { HANDOFF_KEPT_ON_SERVER, handoffOf } from "../draftHandoff";
 import { HandoffNote } from "./prep/HandoffNote";
 import { LateDialog, RecommendDialog, ReplaceDialog } from "./prep/EditDialogs";
 import { RevealDialog } from "./prep/RevealDialog";
+import { seatRatings } from "./prep/seatTier";
 import { SeriesSection } from "./prep/SeriesSection";
 import { QUICK_BAR_NARROW_MAX, QuickShuffleButtons, ShuffleSection } from "./prep/ShuffleSection";
 import { StartAskDialog } from "./prep/StartAskDialog";
@@ -135,6 +136,7 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
     () => (app.snapshot ? computeRatings(app.snapshot.matches, ratingOptionsOf(app.snapshot.group.settings)) : null),
     [app.snapshot],
   );
+  const tiers = ratings && seatRatings([...draft.people, ...edit.bench], ratings, ratingOptions);
   const forecast = app.snapshot && ratings ? draftForecast(draft, ratings, app.snapshot.matches, ratingOptions) : null;
   // 최고의 콤비(bestCombos.ts): 팀 상자에서 같은 팀이 된 두 사람 이름 옆에 표시한다. 편성 화면은 기간을 고르지 않아 누적 기준이다.
   // 사람마다 전체 경기를 훑으므로 자리를 바꿀 때가 아니라 스냅숏이 바뀔 때만 센다.
@@ -383,8 +385,9 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
             laneRivals={laneRivalPicks}
             lanes={forecast?.lanes}
             swapOdds={swapOdds}
+            tiers={tiers}
           />
-          <BenchSection edit={edit} night={night} onAddLate={() => setLateOpen(true)} swapOdds={swapOdds} />
+          <BenchSection edit={edit} night={night} onAddLate={() => setLateOpen(true)} swapOdds={swapOdds} tiers={tiers} />
           <SelectionBar draft={draft} edit={edit} canReplace={others.length > 0} />
           {!twoColumns && shuffle}
           {/* 예상 승률의 변화는 맨 위 판이 말하므로 여기서는 뺀다. 그 판이 없을 때만 남긴다. */}

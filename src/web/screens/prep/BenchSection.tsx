@@ -1,5 +1,6 @@
 import { Help } from "../../screenKit";
 import { CopyButton } from "../../ui";
+import { SeatTier, type SeatRating } from "./seatTier";
 import { SwapOdds } from "./TeamBoards";
 import type { NightPoolEditing } from "./useNightPool";
 import type { PrepEditing } from "./usePrepEditing";
@@ -18,6 +19,8 @@ export function BenchSection(props: {
   onAddLate: () => void;
   /** 고른 사람과 바꿨을 때의 블루 예상 승률(TeamBoards와 같은 값). */
   swapOdds?: ReadonlyMap<string, number>;
+  /** 사람별 내전 티어(TeamBoards와 같은 값). */
+  tiers: ReadonlyMap<string, SeatRating> | null;
 }) {
   const { bench, selectedKey, nameOf, onTapBench, dragKey, setDragKey, dropPerson } = props.edit;
   const { pool, stats, removed } = props.night;
@@ -60,7 +63,10 @@ export function BenchSection(props: {
                   }}
                   onClick={() => onTapBench(p.key)}
                 >
-                  <span className="name">{p.name}</span>
+                  <span className="rest-who">
+                    <span className="name">{p.name}</span>
+                    <SeatTier seat={props.tiers?.get(p.key)} />
+                  </span>
                   {selectedKey ? (
                     <span className="rest-meta">
                       바꾸기 <SwapOdds odds={props.swapOdds} personKey={p.key} />

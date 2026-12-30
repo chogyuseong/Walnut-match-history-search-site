@@ -8,14 +8,15 @@ import { drawStatus, supportCountOf, type RotationContext } from "../../../share
 import { POSITIONS, TEAMS } from "../../../shared/types";
 import { POSITION_LABEL, TEAM_MARK, teamBoxClass } from "../../format";
 import { prefersStill, ROW_SLIDE } from "../../motionParts";
-import { PlayerMark } from "../../playerMark";
 import { PosLabel, RoleIcon } from "../../roleIcon";
+import { useMediaQuery } from "../../screenKit";
 import { shownRating } from "../../../shared/rating";
 import { FULL_PERCENT, type LaneForecast } from "../../../shared/forecast";
 import { comboMarks } from "./comboMarks";
 import type { HardestLaneRivals } from "../../../shared/headToHead";
 import { rivalMarks } from "./rivalMarks";
 import { prepTeamName } from "./common";
+import { SeatMark, SeatTier, useEmblemsOnce, type SeatRating } from "./seatTier";
 import type { PrepEditing } from "./usePrepEditing";
 
 /**
@@ -57,6 +58,8 @@ export function TeamBoards(props: {
   swapOdds?: ReadonlyMap<string, number>;
   /** 라인별 두 사람 MMR 차(forecast.lanes). 스냅숏이 없으면(로그인 전) undefined라 가운데 칸에 라인 이름만 둔다. */
   lanes?: readonly LaneForecast[];
+  /** 사람별 내전 티어(seatTier.tsx seatRatings). 로그인 전이거나 배치를 마친 사람이 없으면 null이고 이름만 보인다. */
+  tiers: ReadonlyMap<string, SeatRating> | null;
 }) {
   const { draft, ctx, edit } = props;
   const { selectedKey, nameOf, dragKey, setDragKey, dropPerson } = edit;
@@ -64,6 +67,9 @@ export function TeamBoards(props: {
   const paired = comboMarks(draft, props.combos, nameOf);
   const outmatched = rivalMarks(draft, props.laneRivals);
   const boards = useSlideOnReorder(draft.slots.map((s) => `${s.team}:${s.position}:${s.key}`).join("|"));
+  useEmblemsOnce(boards);
+  // 넓은 칸은 티어를 이름 아래에, 폰은 칸 높이가 48px뿐이라 꼬리표와 같은 아랫줄에 둔다.
+  const roomy = useMediaQuery("(min-width: 768px)");
   // 바뀐 자리는 점선 테두리(styles.css .row.moved)로만 보인다. 처음에는 "바뀜" 글자 꼬리표였는데, 좁은 팀 상자에서
   // 꼬리표가 아랫줄로 내려가 누를 때마다 줄 높이가 바뀌고 팀 상자 전체가 출렁였다. 테두리는 높이를 바꾸지 않는다.
   // 옅은 골드 바탕·실선은 "고른 사람" 표시라 쓰지 않는다. 낭독기에는 aria-description("방금 자리가 바뀜")으로 알린다.
@@ -151,9 +157,12 @@ export function TeamBoards(props: {
                       <PosLabel position={position} />
                       {/* 마크가 있는 배지(콤비·어려운 상대)는 이름 바로 옆에 둔다. 480px 미만에서는 글자를 숨기고 마크만(CSS .seat-head). */}
                       <span className="seat-head">
-                        <PlayerMark name={nameOf(slot.key)} size="small" />
-                        <span className="name" title={nameOf(slot.key)}>
-                          {nameOf(slot.key)}
+                        <SeatMark name={nameOf(slot.key)} seat={props.tiers?.get(slot.key)} />
+                        <span className="seat-who">
+                          <span className="name" title={nameOf(slot.key)}>
+                            {nameOf(slot.key)}
+                          </span>
+                          {roomy && <SeatTier seat={props.tiers?.get(slot.key)} />}
                         </span>
                         {paired.has(slot.key) && (
                           <ComboBadge short title={paired.get(slot.key)!.title} hue={paired.get(slot.key)!.hue} />
@@ -171,6 +180,7 @@ export function TeamBoards(props: {
                         </span>
                       )}
                       {supportCount > 0 && <span className="tag">서폿 {supportCount}회</span>}
+                      {!roomy && <SeatTier seat={props.tiers?.get(slot.key)} />}
                       </span>
                     </button>
                   </li>

@@ -115,6 +115,21 @@ describe("테마 색 대비", () => {
         expect(ratio, `${name}: ${fg} ${get(fg)} / ${bg} ${get(bg)} = ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(min);
       };
 
+      it("팀 짜기의 내전 티어 글자 vs 진영 칸·고른 칸·쉬는 사람 칸 4.5:1", () => {
+        // 진영 칸의 바탕은 다크에서 반투명이라 화면 배경에 겹친 색으로 잰다.
+        const seatBg = (key: string) => {
+          const value = new RegExp(`${key}\\s*:\\s*rgba\\((\\d+), (\\d+), (\\d+), ([\\d.]+)\\)`).exec(css);
+          if (name === "light" || !value) return get(key);
+          const hex = `#${value.slice(1, 4).map((v) => Number(v).toString(16).padStart(2, "0")).join("")}`;
+          return mix(hex, get("--ih-bg"), Number(value[4]) * 100);
+        };
+        for (const tier of ["--title-4", "--title-3", "--rate-hue-3", "--ih-text-secondary", "--rate-hue-2"])
+          for (const bg of ["--ih-win-bg", "--ih-win-bg-hover", "--ih-loss-bg", "--ih-loss-bg-hover", "--ih-selected", "--ih-button"]) {
+            const ratio = contrast(get(tier), seatBg(bg));
+            expect(ratio, `${name}: ${tier} / ${bg} = ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(4.5);
+          }
+      });
+
       it("본문·보조 글자 vs 화면 배경·패널·보조 면 4.5:1", () => {
         for (const fg of ["--ih-text", "--ih-text-secondary"])
           for (const bg of ["--ih-bg", "--ih-panel", "--ih-subtle"]) atLeast(fg, bg, 4.5);

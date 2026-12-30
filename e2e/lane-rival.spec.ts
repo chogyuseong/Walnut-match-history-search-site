@@ -148,8 +148,10 @@ test("어려운 상대: 탑 맞라인에서 4판 3승인 강한 쪽에만 배지
   for (const width of [320, 390, 480, 768, 1440]) {
     await page.setViewportSize({ width, height: width >= 768 ? 900 : 844 });
     const nameBox = (await strongName.boundingBox())!;
+    // 768px부터는 이름 아래에 내전 티어가 있어, 배지는 두 줄 묶음의 가운데에 온다.
+    const whoBox = (await row(page, "어려06").locator(".seat-who").boundingBox())!;
     const tagBox = (await rivalTag.boundingBox())!;
-    expect(Math.abs(nameBox.y + nameBox.height / 2 - (tagBox.y + tagBox.height / 2)), `${width}px 같은 줄`).toBeLessThan(8);
+    expect(Math.abs(whoBox.y + whoBox.height / 2 - (tagBox.y + tagBox.height / 2)), `${width}px 같은 줄`).toBeLessThan(8);
     expect(tagBox.x + tagBox.width, `${width}px 레드는 배지가 이름 안쪽(왼쪽)`).toBeLessThanOrEqual(nameBox.x + 1);
     if (width < 480) await expect(label).toHaveCSS("position", "absolute");
     else await expect(label).toBeVisible();
