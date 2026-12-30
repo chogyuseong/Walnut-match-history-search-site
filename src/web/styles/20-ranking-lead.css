@@ -102,3 +102,37 @@
     border: none;
   }
 }
+
+/* PC: 1위 카드를 두 칸으로 나눠 왼쪽에 이름·점수, 오른쪽에 그 점수에 이르기까지의 추이를 둔다. 높이는 옆 두 카드 그대로다. */
+@media (min-width: 1200px) {
+  .mmr-cards {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .mmr-cards > .mmr-lead-card:has(> .trend) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-2) var(--space-6);
+    padding: var(--space-5);
+  }
+  .mmr-lead-card:has(> .trend) > :is(.stat-card-title, .stat-card-lead, .stat-card-value, .stat-card-rows) {
+    grid-column: 1;
+  }
+  .mmr-lead-card:has(> .trend) > .stat-card-value {
+    justify-content: flex-start;
+  }
+  .mmr-lead-card > .trend {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    margin: 0;
+  }
+  /* 그래프가 왼쪽 네 줄(약 210px)만큼 서게 한다. 눈금 줄과 설명 줄이 50px쯤이다. */
+  .mmr-lead-card > .trend svg {
+    height: 156px;
+  }
+}
+/* 이름에 마우스를 올리면 그 사람의 문양이 커진다. 누를 수 없는 칸은 반응하지 않는다. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  :is(.stat-card-lead, .mmr-who):has(.name-link:hover) .player-mark {
+    transform: scale(1.12) rotate(-4deg);
+  }
+}

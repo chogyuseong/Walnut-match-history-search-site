@@ -191,6 +191,13 @@
   .dialog[open]::backdrop {
     animation: motion-fade var(--motion-move) var(--ease-out) backwards;
   }
+  /* PC의 확인 창은 창 가운데에 뜬다. 누른 버튼(liveMotion.ts가 적는 --press-x·y) 쪽을 기준으로 커진다. */
+  @media (min-width: 768px) {
+    .dialog[open] {
+      transform-origin: calc(50% + var(--press-x, 50vw) - 50vw) calc(50% + var(--press-y, 50vh) - 50vh);
+      animation-name: motion-from-press;
+    }
+  }
   /* 폰의 확인 창은 아래에 붙은 시트라 화면 아래 끝에서 올라온다. 손으로 끌어내려 닫는 것은 sheetDrag.ts다. */
   @media (max-width: 767px) {
     .dialog[open] {
@@ -268,6 +275,12 @@
   from {
     opacity: 0;
     transform: translateY(-8px);
+  }
+}
+@keyframes motion-from-press {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
   }
 }
 @keyframes motion-sheet {

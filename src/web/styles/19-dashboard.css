@@ -273,7 +273,7 @@
 .sb-lanes:has(.sb-name:nth-child(3):is(:hover, :focus-visible)) :is(.sb-name, .sb-role):nth-child(3),
 .sb-lanes:has(.sb-name:nth-child(4):is(:hover, :focus-visible)) :is(.sb-name, .sb-role):nth-child(4),
 .sb-lanes:has(.sb-name:nth-child(5):is(:hover, :focus-visible)) :is(.sb-name, .sb-role):nth-child(5) {
-  background: var(--ih-subtle);
+  background: var(--lane-face, var(--ih-subtle));
 }
 /* 줄·칸 선을 긋지 않는다. 가운데 라인 이름을 사이에 두고 두 이름이 마주 보는 것만으로 줄이 읽히고, 선을 그으면 표가 된다. */
 .sb-role {
@@ -373,5 +373,122 @@
   .sb-name:not(:disabled):active {
     padding: 0 var(--space-3);
     font-size: var(--text-body);
+  }
+}
+
+/* PC: 전광판이 본문 폭을 다 쓰고, 두 진영의 면이 다섯 라인까지 받친다. 바깥쪽에 진영 이름과 점수, 안쪽에 마주 보는 명단이다.
+   이전 경기 표와 랭킹은 그 아래 두 단이다. 면은 .sb-score의 ::before·::after라, 명단을 같은 격자 칸에 겹쳐 놓는다. */
+@media (min-width: 1200px) {
+  .dashboard > .dash-main:has(> .scoreboard) {
+    display: contents;
+  }
+  .dashboard .scoreboard {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scoreboard .sb-main {
+    grid-row: 1;
+  }
+  .scoreboard .sb-extra {
+    grid-row: 2;
+    margin: 0 var(--space-5) var(--space-3);
+  }
+  .scoreboard .sb-score {
+    /* 두 면 사이 띠의 반폭과, 띠가 위아래로 기우는 폭의 반. 라인 이름 칸(112px)이 기운 띠 안에 서야 한다. */
+    --spine: 56px;
+    --lean: 20px;
+    grid-row: 3;
+    grid-column: 1;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 0 var(--space-6);
+  }
+  .scoreboard:not(:has(.with-pos)) .sb-score {
+    --spine: 4px;
+  }
+  .scoreboard .sb-score::before {
+    clip-path: polygon(0 0, calc(50% - var(--spine) + var(--lean)) 0, calc(50% - var(--spine) - var(--lean)) 100%, 0 100%);
+  }
+  .scoreboard .sb-score::after {
+    clip-path: polygon(calc(50% + var(--spine) + var(--lean)) 0, 100% 0, 100% 100%, calc(50% + var(--spine) - var(--lean)) 100%);
+  }
+  .scoreboard .sb-series {
+    justify-content: space-between;
+  }
+  .scoreboard .sb-series-colon {
+    display: none;
+  }
+  .scoreboard .sb-lanes {
+    grid-row: 3;
+    grid-column: 1;
+    /* 바깥쪽은 진영 이름과 점수 자리다(여백 32 + 이름 64 + 틈 24 + 숫자 40). 줄이면 긴 이름이 점수에 닿는다. */
+    width: calc(100% - 2 * 184px);
+    justify-self: center;
+    padding: var(--space-3) 0;
+  }
+  .scoreboard .sb-lanes.with-pos {
+    grid-template-columns: minmax(0, 1fr) 7rem minmax(0, 1fr);
+  }
+  .scoreboard .sb-name,
+  .scoreboard .sb-name:not(:disabled):hover,
+  .scoreboard .sb-name:not(:disabled):active {
+    gap: var(--space-3);
+    padding: 0 var(--space-6);
+    border-radius: var(--radius-control);
+  }
+  /* 진영 면 위라 테마와 상관없이 흰 글자다. 손을 올린 라인은 면을 어둡게 한다(밝히면 라이트의 진 쪽에서 4.5:1 아래로 내려간다). */
+  .scoreboard .sb-team {
+    --lane-face: color-mix(in srgb, #000000 24%, transparent);
+  }
+  /* 라인 칸은 네모라 면을 깔면 기운 띠를 넘어 진영 면을 덮는다. */
+  .scoreboard .sb-roles {
+    --lane-face: transparent;
+  }
+  .scoreboard .sb-team .sb-name {
+    color: #ffffff;
+  }
+}
+@media (min-width: 1200px) and (prefers-reduced-motion: no-preference) {
+  /* 이 화면의 한 장면: 두 면이 가운데서 만나고, 탑부터 서폿까지 두 사람씩 마주 들어온다. */
+  .scoreboard .sb-team {
+    animation: none;
+  }
+  .scoreboard .sb-name {
+    animation: motion-from-left var(--motion-enter) var(--ease-glide) backwards;
+    animation-delay: calc(var(--lane, 0) * 45ms);
+  }
+  .scoreboard .sb-team.right .sb-name {
+    animation-name: motion-from-right;
+  }
+  .scoreboard .sb-name:nth-child(2) {
+    --lane: 1;
+  }
+  .scoreboard .sb-name:nth-child(3) {
+    --lane: 2;
+  }
+  .scoreboard .sb-name:nth-child(4) {
+    --lane: 3;
+  }
+  .scoreboard .sb-name:nth-child(5) {
+    --lane: 4;
+  }
+  /* 주인공이 먼저 서고 옆 패널이 뒤따른다. */
+  .dash-grid > section {
+    animation: motion-rise var(--motion-enter) var(--ease-glide) var(--motion) backwards;
+  }
+  .dash-grid > section + section {
+    animation-delay: var(--motion-stagger-max);
+  }
+}
+/* 마우스: 누르면 열리는 줄의 초상화도 선수 문양(22-player-mark.css)처럼 반응한다. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.sb-name, .recent-table) .champ-portrait {
+    transition: transform var(--motion-move) var(--ease-spring);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .sb-name:hover > .champ-portrait,
+    .recent-table tr.is-clickable:hover .champ-portrait {
+      transform: scale(1.12);
+    }
   }
 }

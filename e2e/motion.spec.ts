@@ -547,3 +547,37 @@ for (const width of [360, 768, 1440]) {
     await expect(page.getByRole("region", { name: "요약", exact: true })).toBeInViewport();
   });
 }
+
+test("PC 전광판: 긴 이름도 점수에 닿지 않고, 두 테마 모두 진영 면 위 이름이 흰색이다", async ({ page }) => {
+  await page.goto("/#/demo");
+  const board = page.locator(".scoreboard");
+  await expect(board).toBeVisible();
+  await board.locator(".sb-name-text").evaluateAll((names) => names.forEach((el) => (el.textContent = "아주아주긴이름을가진참가자의스무글자이름")));
+  for (const width of [1200, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => moving(page)).toBe(0);
+    await noHorizontalOverflow(page, `전광판 ${width}`);
+    const [left, right] = await board.locator(".sb-series-num").all();
+    const blue = (await board.locator(".sb-team.left").boundingBox())!;
+    const red = (await board.locator(".sb-team.right").boundingBox())!;
+    const leftScore = (await left!.boundingBox())!;
+    expect(leftScore.x + leftScore.width, `${width}px 왼쪽 점수`).toBeLessThanOrEqual(blue.x);
+    expect((await right!.boundingBox())!.x, `${width}px 오른쪽 점수`).toBeGreaterThanOrEqual(red.x + red.width);
+  }
+  for (const theme of ["dark", "light"]) {
+    await page.evaluate((t) => (document.documentElement.dataset.theme = t), theme);
+    const colors = await board.locator(".sb-name").evaluateAll((names) => [...new Set(names.map((el) => getComputedStyle(el).color))]);
+    expect(colors, theme).toEqual(["rgb(255, 255, 255)"]);
+  }
+});
+
+test("랭킹 1위 추이는 1200px부터 카드 안에 보인다", async ({ page }) => {
+  const trend = page.locator(".mmr-lead-card").getByRole("img", { name: /^MMR 추이/ });
+  await page.setViewportSize({ width: 1199, height: 900 });
+  await page.goto("/#/demo/ranking");
+  await expect(page.locator(".mmr-lead-card")).toBeVisible();
+  await expect(trend).toHaveCount(0);
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await expect(trend).toBeVisible();
+  await noHorizontalOverflow(page, "랭킹 1200");
+});

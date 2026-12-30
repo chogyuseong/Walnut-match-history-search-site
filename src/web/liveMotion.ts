@@ -121,6 +121,14 @@ function rememberRows() {
 }
 // 화면(React)이 목록을 바꾸기 전에 자리를 재야 해서 capture로 듣는다. 검색 칸은 글자마다 바뀌어 넣지 않는다.
 addEventListener("click", (event) => (event.target as Element).closest(".segmented button") && rememberRows(), true);
+// PC의 확인 창은 누른 버튼 쪽에서 커지며 열린다(17-motion.css motion-from-press). 여는 코드보다 먼저 자리를 적어야 해서 capture다.
+addEventListener("click", (event) => {
+  const button = (event.target as Element).closest("button, a");
+  if (!button) return;
+  const { left, top, width, height } = button.getBoundingClientRect();
+  document.documentElement.style.setProperty("--press-x", `${left + width / 2}px`);
+  document.documentElement.style.setProperty("--press-y", `${top + height / 2}px`);
+}, true);
 addEventListener("change", (event) => (event.target as Element).matches("select") && rememberRows(), true);
 
 function settleRows({ tops, bars }: NonNullable<typeof filtered>) {

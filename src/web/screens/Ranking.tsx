@@ -40,7 +40,7 @@ import type { Snapshot } from "../../shared/types";
 import { ChampionPortrait } from "../championPortrait";
 import { formatDate, nameMap, POSITION_LABEL, rankClass, rateHueText, rateText, standingsOf } from "../format";
 import { ALL_TIME_SCOPE, ScopeBasis } from "../routeScope";
-import { FilterBar, Glue, Help, InfoTip, ScreenHead, SortHead, StatCard, type SortState } from "../screenKit";
+import { FilterBar, Glue, Help, InfoTip, ScreenHead, SortHead, StatCard, useMediaQuery, type SortState } from "../screenKit";
 import { CountUp, rise, useRowSlide, useSeenCards } from "../motionParts";
 import { FormDots, WinLossCount } from "../rateMeters";
 import { RatingTierBadge, TitleBadge } from "../rankBadges";
@@ -162,6 +162,8 @@ export function Ranking(props: {
   const [entering, setEntering] = useState(true);
   // 추이를 펼친 사람. 한 번에 하나만 펼친다(목록이 길어 여러 개면 내려가며 찾기 어렵다).
   const [openTrend, setOpenTrend] = useState<string | null>(null);
+  // 1위 카드의 추이는 두 칸으로 나눌 폭이 있을 때만 그린다(20-ranking-lead.css와 같은 기준).
+  const wide = useMediaQuery("(min-width: 1200px)");
   const nameOf = useMemo(() => nameMap(snapshot), [snapshot]);
   const ratingOptions = ratingOptionsOf(snapshot.group.settings);
   const { placementGames } = ratingOptions;
@@ -260,7 +262,9 @@ export function Ranking(props: {
                 ["경기 · 승률", `${leader.row.games}경기 · ${rateText(leader.row.wins, leader.row.games)}`],
                 ["최고", shownRating(leader.rating.peak)],
               ]}
-            />
+            >
+              {wide && <RatingTrendLine points={ratingTrend(leader.rating.history)} start={ratingOptions.start} now={leader.rating.rating} />}
+            </StatCard>
           ) : (
             <StatCard className="mmr-lead-card" order={0} title="1위" value="—">
               <p className="hint">누적 {RANKING_VETERAN_GAMES}경기를 채운 사람부터 요약 카드 셋에 올라요.</p>
