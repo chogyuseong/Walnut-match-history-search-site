@@ -29,6 +29,8 @@ import { PosLabel, RoleIcon } from "../roleIcon";
 import { ScopePicker } from "../routeScope";
 import { scrollBehavior, useSearchJump } from "../ui";
 import { go } from "../useApp";
+// 15번보다 먼저 받는다. 같은 우선순위 규칙은 뒤에 온 파일이 이긴다.
+import "../styles/24-champion-tier.css";
 import "../styles/15-rank-table-extras.css";
 
 /**
