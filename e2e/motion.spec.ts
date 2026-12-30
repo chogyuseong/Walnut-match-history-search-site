@@ -614,3 +614,44 @@ test("PC 분석·챔피언·개인 기록: 1200px부터 배치가 바뀌고 그 
   await page.setViewportSize({ width: 1199, height: 900 });
   expect(await rowsOf()).toBe(5);
 });
+
+test("PC 검색: 1200px부터 글자를 치지 않아도 사람을 고르고, 결과는 두 단이다", async ({ page }) => {
+  await page.setViewportSize({ width: 1199, height: 900 });
+  await page.goto("/#/demo/search");
+  const board = page.getByRole("region", { name: "많이 나온 사람" });
+  await expect(page.getByText("명 중에서 찾아요")).toBeVisible();
+  await expect(board).toHaveCount(0);
+
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await expect(board.getByRole("button")).toHaveCount(24);
+  const games = await board.locator(".hint").allTextContents();
+  expect(games.map(parseFloat)).toEqual(games.map(parseFloat).sort((a, b) => b - a));
+
+  // 띄어쓰기 없는 스무 글자 이름도 제 칸 안에서 꺾인다. 줄이 칸보다 넓어지면 옆 사람을 덮는다.
+  const spill = await board.getByRole("listitem").first().evaluate((cell) => {
+    const name = cell.querySelector(".name")!;
+    const before = name.textContent;
+    name.textContent = "가나다라마바사아자차카타파하가나다라마바";
+    const over = cell.querySelector(".list-row")!.getBoundingClientRect().right - cell.getBoundingClientRect().right;
+    name.textContent = before;
+    return over;
+  });
+  expect(spill).toBeLessThanOrEqual(0.5);
+
+  // 비교: 판에서 고른 사람은 눌린 채로 남고, 둘째를 누르면 비교 화면으로 간다.
+  await page.getByRole("button", { name: "두 사람 비교" }).click();
+  await board.getByRole("button").nth(0).click();
+  await expect(board.getByRole("button").nth(0)).toHaveAttribute("aria-pressed", "true");
+  await board.getByRole("button").nth(1).click();
+  await expect(page).toHaveURL(/compare/);
+
+  await page.goto("/#/demo/search?q=이");
+  const found = page.getByRole("region", { name: "검색 결과" }).getByRole("listitem");
+  await expect(found.first()).toBeVisible();
+  const tops = () => found.evaluateAll((items) => items.slice(0, 2).map((item) => (item as HTMLElement).offsetTop));
+  const [left, right] = await tops();
+  expect(left).toBe(right);
+  await page.setViewportSize({ width: 1199, height: 900 });
+  const [first, second] = await tops();
+  expect(second).toBeGreaterThan(first!);
+});

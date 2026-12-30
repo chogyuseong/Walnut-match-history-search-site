@@ -1,0 +1,24 @@
+/* 전적 검색(screens/Search.tsx)의 PC 배치. 1200px 아래에서는 아무것도 바꾸지 않는다. 검색 전의 사람 판은 .pick-grid를 그대로 쓴다. */
+@media (min-width: 1200px) {
+  /* 띄어쓰기 없는 긴 이름이 칸을 밀어 옆 사람을 덮지 않게, 칸 폭을 묶고 이름을 꺾는다. */
+  .search-screen .pick-grid > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .search-screen .pick-grid .name {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  /* 한 줄이 본문 폭을 다 쓰면 이름과 승률이 1100px 떨어져 어느 줄 숫자인지 눈으로 따라가야 한다.
+     결과가 하나면 나누지 않는다(반쪽이 비어 덜 불러온 것처럼 보인다). */
+  .search-screen :is(.found-people, .match-cards):not(:has(> li:only-child)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .found-people > li:nth-child(2) > .list-row {
+    border-top-width: 0;
+  }
+  .found-people > li:nth-child(even) {
+    border-left: 1px solid var(--ih-line);
+  }
+}

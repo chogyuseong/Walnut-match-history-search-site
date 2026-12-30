@@ -12,10 +12,11 @@ import { pushHashQuery, readHashQuery, readHashShown, replaceHashQuery } from ".
 import { SEARCH_FOCUS_EVENT, takeSearchFocus } from "../searchRoute";
 import { ALL_TIME_SCOPE, ScopeBasis } from "../routeScope";
 import { RateBar } from "../rateMeters";
-import { ScreenHead } from "../screenKit";
+import { ScreenHead, useMediaQuery } from "../screenKit";
 import { StandingNote } from "../rankBadges";
 import { useScrollMemory } from "../scrollMemory";
 import { LineIcon, useSearchJump } from "../ui";
+import "../styles/27-search-wide.css";
 
 /** 경기 결과를 처음에 보여주는 수와 "더 보기"로 더 여는 수. */
 const MATCH_PAGE = 20;
@@ -43,6 +44,9 @@ function personMatchesHash(personId: string): string {
 
 /** 사람 결과가 이 수 이하일 때만 줄마다 "참가 경기 보기"를 단다. 초성 한 글자처럼 여러 명이 걸리면 줄만 길어진다. */
 const MATCH_LINK_MAX_PEOPLE = 3;
+
+/** 검색 전 PC 화면에 까는 사람 수. 1200px에서 다섯 칸씩 여섯 줄이라, 더 많은 모임도 판이 한 화면 안에서 끝난다. */
+const BOARD_PEOPLE = 30;
 
 /** "2026-11-07" → "11월 7일"(올해가 아니면 "2025년 11월 7일"). */
 function dateTitle(date: string, today: string): string {
@@ -98,6 +102,16 @@ export function Search(props: {
     [snapshot, records],
   );
   const blank = query.trim() === "";
+  // 폰에서는 판이 검색 칸 아래로 길게 이어지고 키보드에 가리므로 PC에서만 그린다.
+  const wide = useMediaQuery("(min-width: 1200px)");
+  const board = useMemo(
+    () =>
+      people
+        .filter((p) => p.games > 0)
+        .sort((a, b) => b.games - a.games || a.name.localeCompare(b.name, "ko"))
+        .slice(0, BOARD_PEOPLE),
+    [people],
+  );
   const found = blank ? [] : searchByName(people, query);
   // onSubmit → choose가 화면을 바꾸는 경우: 한 명만 맞고, 비교 중이 아니거나 그 사람이 비교의 두 번째 사람일 때.
   const leavesOnSubmit =
@@ -287,7 +301,30 @@ export function Search(props: {
         {people.length === 0 ? (
           <p className="hint">아직 참가자가 없어요. 경기를 저장하면 이름으로 전적을 찾을 수 있어요.</p>
         ) : blank ? (
-          <p className="hint">참가자 {people.length}명 중에서 찾아요.</p>
+          <>
+            <p className="hint">참가자 {people.length}명 중에서 찾아요.</p>
+            {wide && board.length > 0 && (
+              <section aria-label="많이 나온 사람">
+                <h2>많이 나온 사람</h2>
+                <ul className="list list-card pick-grid">
+                  {board.map((p) => (
+                    <li key={p.id}>
+                      <button
+                        type="button"
+                        className={picked.includes(p.id) ? "list-row selected" : "list-row"}
+                        aria-pressed={comparing ? picked.includes(p.id) : undefined}
+                        onClick={() => choose(p.id)}
+                      >
+                        <PlayerMark name={p.name} />
+                        <span className="name">{p.name}</span>
+                        <span className="hint">{p.games}경기</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </>
         ) : found.length === 0 ? (
           // 날짜로 경기를 찾을 때는 이름이 없다는 안내가 군더더기라 뺀다.
           date ? null : (
@@ -296,7 +333,7 @@ export function Search(props: {
         ) : (
           <section aria-label="검색 결과">
             <h2>검색 결과 {found.length}명</h2>
-            <ul className="list list-card">
+            <ul className="list list-card found-people">
               {found.map((r) => (
                 <li key={r.id}>
                   <button
