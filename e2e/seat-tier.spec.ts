@@ -44,13 +44,13 @@ test("PC: 휘장과 티어 글자가 랭킹 화면과 같고, 처음 한 번만 
   }
   for (const [name, tier] of shown) await expect(seatOf(page, name).locator(".seat-tier")).toHaveText(tier);
 
-  // 경기를 뛰지 않은 사람이 들어오면 티어 대신 이름 글자와 "배치 중"이다.
+  // 경기를 뛰지 않은 사람이 들어오면 휘장 대신 "배치" 네모다. 이름 첫 글자만 있던 자리다.
   const rest = page.getByRole("region", { name: "쉬는 사람" });
   await expect(rest.locator(".seat-tier")).toHaveText("배치 중");
   await seats(page).first().getByRole("button").click();
   await rest.getByRole("button", { name: new RegExp(RESTING) }).first().click();
   await expect(seatOf(page, RESTING).locator(".seat-tier")).toHaveText("배치 중");
-  await expect(seatOf(page, RESTING).locator(".player-mark")).toBeVisible();
+  await expect(seatOf(page, RESTING).locator(".player-mark.placing")).toHaveAttribute("data-letter", "배치");
   await expect(rest.locator(".seat-tier")).toHaveText(TIER);
 
   await page.goto("/#/ranking");

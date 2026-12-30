@@ -1,4 +1,4 @@
-// 팀 짜기에서 이름 옆에 붙는 내전 티어(두 팀 칸은 TeamBoards, 쉬는 사람은 BenchSection). 랭킹 화면과 같은 MMR 티어다.
+// 참가자 고르기(Pick)와 팀 짜기(두 팀 칸은 TeamBoards, 쉬는 사람은 BenchSection)에서 이름 옆에 붙는 내전 티어. 랭킹 화면과 같은 MMR 티어다.
 // 운영자가 정하는 1~5티어는 기본이 비공개이고 이 화면은 공유해서 함께 보기도 하므로 여기에 쓰지 않는다.
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import type { DraftPerson } from "../../../shared/draft";
@@ -13,8 +13,9 @@ export interface SeatRating {
 }
 
 /**
- * 사람별 점수와 배치 완료 여부. 쉬는 사람은 초안(draft.people)에 없으므로 부르는 쪽이 함께 넘긴다. 배치를 마친 사람이 한 명도 없으면 null이다:
- * 새 모임에서 열 칸이 모두 "배치 중"이면 알려 주는 것 없이 줄만 늘어난다.
+ * 사람별 점수와 배치 완료 여부. 쉬는 사람은 초안(draft.people)에 없으므로 부르는 쪽이 함께 넘긴다.
+ * 배치를 마친 사람이 한 명도 없으면 null이다:
+ * 새 모임에서 모든 칸이 "배치"면 알려 주는 것 없이 줄만 늘어난다.
  */
 export function seatRatings(people: readonly DraftPerson[], ratings: RatingTable, options: RatingOptions): ReadonlyMap<string, SeatRating> | null {
   const seats = new Map(
@@ -26,17 +27,30 @@ export function seatRatings(people: readonly DraftPerson[], ratings: RatingTable
   return [...seats.values()].some((seat) => seat.placed) ? seats : null;
 }
 
-/** 이름 앞 그림: 티어 휘장. 배치 중이거나 기록이 없으면 이름 첫 글자 문양을 그대로 둔다. */
-export function SeatMark(props: { name: string; seat: SeatRating | undefined }) {
-  return props.seat?.placed ? <TierEmblem rating={props.seat.rating} placed /> : <PlayerMark name={props.name} size="small" />;
+/**
+ * 이름 앞 그림: 배치를 마쳤으면 티어 휘장, 아니면 "배치"라고 적은 네모. 티어를 모르는 화면(로그인 전, 새 모임)은 이름 첫 글자다.
+ * 글자는 선수 문양처럼 CSS가 그려 복사·화면 읽기에 섞이지 않는다. 뜻은 SeatTier의 글자가 전한다.
+ */
+export function SeatMark(props: { name: string; seat: SeatRating | undefined; size?: "small" }) {
+  if (!props.seat) return <PlayerMark name={props.name} size={props.size} />;
+  if (props.seat.placed) return <TierEmblem rating={props.seat.rating} placed />;
+  return <span className="player-mark placing" data-letter="배치" aria-hidden="true" />;
 }
 
-/** 티어 글자("골드 III"). 휘장은 꾸밈이라 화면 읽기에서 숨기므로 뜻은 이 글자가 전한다. */
-export function SeatTier(props: { seat: SeatRating | undefined }) {
+/**
+ * 티어 글자("골드 III", 배치 중이면 "배치"). 휘장은 꾸밈이라 화면 읽기에서 숨기므로 뜻은 이 글자가 전한다.
+ * marked면 바로 옆에 "배치" 네모가 보이는 자리라, 배치 중인 글자는 화면 읽기에만 남긴다.
+ */
+export function SeatTier(props: { seat: SeatRating | undefined; marked?: boolean }) {
   if (!props.seat) return null;
   const { rating, placed } = props.seat;
   const tier = ratingTierOf(rating, placed);
-  if (!tier) return <span className="seat-tier">배치 중</span>;
+  if (!tier)
+    return (
+      <span className={props.marked ? "seat-tier sr-only" : "seat-tier"}>
+        배치<span className="sr-only"> 중</span>
+      </span>
+    );
   return (
     <span className={`seat-tier mmr-tier-tone-${tier.key}`}>
       {tier.short} {ratingDivisionOf(rating, placed)}

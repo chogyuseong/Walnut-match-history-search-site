@@ -157,12 +157,12 @@ export function TeamBoards(props: {
                       <PosLabel position={position} />
                       {/* 마크가 있는 배지(콤비·어려운 상대)는 이름 바로 옆에 둔다. 480px 미만에서는 글자를 숨기고 마크만(CSS .seat-head). */}
                       <span className="seat-head">
-                        <SeatMark name={nameOf(slot.key)} seat={props.tiers?.get(slot.key)} />
+                        <SeatMark name={nameOf(slot.key)} seat={props.tiers?.get(slot.key)} size="small" />
                         <span className="seat-who">
                           <span className="name" title={nameOf(slot.key)}>
                             {nameOf(slot.key)}
                           </span>
-                          {roomy && <SeatTier seat={props.tiers?.get(slot.key)} />}
+                          {roomy && <SeatTier seat={props.tiers?.get(slot.key)} marked />}
                         </span>
                         {paired.has(slot.key) && (
                           <ComboBadge short title={paired.get(slot.key)!.title} hue={paired.get(slot.key)!.hue} />

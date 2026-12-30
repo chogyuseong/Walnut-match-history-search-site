@@ -12,13 +12,14 @@ import { remapPeople } from "../../shared/merge";
 import { diversityFor, recommendTeams } from "../../shared/recommend";
 import { latestSessionId } from "../../shared/stats";
 import { formatDate } from "../format";
-import { PlayerMark } from "../playerMark";
 import "../styles/28-pick-roster.css";
 import { StickyAction } from "../screenKit";
 import { LineIcon } from "../ui";
 import { JoinPanel, type JoinEntryView } from "../joinPanel";
 import { liveNightPool, startNightPool } from "../nightPoolStore";
 import { go, pickKey, useAppValue } from "../useApp";
+import { usePickMotion } from "./prep/pickMotion";
+import { SeatMark, seatRatings, SeatTier } from "./prep/seatTier";
 
 /** 고른 목록은 모임마다 따로 기억한다(모임 고르기). 예전 키(모임 구분 없음)에 남은 목록은 처음 연 모임으로 옮긴다. */
 function readPick(groupId: string | null): DraftPerson[] {
@@ -118,6 +119,13 @@ export function Pick() {
     () => (app.snapshot ? lastSessionPeople(app.snapshot.matches, app.snapshot.participants, MAX_PICK) : null),
     [app.snapshot],
   );
+
+  const tiers = useMemo(() => {
+    if (!app.snapshot) return null;
+    const options = ratingOptionsOf(app.snapshot.group.settings);
+    return seatRatings(known, computeRatings(app.snapshot.matches, options), options);
+  }, [app.snapshot, known]);
+  const screen = usePickMotion(selected.map((p) => p.key));
 
   const selectedKeys = new Set(selected.map((p) => p.key));
   const selectedNames = new Set(selected.map((p) => nameKey(p.name)));
@@ -288,7 +296,7 @@ export function Pick() {
   const countText = extra > 0 ? `10/10 +${extra}` : `${selected.length}/10`;
 
   return (
-    <div className="screen pick-screen">
+    <div className="screen pick-screen" ref={screen}>
       <header className="screen-head sticky-head">
         <button type="button" className="link" onClick={() => go("/")}>
           ← 오늘
@@ -430,7 +438,7 @@ export function Pick() {
         ) : (
           <ul className="chips">
             {selected.map((p, i) => (
-              <li key={p.key}>
+              <li key={p.key} data-chip={p.key}>
                 <button
                   type="button"
                   className="chip"
@@ -478,16 +486,20 @@ export function Pick() {
                     type="button"
                     className={`list-row pick-item${waits ? " waits" : isSelected ? " selected" : ""}`}
                     aria-pressed={isSelected}
+                    data-pick={p.key}
                     onClick={() => {
                       if (isSelected) setSelected(selected.filter((s) => s.key !== p.key));
                       else add([p], []);
                     }}
                   >
-                    <PlayerMark name={p.name} />
+                    <SeatMark name={p.name} seat={tiers?.get(p.key)} />
                     <span className="pick-text">
-                      <span className="name">
-                        {isSelected && <LineIcon name="check" small />}
-                        {p.name}
+                      <span className="pick-who">
+                        <span className="name">
+                          {isSelected && <LineIcon name="check" small />}
+                          {p.name}
+                        </span>
+                        <SeatTier seat={tiers?.get(p.key)} marked />
                       </span>
                       <span className="pick-meta">{seenText(p.participantId)}</span>
                     </span>

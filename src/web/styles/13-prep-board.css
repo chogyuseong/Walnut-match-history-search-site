@@ -342,26 +342,14 @@
 .prep-teams .side-red .seat-who {
   align-items: flex-end;
 }
-.seat-tier {
-  flex: none;
-  font-size: var(--text-meta);
-  font-weight: 500;
-  line-height: 1.5;
-  white-space: nowrap;
-}
-/* 배치 중은 티어가 아니라 상태라 색을 주지 않는다. */
-.seat-tier:not([class*="mmr-tier-tone-"]) {
-  color: var(--ih-text-secondary);
-  font-weight: 400;
-}
 .seat-head .tier-emblem {
   flex: none;
   width: 32px;
   height: 32px;
 }
-/* 방패 안쪽은 뚫린 것처럼 보여야 한다. 칸 바탕(--ih-win-bg)은 다크에서 반투명이라 채우면 휘장 색이 비친다. */
-.seat-head .tier-emblem .emblem-inner {
-  fill: var(--ih-bg);
+.seat-head .player-mark.placing {
+  width: 32px;
+  height: 32px;
 }
 @media (prefers-reduced-motion: no-preference) {
   .seat-head .tier-emblem {

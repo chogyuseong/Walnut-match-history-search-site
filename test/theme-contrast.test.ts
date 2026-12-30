@@ -174,12 +174,13 @@ describe("테마 색 대비", () => {
           }
       });
 
-      // 선수 문양: 여섯 색을 패널에 섞은 옅은 면 위에 같은 색 글자. 14px 글자가 가장 작다.
+      // 선수 문양: 여섯 색을 패널에 섞은 옅은 면 위에 같은 색 글자. "배치" 네모(16-mmr-tier.css .placing)는 보조 글자색이라 일곱 번째다.
+      // 가장 작은 글자는 "배치"의 12px이다.
       it("선수 문양 글자 vs 문양 면 4.5:1", () => {
         const percent = Number(/var\(--mark\) (\d+)%, var\(--ih-panel\)/.exec(css)?.[1]);
         expect(percent).toBeGreaterThan(0);
         const marks = [...css.matchAll(/--mark: var\((--[\w-]+)\)/g)].map((m) => m[1]!);
-        expect(new Set(marks).size).toBe(6);
+        expect(new Set(marks).size).toBe(7);
         for (const token of marks) {
           const face = mix(get(token), get("--ih-panel"), percent);
           const ratio = contrast(get(token), face);

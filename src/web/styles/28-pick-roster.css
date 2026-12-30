@@ -17,3 +17,55 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* 이름 다음에 내전 티어. 한 줄 높이로 묶어 두어, 자리가 모자라면 티어가 통째로 빠지고 이름은 티어 때문에 잘리지 않는다. */
+.pick-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+  max-height: 1lh;
+  overflow: clip;
+}
+.pick-who .name {
+  flex: 0 1 auto;
+}
+.pick-item .tier-emblem {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+
+/* 고를 때 누른 자리에서 퍼지는 물결(prep/pickMotion.ts가 움직인다). 평소에는 보이지 않는다. 원은 줄 폭의 두 배라 끝을 눌러도 다 덮는다. */
+.pick-item {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+.pick-item::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: var(--tap-y, 50%);
+  left: var(--tap-x, 0);
+  width: 200%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ih-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+/* 튀는 조각. 다 튀면 문서에서 사라진다. */
+.pick-sparks {
+  position: fixed;
+  z-index: 3;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+.pick-spark {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--ih-accent);
+}
