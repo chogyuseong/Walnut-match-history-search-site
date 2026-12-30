@@ -11,7 +11,7 @@ import { prefersStill, ROW_SLIDE } from "../../motionParts";
 import { PlayerMark } from "../../playerMark";
 import { PosLabel, RoleIcon } from "../../roleIcon";
 import { shownRating } from "../../../shared/rating";
-import type { LaneForecast } from "../../../shared/forecast";
+import { FULL_PERCENT, type LaneForecast } from "../../../shared/forecast";
 import { comboMarks } from "./comboMarks";
 import type { HardestLaneRivals } from "../../../shared/headToHead";
 import { rivalMarks } from "./rivalMarks";
@@ -53,6 +53,8 @@ export function TeamBoards(props: {
   combos: ReadonlyMap<string, Combo> | null;
   /** hardestLaneRivals(누적). 스냅숏이 없으면 null. */
   laneRivals: HardestLaneRivals | null;
+  /** 고른 사람과 바꿨을 때의 블루 예상 승률(swapHints.ts swapForecasts). 고른 사람이 없으면 undefined. */
+  swapOdds?: ReadonlyMap<string, number>;
   /** 라인별 두 사람 MMR 차(forecast.lanes). 스냅숏이 없으면(로그인 전) undefined라 가운데 칸에 라인 이름만 둔다. */
   lanes?: readonly LaneForecast[];
 }) {
@@ -159,6 +161,7 @@ export function TeamBoards(props: {
                         {rivalMark && (
                           <RivalBadge title={laneRivalTitle(position, nameOf(rivalMark.weakerKey), rivalMark.rival)} />
                         )}
+                        <SwapOdds odds={props.swapOdds} personKey={slot.key} />
                       </span>
                       <span className="seat-tags">
                       {slot.locked && <span className="tag">고정</span>}
@@ -181,6 +184,23 @@ export function TeamBoards(props: {
         );
       })}
     </div>
+  );
+}
+
+/**
+ * 한 사람을 고른 동안 다른 사람 칸에 뜨는 "바꾸면 블루 55%". 이름과 같은 줄에 둬서 떴다 사라져도 칸 높이가 그대로다.
+ * 반반에 가장 가까운 칸만 진하게 한다. 폰에서는 칸이 좁아 "블루"를 숨기고, 무엇의 %인지는 맨 위 줄이 말한다(Prep.tsx SwapRow).
+ */
+export function SwapOdds(props: { odds?: ReadonlyMap<string, number>; personKey: string }) {
+  const percent = props.odds?.get(props.personKey);
+  if (percent === undefined) return null;
+  const gapOf = (value: number) => Math.abs(value - FULL_PERCENT / 2);
+  const closest = Math.min(...[...props.odds!.values()].map(gapOf));
+  return (
+    <span className={gapOf(percent) === closest ? "swap-odds closest" : "swap-odds"}>
+      <span className="swap-odds-side">블루 </span>
+      {percent}%
+    </span>
   );
 }
 

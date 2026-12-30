@@ -119,7 +119,7 @@
 }
 @media (min-width: 768px) {
   .balance-line {
-    padding: var(--space-4) var(--space-5);
+    padding: var(--space-4) var(--space-5) var(--space-2);
   }
 }
 /* 폰: 팀 이름 줄·"평균 MMR"·"126가지 나누기 중"을 숨기고 숫자를 16px로. 팀은 막대 줄의 "블루 49% … 51% 레드"가 알려 준다.
@@ -127,7 +127,7 @@
 @media (max-width: 767px) {
   .balance-line {
     gap: var(--space-2);
-    padding: var(--space-3);
+    padding: var(--space-2) var(--space-3) var(--space-1);
   }
   .bl-row {
     gap: var(--space-2);
@@ -154,6 +154,34 @@
     gap: var(--space-2);
     font-size: var(--text-meta);
   }
+}
+
+/* 막대 아래 한 줄(Prep.tsx SwapRow). 글이 한 줄이든 두 줄이든, 버튼이 있든 없든 44px 그대로다. 높이가 바뀌면 섞을 때마다
+   아래 편성판이 움직인다. 두 줄(14px × 1.5 × 2 = 42px)까지 들어가고, 더 긴 이름은 이름 쪽이 줄어든다. */
+.swap-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  height: 44px;
+  margin: 0;
+}
+.swap-row-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-height: 42px;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ih-text-secondary);
+  font-size: var(--text-label);
+  line-height: 1.5;
+}
+.swap-pair {
+  color: var(--ih-text);
+  font-weight: 500;
+}
+.swap-row > button {
+  flex: none;
 }
 
 /* ---------- 편성판: 같은 라인끼리 마주 보기(TeamBoards.tsx, 2026-12-13) ----------
@@ -224,7 +252,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
+  /* 아이콘 16 + 이름 18 + 차 18이 사람 칸(56px) 안에 든다. 넘치면 차가 있고 없음에 따라 줄 높이가 바뀌어 섞을 때 판이 흔들린다. */
+  gap: 0;
   font-size: var(--text-meta);
   text-align: center;
 }
@@ -302,6 +331,29 @@
   flex: 0 1 auto;
   min-width: 0;
 }
+/* 바꿨을 때의 블루 예상 승률(TeamBoards.tsx SwapOdds). 이름과 같은 줄의 안쪽 끝(가운데 라인 칸 쪽)에 둔다. */
+.prep-teams .seat-head {
+  width: 100%;
+}
+.swap-odds {
+  flex: none;
+  color: var(--ih-text-secondary);
+  font-size: var(--text-meta);
+  font-weight: 400;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.swap-odds.closest {
+  color: var(--ih-text);
+  font-weight: 500;
+}
+.prep-teams .side-blue .swap-odds {
+  margin-left: auto;
+}
+.prep-teams .side-red .swap-odds {
+  margin-right: auto;
+}
 /* 폰은 칸이 150px 남짓이라 긴 이름이 잘린다. 문양보다 이름이 먼저다. */
 @media (max-width: 767px) {
   .seat-head .player-mark {
@@ -322,6 +374,43 @@
 }
 .prep-teams .side-red .seat-tags {
   justify-content: flex-end;
+}
+@media (min-width: 768px) {
+  /* 넓은 칸은 꼬리표(고정·기피·서폿 n회)를 이름과 같은 줄 끝에 둔다. 아랫줄에 두면 꼬리표가 붙은 사람이 옮겨 다닐 때마다
+     줄 높이가 바뀐다. 바꿨을 때의 승률이 뜨는 동안은 그 자리를 승률이 쓴다. */
+  .prep-teams .team li > button.row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+  }
+  .prep-teams .side-red li > button.row {
+    flex-direction: row-reverse;
+  }
+  .prep-teams .seat-head {
+    flex: 1 1 auto;
+  }
+  .prep-teams .seat-tags {
+    flex: none;
+  }
+  .seat-head:has(.swap-odds) + .seat-tags {
+    display: none;
+  }
+}
+/* 폰: 이름 한 줄과 꼬리표 한 줄이 늘 들어가는 48px로 고정한다. 꼬리표가 있든 없든 같은 높이라 섞어도 판이 그대로고,
+   쉬는 사람 칸까지 390×844 첫 화면에 들어온다. 라인은 아이콘 옆에 이름을 두어 가운데 칸도 두 줄로 끝난다. */
+@media (max-width: 767px) {
+  .prep-teams > .team,
+  .prep-teams > .team ul,
+  .prep-teams .lane-col {
+    row-gap: var(--space-1);
+  }
+  .prep-teams .team li > button.row {
+    min-height: 48px;
+    gap: 0;
+  }
+  .prep-teams .lane-cell .pos {
+    flex-direction: row;
+  }
 }
 /* 끌기 손잡이: 칸 바깥쪽 가장자리 가운데. 마우스 기기·768px 이상에서만 보이고(아래 .grip 규칙) 그때만 자리를 비운다. */
 .prep-teams .grip {
@@ -361,12 +450,20 @@
   border: 1px solid var(--ih-accent);
 }
 @media (max-width: 479px) {
+  .prep-teams .swap-odds-side {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   .teams.prep-teams {
     grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr);
     column-gap: var(--space-1);
   }
   .prep-teams .team li > button.row {
-    padding: var(--space-2);
+    padding: var(--space-1) var(--space-2);
   }
   .prep-teams .team li > button.row .name {
     font-size: var(--text-label);
@@ -386,28 +483,115 @@
   }
 }
 /* 작은 폰(폭 375px 미만, 또는 폰 폭에서 높이 740px 이하): 글자·간격 척도는 그대로 두고 자리만 줄여 첫 화면에
-   편성판 다섯 라인이 들어오게 한다. 칸은 터치 하한 44px까지, 가운데 칸은 라인 이름을 빼고 아이콘·차만. */
+   편성판 다섯 라인이 들어오게 한다. 가운데 칸은 라인 이름을 빼고 아이콘·차만. 사람 칸은 다른 폰과 같은 48px이다:
+   44px로 줄이면 꼬리표가 붙은 칸만 48px이 되어 섞을 때마다 판이 흔들린다. */
 @media (max-width: 374px), (max-width: 767px) and (max-height: 740px) {
   .balance-line {
     padding: var(--space-2) var(--space-3);
   }
-  .prep-teams > .team,
-  .prep-teams > .team ul,
-  .prep-teams .lane-col {
-    row-gap: var(--space-1);
-  }
-  .prep-teams .team li > button.row {
-    min-height: 44px;
-    padding-top: var(--space-1);
-    padding-bottom: var(--space-1);
-    gap: 0;
-  }
-  .prep-teams .lane-cell {
-    gap: 0;
-  }
   .prep-teams .lane-name {
     display: none;
   }
+}
+
+/* ---------- 쉬는 사람(prep/BenchSection.tsx) ----------
+   한 사람이 칸 하나: 이름 아래 오늘 경기 수, 오른쪽 끝에 명단에서 빼기(×). 폰에서 두 칸씩 서서 두 명이면 한 줄로 끝난다.
+   칸 폭을 격자로 못 박는다. 글 길이에 맡기면 사람을 고를 때 글이 "바꾸기"로 바뀌면서 칸이 다음 줄로 넘어간다. */
+.rest-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rest-chip {
+  display: flex;
+  min-width: 0;
+  background: var(--ih-button);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+}
+.rest-chip.swap-target {
+  border-color: var(--ih-accent);
+}
+.rest-chip.drop-target {
+  border-style: dashed;
+  border-color: var(--ih-accent);
+}
+.rest-chip > button {
+  min-height: 48px;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-control);
+  color: var(--ih-text);
+}
+.rest-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--space-1) 0 var(--space-1) var(--space-3);
+  text-align: left;
+}
+.rest-main[draggable="true"] {
+  cursor: grab;
+}
+.rest-main .name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-label);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rest-meta {
+  color: var(--ih-text-secondary);
+  font-size: var(--text-meta);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rest-chip > .rest-drop {
+  flex: none;
+  width: 44px;
+  padding: 0;
+  color: var(--ih-text-secondary);
+  font-size: var(--text-body);
+}
+@media (hover: hover) {
+  .rest-chip:hover {
+    background: var(--ih-button-hover);
+  }
+  .rest-chip > .rest-drop:hover {
+    color: var(--ih-text);
+  }
+}
+
+/* ---------- 섞기 구역(prep/ShuffleSection.tsx) ----------
+   가장 자주 누르는 "모두 섞기"가 한 줄을 다 쓰고, 둘은 그 아래 반씩. 폰은 섞기 둘이 아래 고정 줄에 있어 추천 하나만 남는다. */
+.shuffle-main {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.shuffle-main > :is(.shuffle-all, :only-child) {
+  grid-column: 1 / -1;
+}
+.shuffle-more-list {
+  color: var(--ih-text-secondary);
+  font-weight: 400;
+}
+.shuffle-more-body {
+  display: grid;
+  gap: var(--space-5);
+}
+.shuffle-more-body h3 {
+  margin: 0;
+  font-size: var(--text-label);
+  font-weight: 500;
 }
 
 /* 섞기 도움말(ShuffleSection.tsx, .help-groups)과 예상 승률 i 설명(ForecastSection.tsx, .tip-groups, 제목 안 span이라
@@ -465,4 +649,13 @@
 }
 .tip-desc + .tip-desc {
   margin-top: var(--space-2);
+}
+
+/* 폰: 섞은 직후 확인할 곳이 두 팀과 바로 아래 쉬는 사람인데, 토스트가 원래 자리(고정 버튼 위)에 뜨면 쉬는 사람을 덮는다.
+   이 화면에서만 맨 위에 띄운다. */
+@media (max-width: 767px) {
+  body:has(.prep-screen .action-sticky) .toast {
+    top: calc(env(safe-area-inset-top) + var(--space-2));
+    bottom: auto;
+  }
 }

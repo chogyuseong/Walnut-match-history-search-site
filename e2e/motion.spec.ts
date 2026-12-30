@@ -1,4 +1,5 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { groupWithHistory } from "./historyGroup";
 
 // 움직이는 화면(2026-12-24, CLAUDE.md 6절 "움직임"). 다른 스펙은 playwright.config.ts의 reducedMotion: "reduce"로 도는데,
 // 여기서는 움직임을 켜고 끝 상태가 맞는지와, "동작 줄이기"에서 정말 움직이지 않는지를 본다.
@@ -32,39 +33,7 @@ async function noHorizontalOverflow(page: Page, where: string) {
   expect(overflow, where).toBeLessThanOrEqual(0);
 }
 
-async function post(request: APIRequestContext, path: string, data: object) {
-  const response = await request.post(path, { data });
-  expect(response.ok(), `${path} → ${response.status()} ${await response.text()}`).toBe(true);
-  return response.json();
-}
 
-/**
- * 앞 다섯 명이 늘 이긴 12경기를 넣은 모임. 배치가 끝나 예상 승률 막대가 나오고, 나누기를 바꾸면 승률도 바뀐다.
- * 같은 명단을 되풀이해 넣으려고 서포터 순환을 끈다.
- */
-async function groupWithHistory(page: Page): Promise<string> {
-  await post(page.request, "/api/auth/fake-login", { subject: `e2e-motion-${crypto.randomUUID()}` });
-  const { id } = await post(page.request, "/api/groups", { requestId: crypto.randomUUID(), name: "움직임 모임" });
-  const names = Array.from({ length: 10 }, (_, i) => `움직${String(i + 1).padStart(2, "0")}`);
-  const { participants } = await post(page.request, `/api/groups/${id}/participants`, { requestId: crypto.randomUUID(), names });
-  const { group } = await (await page.request.get(`/api/groups/${id}/snapshot`)).json();
-  const saved = await page.request.put(`/api/groups/${id}/settings`, {
-    data: { requestId: crypto.randomUUID(), baseSettingsVersionId: group.settingsVersionId, settings: { ...group.settings, rotationEnabled: false } },
-  });
-  expect(saved.ok(), await saved.text()).toBe(true);
-  const lanes = ["top", "jungle", "mid", "adc", "support"];
-  for (let game = 0; game < 12; game++) {
-    const snapshot = await (await page.request.get(`/api/groups/${id}/snapshot`)).json();
-    const { match } = await post(page.request, `/api/groups/${id}/matches/start`, {
-      requestId: crypto.randomUUID(),
-      baseLiveVersion: snapshot.group.liveVersion,
-      roster: participants.map((p: { id: string }, i: number) => ({ participantId: p.id, team: i < 5 ? "A" : "B", position: lanes[i % 5] })),
-      teamASide: "blue",
-    });
-    await post(page.request, `/api/groups/${id}/matches/${match.id}/result`, { requestId: crypto.randomUUID(), baseMatchVersion: match.version, winnerTeam: "A", winnerSide: "blue" });
-  }
-  return id;
-}
 
 test.describe("움직임 켬", () => {
   test.use({ contextOptions: { reducedMotion: "no-preference" }, viewport: { width: 1440, height: 900 } });

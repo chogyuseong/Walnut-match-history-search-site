@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openMoreShuffle } from "./shuffleButtons";
 
 // docs/P3의 첫 이용 흐름과 docs/P4 P4-5의 화면 시나리오를 실제 브라우저에서 확인한다.
 
@@ -82,6 +83,7 @@ test.describe("첫 이용 흐름 (390px)", () => {
 
     // 다음 경기 준비: 로그인 없이 편성이 보이고 기기 보관임을 표시한다.
     await expect(page.getByRole("heading", { name: "다음 경기 준비" })).toBeVisible();
+    await openMoreShuffle(page);
     await expect(page.getByText("이 기기에만 있어요")).toBeVisible();
     await expect(page.getByRole("button", { name: "결과 입력" })).toHaveCount(0);
     for (const name of NAMES) await expect(page.getByText(name, { exact: true })).toBeVisible();
@@ -108,6 +110,7 @@ test.describe("첫 이용 흐름 (390px)", () => {
 
     // 서포터만 바꾸기: 누가 어디로 갔는지 이름으로 보여주고, 다시 누르면 아직 안 간 다른 사람으로 또 바뀐다. (17)
     // (2026-11-06 변경: 예전에는 같은 조건이면 같은 결과를 유지했다.)
+    await openMoreShuffle(page);
     await page.getByRole("button", { name: "서포터만 바꾸기" }).click();
     const drawLine = page.getByText(/^블루팀: .+→서포터, .+ 서포터→.+, 나머지 유지/);
     await expect(drawLine).toBeVisible();

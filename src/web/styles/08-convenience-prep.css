@@ -185,7 +185,7 @@
 }
 
 /* ---------- 준비 화면 두 단 ----------
-   1200px 미만은 한 단: 두 팀 → 섞기 → 섞은 결과 줄 → 쉬는 사람 → 진영·예상 승률…
+   1200px 미만은 한 단: 두 팀 → 쉬는 사람 → 섞기 → 섞은 결과 줄 → 예상 승률…
    1200px 이상은 두 단: 왼쪽(.prep-boards)은 두 팀·쉬는 사람이 화면을 내려도 따라오고(sticky), 오른쪽 맨 위에 섞기.
    섞기의 DOM 자리는 Prep.tsx가 같은 1200px 기준(useMediaQuery)으로 옮긴다. 기준을 바꾸면 둘 다 바꾼다. */
 .prep-layout {
@@ -203,7 +203,7 @@
     max-width: none;
   }
   .prep-layout {
-    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     gap: var(--space-4) var(--space-5);
     align-items: start;
   }

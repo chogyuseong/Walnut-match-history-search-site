@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { lineShuffleButton, teamShuffleButton } from "./shuffleButtons";
+import { lineShuffleButton, openMoreShuffle, teamShuffleButton } from "./shuffleButtons";
 
 // 티어 배정 화면 → 준비 화면 "팀·라인 모두 섞기"(같은 티어끼리 양 팀에 나뉨) · "라인만 섞기"(팀원 그대로).
 
@@ -38,6 +38,7 @@ test("티어 배정(1~5티어) → 팀·라인 모두 섞기 여러 번: 1티어
   const tools = page.getByRole("region", { name: "섞기", exact: true });
   await expect(teamShuffleButton(page)).toBeVisible();
   await expect(lineShuffleButton(page)).toBeVisible();
+  await openMoreShuffle(page);
   await expect(tools.getByRole("button", { name: "라인 섞기 + 서폿 돌아가며" })).toBeVisible();
   await noHorizontalOverflow(page);
 

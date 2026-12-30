@@ -11,10 +11,11 @@ import { go, type AppValue } from "../../useApp";
  *   바꿀지 한 번 묻는다(덮어쓰면 되돌릴 수 없다).
  * - 이 기기가 넘긴 것: 넘겨 두었다는 안내 + (준비 화면) 다시 넘기기 · 넘기기 취소. 넘긴 뒤 여기서 고친 것은 넘긴 편성에
  *   들어가지 않아서 "다시 넘기기"를 둔다.
- * - 준비 화면에서 넘긴 것이 없으면: "이 기기에만 있어요" + 다른 기기로 넘기기.
+ * - 넘긴 것이 없으면: "이 기기에만 있어요" + 다른 기기로 넘기기. 매 판 누르는 것이 아니라 섞기 구역의 "더 보기" 안에 둔다
+ *   (where="prep-offer"). 제목 아래에 두면 폰에서 한 줄을 차지해 쉬는 사람이 첫 화면 밖으로 밀렸다.
  * 버튼은 모두 보조 버튼·글 링크다. 화면의 주 버튼(시작·다음 경기 준비)과 다투지 않게 한다(CLAUDE.md 2절).
  */
-export function HandoffNote(props: { app: AppValue; where: "today" | "prep" }) {
+export function HandoffNote(props: { app: AppValue; where: "today" | "prep" | "prep-offer" }) {
   const { app, where } = props;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -44,7 +45,17 @@ export function HandoffNote(props: { app: AppValue; where: "today" | "prep" }) {
   const timeOf = (s: HandoffState) => formatTime(s.view.createdAt, app.snapshot?.group.timezone);
 
   let body;
-  if (state && !state.mine) {
+  if (where === "prep-offer") {
+    if (state) return null;
+    body = (
+      <p className="handoff-line">
+        <span className="hint">이 편성은 이 기기에만 있어요.</span>
+        <button type="button" className="link" disabled={busy} onClick={send}>
+          다른 기기로 넘기기
+        </button>
+      </p>
+    );
+  } else if (state && !state.mine) {
     body = (
       <p className="note handoff-note" role="status">
         <span>
@@ -78,15 +89,6 @@ export function HandoffNote(props: { app: AppValue; where: "today" | "prep" }) {
             넘기기 취소
           </button>
         </span>
-      </p>
-    );
-  } else if (where === "prep") {
-    body = (
-      <p className="handoff-line">
-        <span className="hint">이 편성은 이 기기에만 있어요.</span>
-        <button type="button" className="link" disabled={busy} onClick={send}>
-          다른 기기로 넘기기
-        </button>
       </p>
     );
   } else {

@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
+import { openMoreShuffle } from "./shuffleButtons";
 
 // docs/P4 P4-5의 화면 시나리오 중 앞 단계에서 미뤄 둔 것(7, 13, 19, 21, 29, 30, 39)을 실제 브라우저에서 확인한다.
 // 경기는 API로 빠르게 만들고, 시나리오가 묻는 화면 동작만 누른다. 로컬 가짜 로그인(AUTH_MODE=fake)을 쓴다.
@@ -257,6 +258,7 @@ test("19: 추첨 적용 → 진영 바꾸기 → 두 팀 '적용됨' 유지 → 
 
   const teamA = page.getByRole("region", { name: "블루팀" });
   const teamB = page.getByRole("region", { name: "레드팀" });
+  await openMoreShuffle(page);
   await page.getByRole("button", { name: "서포터만 바꾸기" }).click();
   await expect(teamA.getByText("서포터 바꾸기 적용됨")).toBeVisible();
   await expect(teamB.getByText("서포터 바꾸기 적용됨")).toBeVisible();
@@ -333,6 +335,7 @@ test("21: 팀 B가 모두 서포터를 배정받았으면 팀 A만 바로 바꾸
   await teamB.getByRole("button", { name: /선수06/ }).click();
   await teamA.getByRole("button", { name: /선수01/ }).click();
   await expect(teamB.getByRole("button", { name: /선수01/ })).toBeVisible();
+  await openMoreShuffle(page);
   await page.getByText(/^서포터 횟수: /).click();
   await expect(reset).toBeEnabled();
   await expect(page.locator("#reset-counts-why")).toContainText("아직 서포터를 안 간 사람이 있어요");
@@ -347,7 +350,7 @@ test("21: 팀 B가 모두 서포터를 배정받았으면 팀 A만 바로 바꾸
   const before = await rows();
 
   // 서포터만 바꾸기: 묻지 않고 팀 A만 바뀐다. 팀 B는 그대로이고 알림이 뜬다.
-  await page.getByRole("region", { name: "섞기" }).getByRole("button", { name: "서포터만 바꾸기" }).click();
+  await page.getByRole("region", { name: "섞기", exact: true }).getByRole("button", { name: "서포터만 바꾸기" }).click();
   const note = page.getByRole("status").filter({ hasText: "모두 서포터를 배정받았어요" });
   await expect(note).toContainText("레드팀은 모두 서포터를 배정받았어요.");
   await expect(note).toContainText("서포터 횟수 초기화를 누르면 다시 처음부터 돌아가요.");
@@ -682,6 +685,7 @@ test.describe("39: 화면 키보드 열림과 200% 확대", () => {
       // 준비: 교체 창의 검색 칸은 없으므로 준비 화면의 시작 버튼이 탭에 가리지 않는지 본다.
       await page.getByRole("button", { name: "다음 경기 준비" }).click();
       await notCovered(page.getByRole("button", { name: "이 팀으로 시작" }), "준비 시작");
+      await openMoreShuffle(page);
       await notCovered(page.getByRole("button", { name: "진영 바꾸기" }), "준비 진영 바꾸기");
 
       // 지난 경기 입력: 마지막 이름 칸에 초점, 저장 버튼.

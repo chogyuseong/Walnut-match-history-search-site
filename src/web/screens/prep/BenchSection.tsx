@@ -1,16 +1,24 @@
 import { Help } from "../../screenKit";
 import { CopyButton } from "../../ui";
+import { SwapOdds } from "./TeamBoards";
 import type { NightPoolEditing } from "./useNightPool";
 import type { PrepEditing } from "./usePrepEditing";
 
 /**
- * 쉬는 사람 구역(2026-11-10, 예전 "대기자"). 편성 판·직전 대비 줄 바로 아래에 두어 누가 뛰고 누가 쉬는지가 한 단에 이어진다.
+ * 쉬는 사람 구역(2026-11-10, 예전 "대기자"). 두 팀 바로 아래에 둔다. 섞을 때마다 생겼다 사라지는 안내(직전 편성 대비 등)를
+ * 사이에 두면 누를 때마다 이 구역이 폰에서 220px 밀렸다. 한 사람이 한 줄이 아니라 칸 하나라 폰에서도 팀과 함께 보인다.
  * 편성에서 한 사람을 고른 뒤 이름을 누르면 둘이 바뀐다(usePrepEditing.onTapBench). 쉬는 사람도 오늘 명단도 없으면 그리지 않는다.
  * 오늘 명단이 있을 때만 판 수·빼기·늦게 온 사람·글 복사가 붙는다(예전 초안·다른 기기에서는 예전 대기자 목록 그대로).
- * 글 복사는 채팅용 이름 목록이다. 다른 기기로 편성째 옮기는 길은 준비 화면 위쪽 HandoffNote의 "다른 기기로 넘기기"라서 도움말도 그쪽을 가리킨다.
+ * 글 복사는 채팅용 이름 목록이다. 다른 기기로 편성째 옮기는 길은 섞기 "더 보기"의 "다른 기기로 넘기기"라서 도움말도 그쪽을 가리킨다.
  * 진영 색 띠는 쓰지 않는다: 어느 팀에도 속하지 않은 사람들이다.
  */
-export function BenchSection(props: { edit: PrepEditing; night: NightPoolEditing; onAddLate: () => void }) {
+export function BenchSection(props: {
+  edit: PrepEditing;
+  night: NightPoolEditing;
+  onAddLate: () => void;
+  /** 고른 사람과 바꿨을 때의 블루 예상 승률(TeamBoards와 같은 값). */
+  swapOdds?: ReadonlyMap<string, number>;
+}) {
   const { bench, selectedKey, nameOf, onTapBench, dragKey, setDragKey, dropPerson } = props.edit;
   const { pool, stats, removed } = props.night;
   if (bench.length === 0 && !pool) return null;
@@ -19,26 +27,18 @@ export function BenchSection(props: { edit: PrepEditing; night: NightPoolEditing
       <h2>
         쉬는 사람 {bench.length}명{pool && ` · 오늘 온 ${pool.people.length}명`}
       </h2>
-      {removed && (
-        <p className="note" role="status">
-          {removed.person.name} 님을 오늘 명단에서 뺐어요.{" "}
-          <button type="button" className="link" onClick={props.night.undoDrop}>
-            되돌리기
-          </button>
-        </p>
-      )}
       {bench.length > 0 && (
-        <ul className="list list-card" aria-label="쉬는 사람 목록">
+        <ul className="rest-chips" aria-label="쉬는 사람 목록">
           {bench.map((p) => {
             const stat = stats?.get(p.key);
             return (
               <li
                 key={p.key}
-                className={`list-row static rest-row${dragKey === p.key ? " dragging" : dragKey ? " drop-target" : ""}`}
+                className={`rest-chip${dragKey === p.key ? " dragging" : dragKey ? " drop-target" : selectedKey ? " swap-target" : ""}`}
               >
                 <button
                   type="button"
-                  className="row-main"
+                  className="rest-main"
                   aria-label={selectedKey ? `${p.name} 님과 ${nameOf(selectedKey)} 님 바꾸기` : `쉬는 사람 ${p.name}`}
                   draggable
                   onDragStart={(e) => {
@@ -62,24 +62,25 @@ export function BenchSection(props: { edit: PrepEditing; night: NightPoolEditing
                 >
                   <span className="name">{p.name}</span>
                   {selectedKey ? (
-                    <span className="hint rest-swap">{nameOf(selectedKey)} 님과 바꾸기</span>
+                    <span className="rest-meta">
+                      바꾸기 <SwapOdds odds={props.swapOdds} personKey={p.key} />
+                    </span>
                   ) : (
                     stat && (
-                      <>
-                        <span className="rest-num">오늘 {stat.games}경기</span>
-                        <span className="rest-num">{stat.playStreak > 0 ? `연속 ${stat.playStreak}판` : ""}</span>
-                      </>
+                      <span className="rest-meta">
+                        오늘 {stat.games}경기{stat.playStreak > 1 && ` · 연속 ${stat.playStreak}판`}
+                      </span>
                     )
                   )}
                 </button>
                 {pool && (
                   <button
                     type="button"
-                    className="link"
+                    className="rest-drop"
                     aria-label={`${p.name} 오늘 명단에서 빼기`}
                     onClick={() => props.night.drop(p.key)}
                   >
-                    빼기
+                    <span aria-hidden="true">×</span>
                   </button>
                 )}
               </li>
@@ -87,7 +88,14 @@ export function BenchSection(props: { edit: PrepEditing; night: NightPoolEditing
           })}
         </ul>
       )}
-      <p className="hint">편성에서 한 사람을 누른 뒤 여기 이름을 누르면 둘이 바뀌어요.</p>
+      {removed && (
+        <p className="note" role="status">
+          {removed.person.name} 님을 오늘 명단에서 뺐어요.{" "}
+          <button type="button" className="link" onClick={props.night.undoDrop}>
+            되돌리기
+          </button>
+        </p>
+      )}
       {pool && (
         <div className="button-row">
           <button type="button" className="secondary" onClick={props.onAddLate}>
@@ -96,6 +104,7 @@ export function BenchSection(props: { edit: PrepEditing; night: NightPoolEditing
         </div>
       )}
       <Help label={pool ? "쉬는 순서 정하는 법" : undefined}>
+        <p>편성에서 한 사람을 누른 뒤 여기 이름을 누르면 둘이 바뀌어요.</p>
         {pool ? (
           <>
             <p>
@@ -105,7 +114,7 @@ export function BenchSection(props: { edit: PrepEditing; night: NightPoolEditing
             </p>
             <p>PC에서는 끌어다 놓아도 돼요. 빠진 사람은 쉬는 사람 맨 뒤로 가요.</p>
             <p>
-              다른 기기에서 이어 가려면 위의 "다른 기기로 넘기기"를 눌러요. 팀·포지션, 쉬는 사람, 오늘 명단이 함께 넘어가요.
+              다른 기기에서 이어 가려면 섞기의 "더 보기"에서 "다른 기기로 넘기기"를 눌러요. 팀·포지션, 쉬는 사람, 오늘 명단이 함께 넘어가요.
             </p>
             <p>
               글 복사는 이름만 한 줄에 한 명씩 담아요. 채팅방에 오늘 온 사람을 알릴 때 써요. 다른 기기의 참가자 고르기에 붙여

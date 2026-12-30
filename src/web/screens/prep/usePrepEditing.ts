@@ -232,6 +232,13 @@ export function usePrepEditing(app: AppValue, draft: Draft, ctx: RotationContext
     if (closeCandidates) setCandidates(null);
   }
 
+  /** 맨 위 줄이 권한 두 사람을 맞바꾼다(Prep.tsx SwapRow). 손으로 바꾼 것과 같아 되돌리기 이력에 남는다. */
+  function swapPair(blueKey: string, redKey: string) {
+    update(swapPeople(draft, blueKey, redKey));
+    clearSelection();
+    setDrawNote(null);
+  }
+
   /**
    * 끌어다 놓기(2026-11-08, 손으로 배치를 고치는 자유도): source를 target 자리에 놓는다.
    * 둘 다 편성이면 자리(팀·포지션)를 맞바꾸고(swapPeople, 고정은 풀림), 한쪽이 대기자면 대기자와 바꾼다(swapWithBench).
@@ -297,6 +304,7 @@ export function usePrepEditing(app: AppValue, draft: Draft, ctx: RotationContext
     dragKey,
     setDragKey,
     dropPerson,
+    swapPair,
     showRecommendations,
     runDraw,
     runTeamShuffle,

@@ -1,6 +1,6 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { historyOf, isCompleteDraft, type DraftPerson } from "../../shared/draft";
-import { draftForecast, forecastBluePercent, FULL_PERCENT, type DraftForecast } from "../../shared/forecast";
+import { draftForecast, forecastBluePercent, FULL_PERCENT, isEvenForecast, type DraftForecast } from "../../shared/forecast";
 import type { NightDraft } from "../../shared/nightPool";
 import { draftDelta, type DeltaLine } from "../../shared/prepDelta";
 import { draftBalance, draftSplitRanks, mmrSplits, splitIndexOf } from "../../shared/prepTools";
@@ -11,6 +11,7 @@ import { DEFAULT_SETTINGS } from "../../shared/types";
 import { UNCALIBRATED } from "../../shared/upset";
 import { josa } from "../../shared/names";
 import { draftRosterText, nameMap, POSITION_LABEL, standingsOf } from "../format";
+import { evenSwap, swapForecasts, type EvenSwap } from "../../shared/swapHints";
 import { bestCombos } from "../../shared/bestCombos";
 import { prefersStill, ROW_SLIDE } from "../motionParts";
 import { BackLink, StickyAction, useMediaQuery } from "../screenKit";
@@ -27,7 +28,7 @@ import { HANDOFF_KEPT_ON_SERVER, handoffOf } from "../draftHandoff";
 import { HandoffNote } from "./prep/HandoffNote";
 import { LateDialog, RecommendDialog, ReplaceDialog } from "./prep/EditDialogs";
 import { SeriesSection } from "./prep/SeriesSection";
-import { QUICK_BAR_NARROW_MAX, QuickShuffleButtons, ShuffleSection, ShuffleSettings, SideSection } from "./prep/ShuffleSection";
+import { QUICK_BAR_NARROW_MAX, QuickShuffleButtons, ShuffleSection } from "./prep/ShuffleSection";
 import { StartAskDialog } from "./prep/StartAskDialog";
 import { supportCountLabel, SupportCountSection } from "./prep/SupportCountSection";
 import { hardestLaneRivals } from "../../shared/headToHead";
@@ -65,7 +66,7 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [imageOpen, setImageOpen] = useState(false);
-  // 서포터 횟수 판: 버튼(섞기 기준 줄)으로 여닫는다. 기본은 접어 둔다(펼치면 폰에서 섞기 버튼이 편성 판에서 멀어진다).
+  // 서포터 횟수 판: 섞기 "더 보기"의 버튼으로 여닫는다. 기본은 접어 둔다.
   // 한 팀이 모두 배정받아 초기화가 필요하면 접힌 버튼에 "초기화 필요" 배지로 알린다(2026-11-08 화면 점검).
   const [supportOpen, setSupportOpen] = useState(false);
   const [lateOpen, setLateOpen] = useState(false);
@@ -237,12 +238,12 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
       </button>
     </div>
   );
-  const shuffle = <ShuffleSection ctx={ctx} edit={edit} inQuickBar={inQuickBar} />;
-  const shuffleSettings = (
-    <ShuffleSettings
+  const shuffle = (
+    <ShuffleSection
       ctx={ctx}
       edit={edit}
       inQuickBar={inQuickBar}
+      handoff={<HandoffNote app={app} where="prep-offer" />}
       support={
         ctx.enabled
           ? {
@@ -265,6 +266,14 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
       }
     />
   );
+  // 맨 위 두 팀 요약 판. 모든 나누기가 똑같으면(기록 없음) 순위도 막대도 말할 것이 없어 그리지 않는다.
+  const summary = forecast && splitRanks?.mmr && splits.length > 1 ? { rank: splitRanks.mmr, forecast } : null;
+  // 바꾸기 전에 미리 보는 예상 승률. 사람을 고른 동안에만, 조건을 거는 중이 아닐 때만 센다.
+  const basis = ratings && forecast ? { ratings, calibration: forecast.calibration, ratingOptions } : null;
+  const swapOdds =
+    basis && edit.selectedKey && !edit.pairMode ? swapForecasts(draft, edit.selectedKey, basis) : undefined;
+  const suggestion = summary && basis ? evenSwap(draft, basis, { avoid: edit.avoidMap, ctx }) : null;
+  const forecastShift = delta.find((line) => line.kind === "forecast");
 
   return (
     <div className="screen prep-screen">
@@ -273,7 +282,7 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
           ← 오늘
         </button>
         <h1>다음 경기 준비</h1>
-        {/* "이 기기에만 있어요" + 다른 기기로 넘기기(제목 옆 한 줄), 또는 넘긴·넘겨받을 편성 안내(제목 아래 전체 폭). */}
+        {/* 넘긴·넘겨받을 편성이 있을 때의 안내(제목 아래 전체 폭). 처음 넘기는 버튼은 섞기 "더 보기"에 있다. */}
         <HandoffNote app={app} where="prep" />
       </header>
 
@@ -326,18 +335,25 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
         )
       )}
 
-      {/* 섞기 버튼의 자리는 폭에 따라 DOM에서 옮긴다(CSS order로 바꾸면 키보드·읽기 순서가 화면과 어긋난다).
-          - 1200px 미만(한 단): 두 팀 상자 바로 아래, 쉬는 사람보다 앞. 쉬는 사람 명단 뒤에 두었을 때 5명이 쉬면
-            폰(390×844)에서 섞기 버튼이 보이는 위치에 두 팀 10명 중 6명만 보여, 누른 결과를 보려고 위로 올라가야 했다.
-          - 1200px 이상(두 단): 오른쪽 단 맨 위, 두 팀 상자 옆. 왼쪽 단(두 팀·쉬는 사람)은 따라 내려와(sticky) 두 팀에서
-            쉬는 사람으로 끌어다 놓을 수 있어야 하므로, 섞기를 왼쪽에 넣어 단을 화면보다 길게 만들지 않는다.
-          섞은 결과 줄(DeltaNote·DrawSummary)은 두 경우 모두 쉬는 사람보다 앞에 둔다.
-          섞기 기준(티어·기피 라인·서포터 횟수·도움말)은 한 단에서는 쉬는 사람 뒤로 뺀다. 섞기 구역에 붙여 두었을 때
-          쉬는 사람이 약 500px 밀려 팀 ↔ 쉬는 사람 바꾸기에 스크롤이 필요했다. 두 단에서는 섞기 바로 아래다. */}
-      {forecast && splitRanks?.mmr && splits.length > 1 && (
+      {/* 누르는 것(두 팀·쉬는 사람)을 위에 붙여 두고, 누를 때마다 생겼다 사라지는 안내(SelectionBar·DeltaNote·DrawSummary)는
+          모두 그 아래에 둔다. 사이에 끼우면 섞을 때마다 쉬는 사람이 폰에서 220px, PC에서 102px 밀렸다.
+          섞기 구역은 폭에 따라 DOM에서 옮긴다(CSS order로 바꾸면 키보드·읽기 순서가 화면과 어긋난다).
+          - 1200px 미만(한 단): 쉬는 사람 아래. 폰은 자주 쓰는 섞기 둘이 화면 아래 고정 줄에 있어 내려가지 않아도 된다.
+          - 1200px 이상(두 단): 오른쪽 단 맨 위, 두 팀 옆. 왼쪽 단(두 팀·쉬는 사람)은 따라 내려와(sticky) 두 팀에서
+            쉬는 사람으로 끌어다 놓을 수 있어야 하므로, 섞기를 왼쪽에 넣어 단을 화면보다 길게 만들지 않는다. */}
+      {summary && (
         <BalanceLine
-          rank={splitRanks.mmr}
-          forecast={forecast}
+          {...summary}
+          hint={
+            <SwapRow
+              forecast={summary.forecast}
+              pickedName={swapOdds && swapOdds.size > 0 ? nameOf(edit.selectedKey!) : null}
+              suggestion={suggestion}
+              previousPercent={forecastShift?.from ?? null}
+              nameOf={nameOf}
+              onSwap={(swap) => edit.swapPair(swap.blueKey, swap.redKey)}
+            />
+          }
           onStep={(step) => {
             const at = splitIndexOf(splits, draft.slots);
             // 손으로 바꾼 편성(at = -1)이면 어느 쪽을 눌러도 1위부터 다시 시작한다.
@@ -355,10 +371,13 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
             combos={combos}
             laneRivals={laneRivalPicks}
             lanes={forecast?.lanes}
+            swapOdds={swapOdds}
           />
+          <BenchSection edit={edit} night={night} onAddLate={() => setLateOpen(true)} swapOdds={swapOdds} />
           <SelectionBar draft={draft} edit={edit} canReplace={others.length > 0} />
           {!twoColumns && shuffle}
-          <DeltaNote lines={delta} onUndo={() => edit.stepHistory("undo")} />
+          {/* 예상 승률의 변화는 맨 위 판이 말하므로 여기서는 뺀다. 그 판이 없을 때만 남긴다. */}
+          <DeltaNote lines={summary ? delta.filter((line) => line !== forecastShift) : delta} onUndo={() => edit.stepHistory("undo")} />
           {edit.drawNote && (
             <DrawSummary
               result={edit.drawNote}
@@ -369,13 +388,9 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
               }}
             />
           )}
-          <BenchSection edit={edit} night={night} onAddLate={() => setLateOpen(true)} />
-          {!twoColumns && shuffleSettings}
         </div>
         <div className="prep-tools-col">
           {twoColumns && shuffle}
-          {twoColumns && shuffleSettings}
-          <SideSection edit={edit} />
           {forecast && (
             <ForecastSection
               forecast={forecast}
@@ -385,6 +400,7 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
               placementGames={ratingOptions.placementGames}
               start={ratingOptions.start}
               splitRanks={splitRanks}
+              barShownAbove={summary !== null && forecast.reliable}
             />
           )}
           <ConstraintsSection draft={draft} edit={edit} />
@@ -454,7 +470,13 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
  * 단추는 MMR 차 순서로 나누기 전체를 넘기고, 끝에서 처음으로 돌아간다. 화면 읽기 이름은 "이전 추천"·"다음 추천".
  * 폰 폭에서는 CSS(.balance-line)가 "126가지 나누기 중"과 팀 이름 줄을 줄여 편성판이 첫 화면에 더 들어오게 한다.
  */
-function BalanceLine(props: { rank: SplitRank; forecast: DraftForecast; onStep: (step: 1 | -1) => void }) {
+function BalanceLine(props: {
+  rank: SplitRank;
+  forecast: DraftForecast;
+  /** 막대 아래 한 줄(SwapRow). 막대가 없으면 같이 숨긴다. */
+  hint: ReactNode;
+  onStep: (step: 1 | -1) => void;
+}) {
   const { rank, forecast } = props;
   const ties = rank.ties > 1 ? `(공동 ${rank.ties}개)` : "";
   const blue = forecastBluePercent(forecast);
@@ -499,7 +521,70 @@ function BalanceLine(props: { rank: SplitRank; forecast: DraftForecast; onStep: 
           <span className="bl-pct side-B">{red}% 레드</span>
         </div>
       )}
+      {forecast.reliable && props.hint}
     </section>
+  );
+}
+
+/**
+ * 예상 승률 막대 아래의 한 줄. 무엇을 누르든 이 자리의 글만 바뀌고 높이는 그대로라 아래 편성판이 밀리지 않는다
+ * (13-prep-board.css .swap-row의 고정 높이). 사람을 고른 동안은 칸마다 뜬 %가 무엇인지, 그 밖에는 두 사람만 바꿔
+ * 비슷해지는 길을 알려 준다. 권하는 짝의 조건은 swapHints.ts evenSwap에 있다.
+ */
+function SwapRow(props: {
+  forecast: DraftForecast;
+  /** 고른 사람 이름. 고르지 않았으면 null. */
+  pickedName: string | null;
+  suggestion: EvenSwap | null;
+  /** 직전 편성의 블루 예상 승률. 방금 바뀌지 않았으면 null. */
+  previousPercent: number | null;
+  nameOf: (key: string) => string;
+  onSwap: (swap: EvenSwap) => void;
+}) {
+  const { pickedName, suggestion, previousPercent, nameOf } = props;
+  const blue = forecastBluePercent(props.forecast);
+  if (pickedName) {
+    return (
+      <p className="swap-row">
+        <span className="swap-row-text">{pickedName} 님과 바꿨을 때 블루 승률이 칸마다 보여요.</span>
+      </p>
+    );
+  }
+  if (suggestion) {
+    return (
+      <div className="swap-row">
+        <p className="swap-row-text">
+          <span className="swap-pair">
+            {nameOf(suggestion.blueKey)} ↔ {nameOf(suggestion.redKey)}
+          </span>{" "}
+          <span className="nowrap">
+            블루 {blue}% → {suggestion.bluePercent}%
+          </span>
+        </p>
+        <button
+          type="button"
+          className="secondary"
+          aria-label={`${nameOf(suggestion.blueKey)} 님과 ${nameOf(suggestion.redKey)} 님 바꾸기`}
+          onClick={() => props.onSwap(suggestion)}
+        >
+          바꾸기
+        </button>
+      </div>
+    );
+  }
+  const verdict = isEvenForecast(props.forecast) ? "두 팀이 팽팽해요." : "두 사람만 바꿔서는 더 비슷해지지 않아요.";
+  return (
+    <p className="swap-row">
+      <span className="swap-row-text">
+        {verdict}
+        {previousPercent !== null && (
+          <span className="nowrap">
+            {" "}
+            직전 블루 {previousPercent}% → {blue}%
+          </span>
+        )}
+      </span>
+    </p>
   );
 }
 

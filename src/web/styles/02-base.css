@@ -1024,6 +1024,8 @@ details > *:not(summary) {
   font-size: var(--text-label);
   font-weight: 500;
   z-index: 20;
+  /* 글자뿐인 안내라 아래에 깔린 버튼을 그대로 누를 수 있게 한다. 토스트 안에 버튼을 넣게 되면 이 줄을 지운다. */
+  pointer-events: none;
 }
 
 /* 넓은 화면: 확인 창을 가운데에 띄우고, 화면·카드 안쪽 여백을 모바일 16px에서 24px로 넓힌다. */

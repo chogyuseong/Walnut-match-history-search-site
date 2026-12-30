@@ -12,6 +12,8 @@ import { remapPeople } from "../../shared/merge";
 import { diversityFor, recommendTeams } from "../../shared/recommend";
 import { latestSessionId } from "../../shared/stats";
 import { formatDate } from "../format";
+import { PlayerMark } from "../playerMark";
+import "../styles/28-pick-roster.css";
 import { StickyAction } from "../screenKit";
 import { LineIcon } from "../ui";
 import { JoinPanel, type JoinEntryView } from "../joinPanel";
@@ -286,7 +288,7 @@ export function Pick() {
   const countText = extra > 0 ? `10/10 +${extra}` : `${selected.length}/10`;
 
   return (
-    <div className="screen">
+    <div className="screen pick-screen">
       <header className="screen-head sticky-head">
         <button type="button" className="link" onClick={() => go("/")}>
           ← 오늘
@@ -467,18 +469,21 @@ export function Pick() {
           </div>
           <ul className="list list-card pick-grid">
             {visible.map((p) => {
-              const isSelected = selectedKeys.has(p.key);
+              const turn = selected.findIndex((s) => s.key === p.key) + 1;
+              const isSelected = turn > 0;
+              const waits = turn > TEAM_SIZE_TOTAL;
               return (
                 <li key={p.key}>
                   <button
                     type="button"
-                    className={isSelected ? "list-row pick-item selected" : "list-row pick-item"}
+                    className={`list-row pick-item${waits ? " waits" : isSelected ? " selected" : ""}`}
                     aria-pressed={isSelected}
                     onClick={() => {
                       if (isSelected) setSelected(selected.filter((s) => s.key !== p.key));
                       else add([p], []);
                     }}
                   >
+                    <PlayerMark name={p.name} />
                     <span className="pick-text">
                       <span className="name">
                         {isSelected && <LineIcon name="check" small />}
@@ -486,7 +491,10 @@ export function Pick() {
                       </span>
                       <span className="pick-meta">{seenText(p.participantId)}</span>
                     </span>
-                    {isSelected && <span className="tag">선택됨</span>}
+                    {/* 먼저 고른 열 명이 뛴다. 한 명을 빼면 대기 1번이 출전으로 올라오는 것도 여기서 보인다. */}
+                    {isSelected && (
+                      <span className="tag pick-turn">{waits ? `대기 ${turn - TEAM_SIZE_TOTAL}` : `출전 ${turn}`}</span>
+                    )}
                   </button>
                 </li>
               );

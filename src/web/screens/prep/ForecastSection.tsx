@@ -44,7 +44,8 @@ function splitRanksTell(ranks: DraftSplitRanks): boolean {
 }
 
 /**
- * 접지 않는다: 접혀 있던 "편성 균형"을 아무도 열어 보지 않았다는 피드백에서 나온 판이다.
+ * 한 줄 판정(누가 왜 유리한지)은 접지 않는다: 접혀 있던 "편성 균형"을 아무도 열어 보지 않았다는 피드백에서 나온 판이다.
+ * 라인별 표와 계산 설명은 가끔 보는 근거라 접는다. 막대는 맨 위 두 팀 요약 판에 같은 것이 있으면 다시 그리지 않는다.
  * balance는 운영자가 아니면 null이라 티어 점수 부분이 통째로 빠진다.
  */
 export function ForecastSection(props: {
@@ -58,6 +59,8 @@ export function ForecastSection(props: {
   start: number;
   /** 같은 10명의 나누기 중 지금 편성의 균형 순위(prepTools.ts draftSplitRanks). 티어 순위는 balance와 같은 조건(운영자)에서만. */
   splitRanks?: DraftSplitRanks | null;
+  /** 맨 위 두 팀 요약 판(Prep.tsx BalanceLine)이 이미 같은 막대를 그렸는지. */
+  barShownAbove: boolean;
 }) {
   const { forecast, nameOf, balance, placementGames } = props;
   const names: [string, string] = [prepTeamName("A"), prepTeamName("B")];
@@ -128,18 +131,20 @@ export function ForecastSection(props: {
       </p>
 
       {/* ─ 블루:레드 막대. 레드는 100 − 블루로 써서 합이 늘 100이다 ─ */}
-      <div
-        className={`forecast-bar${forecast.reliable ? "" : " muted"}`}
-        role="img"
-        aria-label={`${names[0]} ${blue}% : ${names[1]} ${red}%`}
-      >
-        <span className="fc-seg fc-tone-A" style={{ flexGrow: blue }}>
-          블루 {blue}%
-        </span>
-        <span className="fc-seg fc-tone-B" style={{ flexGrow: red }}>
-          레드 {red}%
-        </span>
-      </div>
+      {!props.barShownAbove && (
+        <div
+          className={`forecast-bar${forecast.reliable ? "" : " muted"}`}
+          role="img"
+          aria-label={`${names[0]} ${blue}% : ${names[1]} ${red}%`}
+        >
+          <span className="fc-seg fc-tone-A" style={{ flexGrow: blue }}>
+            블루 {blue}%
+          </span>
+          <span className="fc-seg fc-tone-B" style={{ flexGrow: red }}>
+            레드 {red}%
+          </span>
+        </div>
+      )}
       <p className="hint">
         팀 평균 MMR {shownRating(A.average)} : {shownRating(B.average)}
         {seated > 0 && ` · 배치 완료 ${placed}/${seated}명`}
@@ -150,21 +155,35 @@ export function ForecastSection(props: {
       </p>
       {props.splitRanks && splitRanksTell(props.splitRanks) && <p className="hint">{splitRanksText(props.splitRanks)}</p>}
 
-      {/* ─ 라인별 표. 칸 배치는 판 폭에 따라 CSS 컨테이너 쿼리가 바꾼다(.fc-lane) ─ */}
-      <ul className="list list-card forecast-lanes" aria-label="라인별 우위">
-        {forecast.lanes.map((lane, i) => (
-          <li key={lane.position} className="fc-lane rise" style={rise(i)} title={laneTitle(lane, nameOf)}>
-            <span className="fc-pos">
-              <PosLabel position={lane.position} />
-            </span>
-            <EdgeChip lane={lane} />
-            <PersonCell person={lane.blue} side="A" position={lane.position} nameOf={nameOf} placementGames={placementGames} />
-            <PersonCell person={lane.red} side="B" position={lane.position} nameOf={nameOf} placementGames={placementGames} />
-            {/* "첫 맞대결"은 그 자체로 말이 되므로 앞에 "맞대결"을 또 붙이지 않는다. */}
-            <span className="fc-h2h">{lane.games === 0 ? matchupText(lane) : `맞대결 ${matchupText(lane)}`}</span>
-          </li>
-        ))}
-      </ul>
+      <details>
+        <summary>라인별 우위 보기</summary>
+        {/* ─ 라인별 표. 칸 배치는 판 폭에 따라 CSS 컨테이너 쿼리가 바꾼다(.fc-lane) ─ */}
+        <ul className="list list-card forecast-lanes" aria-label="라인별 우위">
+          {forecast.lanes.map((lane, i) => (
+            <li key={lane.position} className="fc-lane rise" style={rise(i)} title={laneTitle(lane, nameOf)}>
+              <span className="fc-pos">
+                <PosLabel position={lane.position} />
+              </span>
+              <EdgeChip lane={lane} />
+              <PersonCell person={lane.blue} side="A" position={lane.position} nameOf={nameOf} placementGames={placementGames} />
+              <PersonCell person={lane.red} side="B" position={lane.position} nameOf={nameOf} placementGames={placementGames} />
+              {/* "첫 맞대결"은 그 자체로 말이 되므로 앞에 "맞대결"을 또 붙이지 않는다. */}
+              <span className="fc-h2h">{lane.games === 0 ? matchupText(lane) : `맞대결 ${matchupText(lane)}`}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="hint">
+          예상은 팀 MMR 평균 차로 구한 승률을 이 모임 지난 경기 결과에 맞춰 보정한 값이에요. 라인 우위는 두 사람 MMR 차{" "}
+          {LANE_EDGE_MIN} 이상일 때 표시해요. 줄마다의 맞대결은 두 사람이 상대 팀으로 만난 경기 전체예요(그때 라인은
+          따지지 않아요). 같은 라인끼리의 전적은 두 사람 비교에서 볼 수 있어요.
+        </p>
+        {/* 줄마다의 title 풍선은 터치 화면에서 뜨지 않아 같은 글을 접힌 도움말에도 둔다. */}
+        <Help label="라인별 계산 보기">
+          {forecast.lanes.map((lane) => (
+            <p key={lane.position}>{laneTitle(lane, nameOf)}</p>
+          ))}
+        </Help>
+      </details>
 
       {/* ─ 티어 점수: 운영자만. 예상의 이유가 아니라 참고라 접어 둔다 ─ */}
       {balance && (
@@ -201,18 +220,6 @@ export function ForecastSection(props: {
           </p>
         </details>
       )}
-
-      <p className="hint">
-        예상은 팀 MMR 평균 차로 구한 승률을 이 모임 지난 경기 결과에 맞춰 보정한 값이에요. 라인 우위는 두 사람 MMR 차{" "}
-        {LANE_EDGE_MIN} 이상일 때 표시해요. 줄마다의 맞대결은 두 사람이 상대 팀으로 만난 경기 전체예요(그때 라인은
-        따지지 않아요). 같은 라인끼리의 전적은 두 사람 비교에서 볼 수 있어요.
-      </p>
-      {/* 줄마다의 title 풍선은 터치 화면에서 뜨지 않아 같은 글을 접힌 도움말에도 둔다. */}
-      <Help label="라인별 계산 보기">
-        {forecast.lanes.map((lane) => (
-          <p key={lane.position}>{laneTitle(lane, nameOf)}</p>
-        ))}
-      </Help>
     </section>
   );
 }

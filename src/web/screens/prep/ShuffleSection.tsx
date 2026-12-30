@@ -1,5 +1,5 @@
 import { Help, InfoTip } from "../../screenKit";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { RotationContext } from "../../../shared/rotation";
 import { TEAMS } from "../../../shared/types";
 import { go } from "../../useApp";
@@ -58,71 +58,41 @@ const NOTHING_IN_QUICK_BAR: QuickBarPlacement = { teamShuffle: false, lineShuffl
 /** 서포터 횟수 버튼과 그 아래 펼쳐지는 판(서포터 돌아가며가 꺼져 있으면 없음). */
 export type SupportCountToggle = { label: string; open: boolean; needsReset: boolean; onToggle: () => void; panel: ReactNode };
 
+/** "더 보기"를 펼쳐 둔 채 다른 화면에 다녀와도 그대로 두려고 화면 밖에 둔다. 새로 고치면 다시 접힌다. */
+let moreOpen = false;
+
 /**
- * 섞기 구역: 팀을 새로 짜기(팀·라인 모두 섞기, 균형 팀 추천)와 팀은 그대로(라인·서포터 섞기, 진영 바꾸기).
- * 가끔 바꾸는 "섞기 기준"(티어·기피 라인·서포터 횟수)과 도움말은 ShuffleSettings로 나눴다. 한 단 화면에서 둘이
- * 붙어 있으면 섞기 구역이 약 500px이 되어 쉬는 사람 명단이 그만큼 밀렸고, 팀 ↔ 쉬는 사람 바꾸기에 스크롤이 필요했다.
+ * 섞기 구역. 매 판 누르는 셋(팀·라인 모두 섞기, 라인만 섞기, 균형 팀 추천)만 앞에 두고 서포터·진영·섞기 기준·넘기기는
+ * "더 보기"에 묶는다. 모양이 같은 버튼 열 개가 늘어서 있어 무엇을 눌러야 할지 바로 보이지 않았다.
+ * 안내(기피 라인·티어 없음)는 버튼 아래에 띄운다. 위에 두면 연달아 누르던 버튼이 손 밑에서 밀려난다.
  */
-export function ShuffleSection(props: { ctx: RotationContext; edit: PrepEditing; inQuickBar?: QuickBarPlacement }) {
-  const { ctx, edit } = props;
+export function ShuffleSection(props: {
+  ctx: RotationContext;
+  edit: PrepEditing;
+  inQuickBar?: QuickBarPlacement;
+  support?: SupportCountToggle;
+  /** 다른 기기로 넘기기 줄(HandoffNote "prep-offer"). */
+  handoff: ReactNode;
+}) {
+  const { ctx, edit, support } = props;
   const quick = props.inQuickBar ?? NOTHING_IN_QUICK_BAR;
-  const movedNames = [quick.teamShuffle && QUICK_LABEL.teamShuffle, quick.lineShuffle && QUICK_LABEL.lineShuffle].filter(Boolean);
+  const [open, setOpen] = useState(moreOpen);
   return (
     <section className="prep-tools" aria-label="섞기">
       <h2>섞기</h2>
-      {movedNames.length > 0 && (
-        <p className="hint">{movedNames.map((n) => `'${n}'`).join("·")} 버튼은 화면 아래 시작 버튼 옆에 있어요.</p>
-      )}
-      <p className="row-label">팀을 새로 짜기</p>
-      <div className="button-row">
+      <div className="shuffle-main">
         {!quick.teamShuffle && (
-          <button type="button" className="secondary" title={TIP.teamShuffle} onClick={edit.runTeamShuffle}>
+          <button type="button" className="secondary shuffle-all" title={TIP.teamShuffle} onClick={edit.runTeamShuffle}>
             팀·라인 모두 섞기
           </button>
         )}
-        <button
-          type="button"
-          className="secondary"
-          title={TIP.recommend}
-          onClick={edit.showRecommendations}
-        >
-          균형 팀 추천
-        </button>
-      </div>
-      <p className="row-label">팀은 그대로</p>
-      <div className="button-row">
         {!quick.lineShuffle && (
           <button type="button" className="secondary" title={TIP.lineShuffle} onClick={() => edit.runShuffle(false)}>
             라인만 섞기
           </button>
         )}
-        {ctx.enabled && (
-          <button
-            type="button"
-            className="secondary"
-            title={TIP.fairShuffle}
-            onClick={() => edit.runShuffle(true)}
-          >
-            라인 섞기 + 서폿 돌아가며
-          </button>
-        )}
-        {ctx.enabled && (
-          <button
-            type="button"
-            className="secondary"
-            title={TIP.draw}
-            onClick={() => edit.runDraw(TEAMS)}
-          >
-            서포터만 바꾸기
-          </button>
-        )}
-        <button
-          type="button"
-          className="secondary"
-          title={TIP.swapSides}
-          onClick={edit.swapTeamSides}
-        >
-          진영 바꾸기
+        <button type="button" className="secondary" title={TIP.recommend} onClick={edit.showRecommendations}>
+          균형 팀 추천
         </button>
       </div>
       {edit.avoidNote && (
@@ -138,71 +108,83 @@ export function ShuffleSection(props: { ctx: RotationContext; edit: PrepEditing;
           </button>
         </p>
       )}
+      <details
+        className="shuffle-more"
+        open={open}
+        onToggle={(e) => {
+          moreOpen = e.currentTarget.open;
+          setOpen(moreOpen);
+        }}
+      >
+        <summary>
+          <span>
+            더 보기 <span className="shuffle-more-list">{ctx.enabled && "서포터 · "}진영 · 티어 · 기피 라인</span>
+            {/* 접혀 있으면 안쪽 버튼의 배지가 보이지 않아 밖에도 알린다. */}
+            {!open && support?.needsReset && <span className="badge warn-badge">초기화 필요</span>}
+          </span>
+        </summary>
+        <div className="shuffle-more-body">
+          {ctx.enabled && (
+            <section className="prep-tools" aria-label="서포터">
+              <h3>서포터</h3>
+              <div className="button-row">
+                <button type="button" className="secondary" title={TIP.fairShuffle} onClick={() => edit.runShuffle(true)}>
+                  라인 섞기 + 서폿 돌아가며
+                </button>
+                <button type="button" className="secondary" title={TIP.draw} onClick={() => edit.runDraw(TEAMS)}>
+                  서포터만 바꾸기
+                </button>
+                {support && (
+                  <button
+                    type="button"
+                    className="secondary"
+                    aria-expanded={support.open}
+                    aria-controls="support-count-panel"
+                    title={TIP.supportCount}
+                    onClick={support.onToggle}
+                  >
+                    {support.label}
+                    {support.needsReset && (
+                      <span className="badge warn-badge" data-tip={TIP.needsReset}>
+                        초기화 필요
+                      </span>
+                    )}
+                  </button>
+                )}
+              </div>
+              {support?.panel}
+            </section>
+          )}
+          <SideSection edit={edit} />
+          <ShuffleRules ctx={ctx} edit={edit} support={support} inQuickBar={quick} />
+          {props.handoff}
+        </div>
+      </details>
     </section>
   );
 }
 
-/**
- * 섞기 기준 구역: 티어 배정·기피 라인·서포터 횟수와 섞기 도움말. 섞기 버튼보다 덜 누르므로 한 단 화면에서는
- * 쉬는 사람 아래에, 두 단(1200px 이상)에서는 섞기 구역 바로 아래에 둔다(Prep.tsx).
- * 서포터 횟수 판(초기화 확인 포함)이 이 구역 안에서 펼쳐진다.
- */
-export function ShuffleSettings(props: {
-  ctx: RotationContext;
-  edit: PrepEditing;
-  support?: SupportCountToggle;
-  inQuickBar?: QuickBarPlacement;
-}) {
-  const { ctx, edit, support } = props;
-  const quick = props.inQuickBar ?? NOTHING_IN_QUICK_BAR;
+/** 섞기 기준 묶음: 티어 배정·기피 라인과 섞기 도움말. 섞기 버튼보다 덜 누르므로 "더 보기" 안에 있다. */
+function ShuffleRules(props: { ctx: RotationContext; edit: PrepEditing; support?: SupportCountToggle; inQuickBar: QuickBarPlacement }) {
+  const { ctx, edit, support, inQuickBar: quick } = props;
   const hasAvoid = Object.keys(edit.avoidMap).length > 0;
   return (
     <section className="prep-tools" aria-label="섞기 기준">
-      {/* 설명은 짧은 InfoTip과 맨 아래 도움말 하나에 모았다(2026-11-08 위계 정리). 버튼 이름은 그대로라
-          브라우저 테스트의 선택자가 바뀌지 않는다. */}
-      <h2>
+      <h3>
         섞기 기준{" "}
         <InfoTip label="섞기 기준">
           팀은 MMR이 아니라 티어로 나눠요. 같은 티어끼리 양 팀에 갈라지고, 균형 팀 추천은 티어 점수 합이 가장 비슷한
-          편성을 골라요. 티어 미정인 사람은 정한 사람들의 중간 티어로 쳐요. MMR은 아래 예상 승률에만 써요.
+          편성을 골라요. 티어 미정인 사람은 정한 사람들의 중간 티어로 쳐요. MMR은 예상 승률에만 써요.
         </InfoTip>
-      </h2>
+      </h3>
       <div className="button-row">
-        <button
-          type="button"
-          className="secondary"
-          title={TIP.priority}
-          onClick={() => go("/priority")}
-        >
+        <button type="button" className="secondary" title={TIP.priority} onClick={() => go("/priority")}>
           티어 배정
         </button>
-        <button
-          type="button"
-          className="secondary"
-          title={TIP.avoid}
-          onClick={() => go("/priority/avoid")}
-        >
+        <button type="button" className="secondary" title={TIP.avoid} onClick={() => go("/priority/avoid")}>
           기피 라인
         </button>
-        {support && (
-          <button
-            type="button"
-            className="secondary"
-            aria-expanded={support.open}
-            aria-controls="support-count-panel"
-            title={TIP.supportCount}
-            onClick={support.onToggle}
-          >
-            {support.label}
-            {support.needsReset && (
-              <span className="badge warn-badge" data-tip={TIP.needsReset}>
-                초기화 필요
-              </span>
-            )}
-          </button>
-        )}
       </div>
-      {support?.panel}
       {hasAvoid && (
         <p className="hint">
           기피 라인을 정한 사람은 라인을 섞을 때 그 라인을 되도록 피해요. 서폿 돌아가며·서포터만 바꾸기는 서포터 횟수 규칙이
@@ -223,27 +205,42 @@ export function ShuffleSettings(props: {
             </ul>
           </div>
           <div>
-            <h3>팀을 새로 짜기</h3>
+            <h3>섞기</h3>
             <dl>
               <dt>팀·라인 모두 섞기{quick.teamShuffle && ` (아래 '${QUICK_LABEL.teamShuffle}')`}</dt>
               <dd>{TIP.teamShuffle}</dd>
+              <dt>라인만 섞기{quick.lineShuffle && ` (아래 '${QUICK_LABEL.lineShuffle}')`}</dt>
+              <dd>{TIP.lineShuffle}</dd>
               <dt>균형 팀 추천</dt>
               <dd>{TIP.recommend}</dd>
             </dl>
           </div>
+          {ctx.enabled && (
+            <div>
+              <h3>서포터</h3>
+              <dl>
+                <dt>라인 섞기 + 서폿 돌아가며</dt>
+                <dd>{TIP.fairShuffle}</dd>
+                <dt>서포터만 바꾸기</dt>
+                <dd>{TIP.draw}</dd>
+                {support && (
+                  <>
+                    <dt>서포터 횟수</dt>
+                    <dd>{TIP.supportCount}</dd>
+                  </>
+                )}
+                {support?.needsReset && (
+                  <>
+                    <dt>초기화 필요</dt>
+                    <dd>{TIP.needsReset}</dd>
+                  </>
+                )}
+              </dl>
+            </div>
+          )}
           <div>
-            <h3>팀은 그대로</h3>
+            <h3>진영</h3>
             <dl>
-              <dt>라인만 섞기{quick.lineShuffle && ` (아래 '${QUICK_LABEL.lineShuffle}')`}</dt>
-              <dd>{TIP.lineShuffle}</dd>
-              {ctx.enabled && (
-                <>
-                  <dt>라인 섞기 + 서폿 돌아가며</dt>
-                  <dd>{TIP.fairShuffle}</dd>
-                  <dt>서포터만 바꾸기</dt>
-                  <dd>{TIP.draw}</dd>
-                </>
-              )}
               <dt>진영 바꾸기</dt>
               <dd>{TIP.swapSides}</dd>
               <dt>진영 랜덤</dt>
@@ -257,18 +254,6 @@ export function ShuffleSettings(props: {
               <dd>{TIP.priority}</dd>
               <dt>기피 라인</dt>
               <dd>{TIP.avoid}</dd>
-              {support && (
-                <>
-                  <dt>서포터 횟수</dt>
-                  <dd>{TIP.supportCount}</dd>
-                </>
-              )}
-              {support?.needsReset && (
-                <>
-                  <dt>초기화 필요</dt>
-                  <dd>{TIP.needsReset}</dd>
-                </>
-              )}
             </dl>
           </div>
         </div>
@@ -277,19 +262,16 @@ export function ShuffleSettings(props: {
   );
 }
 
-/** 진영 구역: 진영 랜덤(반반으로 두 팀을 맞바꿈). */
-export function SideSection(props: { edit: PrepEditing }) {
+/** 진영 묶음: 통째로 맞바꾸기와 반반 뽑기. 둘 다 두 팀을 맞바꾸는 일이라 한곳에 둔다. */
+function SideSection(props: { edit: PrepEditing }) {
   return (
     <section className="prep-tools" aria-label="진영">
-      <h2>진영</h2>
-      
+      <h3>진영</h3>
       <div className="button-row">
-        <button
-          type="button"
-          className="secondary"
-          title={TIP.randomSide}
-          onClick={props.edit.randomSide}
-        >
+        <button type="button" className="secondary" title={TIP.swapSides} onClick={props.edit.swapTeamSides}>
+          진영 바꾸기
+        </button>
+        <button type="button" className="secondary" title={TIP.randomSide} onClick={props.edit.randomSide}>
           진영 랜덤
         </button>
       </div>

@@ -6,3 +6,9 @@ import type { Page } from "@playwright/test";
 
 export const teamShuffleButton = (page: Page) => page.getByRole("button", { name: /^(팀·라인 모두 섞기|다 섞기)$/ });
 export const lineShuffleButton = (page: Page) => page.getByRole("button", { name: /^(라인만 섞기|라인 섞기)$/ });
+
+/** 서포터·진영·섞기 기준·넘기기는 섞기 구역의 "더 보기" 안에 있다. 이미 펼쳐져 있으면 그대로 둔다. 새로 고치면 다시 접힌다. */
+export async function openMoreShuffle(page: Page) {
+  const more = page.locator(".shuffle-more");
+  if (!(await more.evaluate((el) => (el as HTMLDetailsElement).open))) await more.locator("summary").first().click();
+}

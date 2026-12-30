@@ -1,0 +1,19 @@
+/* 참가자 고르기(screens/Pick.tsx)의 출전·대기 구분. 고른 줄의 옅은 골드 바탕(06b .pick-item.selected)은 뛰는 열 명에게만 주고,
+   대기는 바탕 없이 체크와 "대기 1" 글자만 둔다. 열두 명이 모두 같은 바탕이면 누가 쉬는지 준비 화면에 가서야 알 수 있었다. */
+.pick-item .pick-meta {
+  font-size: var(--text-meta);
+  font-weight: 400;
+}
+.pick-item .pick-turn {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.pick-item.selected .pick-turn {
+  color: var(--ih-accent);
+}
+/* 문양과 "출전 3"이 붙어 세 칸이면 날짜가 "12월 / 28일"로 꺾였다. 두 칸이면 한 줄에 들어가고, 줄이 낮아져 전체 높이는 비슷하다. */
+@media (min-width: 768px) {
+  .pick-screen .pick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

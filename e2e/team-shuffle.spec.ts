@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { lineShuffleButton } from "./shuffleButtons";
+import { lineShuffleButton, openMoreShuffle } from "./shuffleButtons";
 
 // 준비 화면의 팀 섞기 2종(올랜덤, 올랜덤 + 서포터 공평하게), 서포터만 바꾸기, 서포터 횟수 초기화, 블루팀·레드팀과 진영 바꾸기.
 
@@ -22,6 +22,7 @@ async function openPrep(page: Page, prefix: string): Promise<{ names: string[]; 
   for (const name of names.slice(0, 10)) await all.getByRole("button", { name: new RegExp(name) }).click();
   await page.getByRole("button", { name: "팀 짜기 (10/10)" }).click();
   await expect(page.getByRole("heading", { name: "다음 경기 준비" })).toBeVisible();
+  await openMoreShuffle(page);
   return { names, groupId: group.id };
 }
 
@@ -47,7 +48,7 @@ test("올랜덤 → 블루팀·레드팀 → 진영 바꾸기·진영 랜덤 →
   const { groupId } = await openPrep(page, "e2e-shuffle");
   const teamA = page.getByRole("region", { name: "블루팀" });
   const teamB = page.getByRole("region", { name: "레드팀" });
-  const tools = page.getByRole("region", { name: "섞기" });
+  const tools = page.getByRole("region", { name: "섞기", exact: true });
   await expect(lineShuffleButton(page)).toBeVisible();
   await expect(tools.getByRole("button", { name: "라인 섞기 + 서폿 돌아가며" })).toBeVisible();
   await expect(tools.getByRole("button", { name: "서포터만 바꾸기" })).toBeVisible();
@@ -151,7 +152,7 @@ test("올랜덤 + 서포터 공평하게 → 시작 → 결과 → 다음 준비
   page,
 }) => {
   await openPrep(page, "e2e-fair");
-  const tools = page.getByRole("region", { name: "섞기" });
+  const tools = page.getByRole("region", { name: "섞기", exact: true });
   await tools.getByRole("button", { name: "라인 섞기 + 서폿 돌아가며" }).click();
   await expect(page.getByText("팀마다 서포터를 아직 안 간 사람으로 정했어요.")).toBeVisible();
   // 처음에는 아무도 서포터를 하지 않았다.
@@ -170,6 +171,7 @@ test("올랜덤 + 서포터 공평하게 → 시작 → 결과 → 다음 준비
   await expect(sheet.getByText("1경기 저장됨")).toBeVisible();
   await sheet.getByRole("button", { name: "다음 경기 준비" }).click();
   await expect(page.getByRole("heading", { name: "다음 경기 준비" })).toBeVisible();
+  await openMoreShuffle(page);
 
   // 방금 서포터였던 두 사람에게 "서폿 1회"가 붙는다(팀 상자 안).
   const teamRows = page.locator(".teams").getByRole("button");
@@ -181,7 +183,7 @@ test("올랜덤 + 서포터 공평하게 → 시작 → 결과 → 다음 준비
   }
 
   // 서포터만 바꾸기: 팀마다 서포터가 0회인 사람이 된다(나머지 8명은 그대로).
-  await page.getByRole("region", { name: "섞기" }).getByRole("button", { name: "서포터만 바꾸기" }).click();
+  await page.getByRole("region", { name: "섞기", exact: true }).getByRole("button", { name: "서포터만 바꾸기" }).click();
   for (const team of teams) {
     await expect(rows(team).nth(4)).not.toContainText(/서폿 \d회/);
   }

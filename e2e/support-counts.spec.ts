@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { openMoreShuffle } from "./shuffleButtons";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -42,6 +43,7 @@ test("첫 경기 전에 서포터 횟수를 직접 넣고, 서포터만 바꾸�
   const snap0 = await (await page.request.get(`/api/groups/${gid}/snapshot`)).json();
   expect(snap0.session).toBeNull();
 
+  await openMoreShuffle(page);
   await page.getByText(/^서포터 횟수: /).click();
   await expect(editor.getByRole("listitem")).toHaveCount(10);
   await expect(reset).toBeEnabled();
@@ -81,7 +83,7 @@ test("첫 경기 전에 서포터 횟수를 직접 넣고, 서포터만 바꾸�
   }
 
   // 서포터만 바꾸기: 팀 A의 새 서포터는 0회인 사람(탑·정글·지금 서포터가 아님).
-  await page.getByRole("region", { name: "섞기" }).getByRole("button", { name: "서포터만 바꾸기" }).click();
+  await page.getByRole("region", { name: "섞기", exact: true }).getByRole("button", { name: "서포터만 바꾸기" }).click();
   const afterDraw = await teamNames(page, "A");
   expect([top, jungle, supporter]).not.toContain(afterDraw[4]);
   await expect(rows(team(page, "A")).nth(4)).not.toContainText(/서폿 \d+회/);
@@ -96,7 +98,7 @@ test("첫 경기 전에 서포터 횟수를 직접 넣고, 서포터만 바꾸�
   await expect(reset).toBeEnabled();
   await expect(page.locator("#reset-counts-why")).toContainText("모두 서포터를 배정받았어요");
   const beforeA = await rows(team(page, "A")).allInnerTexts();
-  await page.getByRole("region", { name: "섞기" }).getByRole("button", { name: "서포터만 바꾸기" }).click();
+  await page.getByRole("region", { name: "섞기", exact: true }).getByRole("button", { name: "서포터만 바꾸기" }).click();
   await expect(page.locator(".note").filter({ hasText: "블루팀은 모두 서포터를 배정받았어요." })).toBeVisible();
   expect(await rows(team(page, "A")).allInnerTexts()).toEqual(beforeA);
 

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { lineShuffleButton } from "./shuffleButtons";
+import { lineShuffleButton, openMoreShuffle } from "./shuffleButtons";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -73,7 +73,8 @@ test("준비 화면 버튼 점검 → 공평 섞기로 6경기: 서포터가 겹
 }) => {
   test.setTimeout(180000);
   await openPrep(page);
-  const tools = page.getByRole("region", { name: "섞기" });
+  await openMoreShuffle(page);
+  const tools = page.getByRole("region", { name: "섞기", exact: true });
   const reset = page.getByRole("button", { name: "서포터 횟수 초기화" });
 
   // 올랜덤: 팀원은 그대로 두고 라인만 섞는다. 안내가 뜨고 4초 안팎에 사라진다.
@@ -259,7 +260,7 @@ test("준비 화면 추가 기능(390px): 대기자 교체 · 예상 승률 판(
   expect(await inTeams()).not.toContain("준비11");
   await noHorizontalOverflow(page);
 
-  // 예상 승률 판(2026-11-09): 기본 펼침. 지난 경기가 없으므로 모두 시작 MMR이라 50:50이고 신뢰 불가 문구가 나온다.
+  // 예상 승률 판(2026-11-09): 한 줄 판정은 펼쳐 두고 라인별 표는 접는다. 지난 경기가 없으므로 모두 시작 MMR이라 50:50이고 신뢰 불가 문구가 나온다.
   const forecast = page.getByRole("region", { name: "예상 승률" });
   await expect(forecast.getByRole("heading", { name: "예상 승률" })).toBeVisible();
   // i 버튼 설명: 묶음 이름(어떻게 계산하나·화면의 숫자 읽기·경기 뒤 판정·팀 짜기와의 관계)으로 나뉘어 펼쳐지고 가로 넘침이 없다.
@@ -287,6 +288,7 @@ test("준비 화면 추가 기능(390px): 대기자 교체 · 예상 승률 판(
   await expect(balanceList.getByRole("listitem").last()).toContainText("블루 5 · 레드 5");
   await noHorizontalOverflow(page);
 
+  await forecast.getByText("라인별 우위 보기", { exact: true }).click();
   // 라인별 우위: 다섯 줄, 모두 같은 MMR이라 "비슷", 지난 경기가 없으므로 "첫 맞대결". 이름은 잘리지 않는다.
   const lanes = forecast.getByRole("list", { name: "라인별 우위" }).getByRole("listitem");
   await expect(lanes).toHaveCount(5);

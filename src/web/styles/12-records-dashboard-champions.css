@@ -330,31 +330,6 @@
   min-width: 0;
 }
 
-/* ---------- 쉬는 사람(오늘 명단 이어가기) ----------
-   편성 판 아래 한 장의 목록: 이름 | 오늘 경기 | 연속 | [빼기]. 숫자 칸은 오른쪽 정렬·고정폭 숫자라 줄끼리 세로로 맞는다.
-   어느 팀에도 속하지 않은 사람들이라 진영 색 띠를 쓰지 않는다. 끌기 표시(점선 테두리)는 줄(li)에 단다. */
-.rest-row .row-main {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 4.5em;
-  gap: var(--space-3);
-}
-.rest-row .row-main[draggable="true"] {
-  cursor: grab;
-}
-.rest-num {
-  text-align: right;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  color: var(--ih-text-secondary);
-}
-.rest-row .rest-swap {
-  grid-column: 2 / -1;
-  text-align: right;
-}
-.rest-row > .link {
-  flex: none;
-}
-
 /* 경기 상세 "이 경기로 바뀐 MMR". 접는 상자가 이미 테두리를 둘러 표는 테두리 없이 둔다(카드 안 카드 금지). */
 .rating-changes > .data-table {
   border: 0;
@@ -438,7 +413,7 @@
 }
 
 /* 편성 넘기기(screens/prep/HandoffNote.tsx). 안내 글과 버튼 줄을 한 덩어리로 두고, 좁으면 버튼 줄이 아래로 내려간다.
-   준비 화면의 넘긴 것이 없을 때 줄(.handoff-line)은 예전 "이 기기에만 있어요" 배지 자리라 카드 없이 한 줄이다. */
+   넘긴 것이 없을 때 줄(.handoff-line)은 섞기 "더 보기" 안에 카드 없이 한 줄로 둔다. */
 .handoff-note {
   display: flex;
   flex-wrap: wrap;

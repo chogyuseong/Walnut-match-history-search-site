@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
+import { openMoreShuffle } from "./shuffleButtons";
 
 // 편성 넘기기(2026-11-18, src/web/draftHandoff.ts · migrations/0029).
 // 같은 계정으로 연 두 기기(PC → 휴대폰)를 두 브라우저 문맥으로 흉내 낸다.
@@ -84,6 +85,7 @@ for (const width of [320, 390, 1440]) {
     await makeDraft(page);
     const sent = await lineup(page);
     expect(sent.length).toBe(10);
+    await openMoreShuffle(page);
     await expect(page.getByText("이 편성은 이 기기에만 있어요.")).toBeVisible();
     await page.getByRole("button", { name: "다른 기기로 넘기기" }).click();
     await expect(page.getByText(/다른 기기로 넘겨 두었어요/)).toBeVisible();
@@ -107,8 +109,10 @@ for (const width of [320, 390, 1440]) {
     await noHorizontalOverflow(mobile, "준비 화면(이어받은 뒤)");
     if (SHOT_DIR) await mobile.screenshot({ path: `${SHOT_DIR}/handoff-taken-${width}.png` });
     // 이어받으면 서버 칸이 비워져 PC에서도 넘긴 안내가 사라진다.
+    await openMoreShuffle(mobile);
     await expect(mobile.getByText("이 편성은 이 기기에만 있어요.")).toBeVisible();
     await page.reload();
+    await openMoreShuffle(page);
     await expect(page.getByText("이 편성은 이 기기에만 있어요.")).toBeVisible();
 
     // ② PC가 다시 넘기면, 작성하던 편성이 있는 휴대폰은 바꿀지 묻는다.
@@ -128,6 +132,7 @@ for (const width of [320, 390, 1440]) {
     await offer.getByRole("button", { name: "넘긴 편성 버리기" }).click();
     await expect(offer).toHaveCount(0);
     await page.reload();
+    await openMoreShuffle(page);
     await expect(page.getByText("이 편성은 이 기기에만 있어요.")).toBeVisible();
     await phone.close();
   });
@@ -145,6 +150,7 @@ test(`${width}px 받는 기기 저장 실패: 서버 사본이 남고, 창을 �
   const gid = await setup(page, subject);
   await makeDraft(page);
   const sent = await lineup(page);
+  await openMoreShuffle(page);
   await page.getByRole("button", { name: "다른 기기로 넘기기" }).click();
   await expect(page.getByText(/다른 기기로 넘겨 두었어요/)).toBeVisible();
 
@@ -194,6 +200,7 @@ test("안내를 본 뒤 다시 넘겼으면 이어받기가 멈추고 새 안내
   const gid = await setup(page, subject);
   await makeDraft(page);
   const sent = await lineup(page);
+  await openMoreShuffle(page);
   await page.getByRole("button", { name: "다른 기기로 넘기기" }).click();
   await expect(page.getByText(/다른 기기로 넘겨 두었어요/)).toBeVisible();
 
@@ -264,6 +271,7 @@ test("12명 밤 교대: 그대로 두기 → 다시 이어받기 → 새로 고�
 
   // PC: 편성을 만들어 넘긴 뒤, 본문을 2경기 편성으로 바꿔 다시 넘긴다.
   await makeDraft(page);
+  await openMoreShuffle(page);
   await page.getByRole("button", { name: "다른 기기로 넘기기" }).click();
   await expect(page.getByText(/다른 기기로 넘겨 두었어요/)).toBeVisible();
   const body = await (await page.request.get(`/api/groups/${gid}/draft-handoff`)).json();
