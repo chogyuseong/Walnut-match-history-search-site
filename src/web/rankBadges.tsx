@@ -9,29 +9,25 @@ import { POSITION_LABEL, type ShownStanding } from "./format";
 /**
  * 칭호 엠블럼. 등급(구간 순서)마다 직접 그린 단순한 도형이다(게임의 랭크 엠블럼을 본뜨지 않았다).
  * 1 왕관 · 2 보석 · 3 별 · 4 방패 · 5 검 · 6 깃발 · 7 새싹 · 8 고리. 꾸밈이고 뜻은 옆의 이름 글자가 전한다.
+ * 편성 이미지(shareImage.tsx)도 같은 도형을 캔버스에 그리므로 24 눈금의 path 글자 하나로 둔다.
  * 등급 수(titles.ts TITLE_GRADE_COUNT)와 개수가 같아야 한다(Record 타입이 빠진 등급을 잡는다).
  */
-const TITLE_EMBLEMS: Record<TitleGrade, ReactNode> = {
-  1: <path d="M3 18.5H21M4 16L3 7L8.5 11L12 4.5L15.5 11L21 7L20 16H4Z" />,
-  2: <path d="M7.5 4H16.5L21 9L12 20L3 9L7.5 4ZM3 9H21M9.5 4L12 9L14.5 4M12 9V20" />,
-  3: <path d="M12 3.5L14.6 9L20.5 9.6L16 13.6L17.3 19.5L12 16.5L6.7 19.5L8 13.6L3.5 9.6L9.4 9L12 3.5Z" />,
-  4: (
-    <>
-      <path d="M12 3.5L19 6.5V12C19 16 16.2 19 12 20.5C7.8 19 5 16 5 12V6.5L12 3.5Z" />
-      <path d="M12 8V16" />
-    </>
-  ),
-  5: <path d="M17.5 4H20V6.5L10.5 16L8 13.5L17.5 4ZM6 12L12 18M8.5 15.5L4.5 19.5" />,
-  6: <path d="M6 20.5V4M6 4.5H18L15.5 8.5L18 12.5H6" />,
-  7: <path d="M12 20.5V11M12 12.5C12 8.5 9.5 6.5 5 6.5C5 10.5 7.5 12.5 12 12.5ZM12 11C12 7.5 14.5 5 19 5C19 9 16.5 11 12 11Z" />,
-  8: <path d="M12 4.5A7.5 7.5 0 1 0 12 19.5A7.5 7.5 0 1 0 12 4.5ZM12 9A3 3 0 1 0 12 15A3 3 0 1 0 12 9Z" />,
+export const TITLE_EMBLEMS: Record<TitleGrade, string> = {
+  1: "M3 18.5H21M4 16L3 7L8.5 11L12 4.5L15.5 11L21 7L20 16H4Z",
+  2: "M7.5 4H16.5L21 9L12 20L3 9L7.5 4ZM3 9H21M9.5 4L12 9L14.5 4M12 9V20",
+  3: "M12 3.5L14.6 9L20.5 9.6L16 13.6L17.3 19.5L12 16.5L6.7 19.5L8 13.6L3.5 9.6L9.4 9L12 3.5Z",
+  4: "M12 3.5L19 6.5V12C19 16 16.2 19 12 20.5C7.8 19 5 16 5 12V6.5L12 3.5ZM12 8V16",
+  5: "M17.5 4H20V6.5L10.5 16L8 13.5L17.5 4ZM6 12L12 18M8.5 15.5L4.5 19.5",
+  6: "M6 20.5V4M6 4.5H18L15.5 8.5L18 12.5H6",
+  7: "M12 20.5V11M12 12.5C12 8.5 9.5 6.5 5 6.5C5 10.5 7.5 12.5 12 12.5ZM12 11C12 7.5 14.5 5 19 5C19 9 16.5 11 12 11Z",
+  8: "M12 4.5A7.5 7.5 0 1 0 12 19.5A7.5 7.5 0 1 0 12 4.5ZM12 9A3 3 0 1 0 12 15A3 3 0 1 0 12 9Z",
 };
 
 /** 칭호 엠블럼 하나(꾸밈, 화면 읽기에서 숨김). 색은 둘러싼 요소의 grade-N 클래스를 따른다. */
 export function TitleEmblem(props: { grade: TitleGrade }) {
   return (
     <svg className="title-emblem" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      {TITLE_EMBLEMS[props.grade]}
+      <path d={TITLE_EMBLEMS[props.grade]} />
     </svg>
   );
 }
@@ -178,8 +174,8 @@ const EMBLEM_GREAT_WINGS: EmblemPart[] = [
 const EMBLEM_CROWN: EmblemPart = ["crown", "M18 13L17 5L21 8L24 3L27 8L31 5L30 13L24 10Z"];
 const EMBLEM_TAIL: EmblemPart = ["tail", "M20 40L24 47L28 40L24 42Z"];
 
-/** 티어별 부품: 브론즈 방패 → 실버 +갈매기 무늬 → 골드 +날개 → 플래티넘 큰 날개·왕관 → 다이아몬드 보석·꼬리. */
-const TIER_EMBLEM_PARTS: Record<RatingTierKey, EmblemPart[]> = {
+/** 티어별 부품: 브론즈 방패 → 실버 +갈매기 무늬 → 골드 +날개 → 플래티넘 큰 날개·왕관 → 다이아몬드 보석·꼬리. 편성 이미지(shareImage.tsx)도 쓴다. */
+export const TIER_EMBLEM_PARTS: Record<RatingTierKey, EmblemPart[]> = {
   d: [EMBLEM_SHIELD, EMBLEM_HOLLOW, EMBLEM_DOT],
   c: [EMBLEM_SHIELD, EMBLEM_HOLLOW, EMBLEM_CHEVRON],
   b: [...EMBLEM_WINGS, EMBLEM_SHIELD, EMBLEM_HOLLOW, EMBLEM_CHEVRON],

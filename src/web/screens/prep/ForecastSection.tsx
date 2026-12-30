@@ -28,6 +28,7 @@ import { Help, InfoTip } from "../../screenKit";
 import { rise } from "../../motionParts";
 import { PosLabel } from "../../roleIcon";
 import { prepTeamName } from "./common";
+import { SeatTier, type SeatRating } from "./seatTier";
 
 /** 팀 상자(.team.side-blue/red)와 같은 색을 쓰도록 styles.css .fc-tone-A/B가 변수를 잡는다. */
 const TONE: Record<Team, string> = { A: "fc-tone-A", B: "fc-tone-B" };
@@ -52,6 +53,8 @@ export function ForecastSection(props: {
   forecast: DraftForecast;
   nameOf: (key: string) => string;
   balance: DraftBalance | null;
+  /** 이름 옆에 붙일 내전 티어. 두 팀 칸(TeamBoards)과 같은 값을 넘긴다. 배치를 마친 사람이 없는 모임은 null. */
+  tiers: ReadonlyMap<string, SeatRating> | null;
   /** 직전 편성(되돌리기 이력)의 티어 점수. 운영자이고 직전 편성이 있을 때만. 차가 달라졌을 때 한 줄로 쓴다. */
   previousBalance?: DraftBalance | null;
   placementGames: number;
@@ -186,11 +189,11 @@ export function ForecastSection(props: {
           <ul className="list" aria-label="티어별 플레이어">
             {balance.tiers.map((tier) => (
               <li key={tier.priority ?? "none"} className="tier-row">
-                <TierNames team={names[0]} people={tier.a.map(nameOf)} />
+                <TierNames team={names[0]} keys={tier.a} nameOf={nameOf} tiers={props.tiers} />
                 <span className={tier.priority === null ? "cand-tier none" : `cand-tier t${tier.priority}`}>
                   {priorityLabel(tier.priority)}
                 </span>
-                <TierNames team={names[1]} people={tier.b.map(nameOf)} />
+                <TierNames team={names[1]} keys={tier.b} nameOf={nameOf} tiers={props.tiers} />
               </li>
             ))}
           </ul>
@@ -203,7 +206,7 @@ export function ForecastSection(props: {
             {balance.assigned === 0
               ? "티어를 정한 사람이 없어 점수가 모두 0이에요."
               : "점수는 균형 팀 추천과 같은 방식이에요(티어 가중치, 미지정은 정한 사람들의 가운데 값)."}{" "}
-            티어는 운영자에게만 보이고 편성 이미지에는 넣지 않아요.
+            가운데 티어는 운영자에게만 보이고 편성 이미지에는 넣지 않아요.
           </p>
         </details>
       )}
@@ -231,14 +234,25 @@ export function ForecastBar(props: { forecast: DraftForecast }) {
   );
 }
 
-/** 한 티어의 한 팀 이름들, 한 줄에 한 명. 화면에서는 자리로 팀을 알지만 화면 읽기에는 팀 이름을 붙인다. */
-function TierNames(props: { team: string; people: string[] }) {
+/**
+ * 한 티어의 한 팀 이름들, 한 줄에 한 명. 화면에서는 자리로 팀을 알지만 화면 읽기에는 팀 이름을 붙인다.
+ * 이름 옆 글자는 기록으로 계산한 내전 티어("골드 III")이고, 가운데 "1티어"는 운영자가 정한 티어다. 둘이 어긋나는 사람이 눈에 띈다.
+ */
+function TierNames(props: {
+  team: string;
+  keys: readonly string[];
+  nameOf: (key: string) => string;
+  tiers: ReadonlyMap<string, SeatRating> | null;
+}) {
   return (
     <span className="tier-names">
       <span className="sr-only">{props.team} </span>
-      {props.people.length === 0 && <span className="tier-nobody">없음</span>}
-      {props.people.map((name, i) => (
-        <span key={i}>{name}</span>
+      {props.keys.length === 0 && <span className="tier-nobody">없음</span>}
+      {props.keys.map((key) => (
+        <span key={key} className="tier-person">
+          <span className="tier-person-name">{props.nameOf(key)}</span>
+          <SeatTier seat={props.tiers?.get(key)} />
+        </span>
       ))}
     </span>
   );

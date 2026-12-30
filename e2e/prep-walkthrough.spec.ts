@@ -290,7 +290,7 @@ test("준비 화면 추가 기능(390px): 대기자 교체 · 예상 승률 판(
   await expect(tierRows).toContainText("미지정");
   for (const [side, column] of [["블루팀", 0], ["레드팀", 1]] as const) {
     const seated = await page.getByRole("region", { name: side }).locator("li .name").allInnerTexts();
-    expect(await tierRows.locator(".tier-names").nth(column).locator("span:not(.sr-only)").allInnerTexts()).toEqual(seated);
+    expect(await tierRows.locator(".tier-names").nth(column).locator(".tier-person-name").allInnerTexts()).toEqual(seated);
   }
   await noHorizontalOverflow(page);
 

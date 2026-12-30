@@ -29,7 +29,7 @@ for (const [width, height] of [[360, 780], [390, 844], [768, 1024], [1440, 900]]
     await page.setViewportSize({ width, height });
     await openPick(page);
     await expect(row(page, nameOf(1)).locator(".tier-emblem")).toBeVisible();
-    await expect(row(page, nameOf(1)).locator(".seat-tier")).toHaveText(/^(브론즈|실버|골드|플래티넘|다이아몬드) (IV|III|II|I)$/);
+    await expect(row(page, nameOf(1)).locator(".seat-tier")).toHaveText(/^(브론즈|실버|골드|플래티넘|다이아) (IV|III|II|I)$/);
     await expect(row(page, NEWCOMER).locator(".player-mark")).toHaveAttribute("data-letter", "배치");
     // 보이는 크기(boundingBox)가 아니라 자리의 높이를 잰다. 줄은 화면 아래 끝에서 들어오는 동안 0.92배로 작게 보인다.
     const heightOf = (name: string) => row(page, name).evaluate((el: HTMLElement) => el.offsetHeight);

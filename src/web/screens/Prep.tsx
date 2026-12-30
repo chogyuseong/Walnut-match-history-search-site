@@ -410,6 +410,7 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
               forecast={forecast}
               nameOf={nameOf}
               balance={balance}
+              tiers={tiers}
               previousBalance={previousBalance}
               placementGames={ratingOptions.placementGames}
               start={ratingOptions.start}
@@ -471,7 +472,7 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
           }}
         />
       )}
-      {imageOpen && <DraftImageDialog draft={draft} snapshot={app.snapshot} onClose={() => setImageOpen(false)} />}
+      {imageOpen && <DraftImageDialog draft={draft} snapshot={app.snapshot} tiers={tiers} onClose={() => setImageOpen(false)} />}
 
       {start.needLogin && (
         <LoginDialog

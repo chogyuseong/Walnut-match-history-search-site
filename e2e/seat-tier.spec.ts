@@ -1,3 +1,4 @@
+import { writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { groupWithHistory } from "./historyGroup";
 import { teamShuffleButton } from "./shuffleButtons";
@@ -80,4 +81,61 @@ test("동작 줄이기: 휘장이 바로 다 그려져 있다", async ({ page })
   await openPrep(page);
   await expect(page.locator(".prep-teams .tier-emblem")).toHaveCount(10);
   expect(await assembling(page)).toBe(0);
+});
+
+for (const [width, height] of [[360, 780], [390, 844], [1440, 900]] as const) {
+  test(`${width}px: 티어 점수 보기의 이름 옆 티어가 랭킹 기준과 같고 이름이 잘리지 않는다`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openPrep(page);
+    const forecast = page.getByRole("region", { name: "예상 승률" });
+    await forecast.getByText("티어 점수 보기", { exact: true }).click();
+    const people = forecast.locator(".tier-person");
+    await expect(people).toHaveCount(10);
+    for (const person of await people.all()) {
+      const name = person.locator(".tier-person-name");
+      const tier = await person.locator(".seat-tier").innerText();
+      expect(tier).toMatch(TIER);
+      // 두 팀 칸에 뜬 것과 같은 티어여야 한다. 폰의 두 팀 칸은 자리가 모자라면 티어를 감추므로 글자만 견준다.
+      expect(await seatOf(page, await name.innerText()).locator(".seat-tier").textContent()).toBe(tier);
+      expect((await name.boundingBox())!.height, "이름은 한 줄").toBeLessThanOrEqual(24);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  });
+}
+
+test("편성 이미지에 내전 티어와 칭호가 들어가고, 배치 중인 사람은 배치로 나온다", async ({ page }) => {
+  // 그림 속 글자는 화면에서 읽을 수 없어, 캔버스에 쓴 글자를 모아 본다.
+  await page.addInitScript(() => {
+    const drawn: string[] = [];
+    (window as unknown as { drawnText: string[] }).drawnText = drawn;
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (...args: Parameters<typeof fillText>) {
+      drawn.push(args[0]);
+      return fillText.apply(this, args);
+    };
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPrep(page);
+  // 경기를 뛰지 않은 사람을 한 자리에 넣는다.
+  await seats(page).first().getByRole("button").click();
+  await page.getByRole("region", { name: "쉬는 사람" }).getByRole("button", { name: new RegExp(RESTING) }).first().click();
+  await expect(seatOf(page, RESTING)).toHaveCount(1);
+
+  await page.getByRole("button", { name: "편성 이미지" }).click();
+  const dialog = page.getByRole("dialog", { name: "편성 이미지" });
+  const preview = dialog.getByRole("img", { name: "편성 이미지 미리보기" });
+  await expect(preview).toBeVisible({ timeout: 20_000 });
+  await expect(dialog).toContainText("운영자가 정한 티어와 모임 링크는 이미지에 넣지 않았어요");
+  const drawn = new Set(await page.evaluate(() => (window as unknown as { drawnText: string[] }).drawnText));
+  for (const seat of await seats(page).all()) {
+    expect(drawn).toContain(await seat.locator(".name").textContent());
+    const tier = (await seat.locator(".seat-tier").textContent())!;
+    expect(drawn).toContain(tier.startsWith("배치") ? "배치" : tier);
+  }
+  expect([...drawn].some((text) => /전장의 지배자|승리 설계자|떠오르는 강자|든든한 전우|끈질긴 전사|불굴의 개척자/.test(text))).toBe(true);
+  expect([...drawn].filter((text) => /[1-5]티어|미지정/.test(text))).toEqual([]);
+  if (process.env.SHOTS_DIR) {
+    const png = await preview.evaluate(async (img: HTMLImageElement) => [...new Uint8Array(await (await fetch(img.src)).arrayBuffer())]);
+    writeFileSync(`${process.env.SHOTS_DIR}/draft-placing.png`, Buffer.from(png));
+  }
 });

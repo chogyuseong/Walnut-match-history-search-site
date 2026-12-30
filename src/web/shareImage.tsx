@@ -3,15 +3,18 @@ import type { Draft } from "../shared/draft";
 import { dayRecords } from "../shared/insights";
 import { awardTitle, awardWinnersText, type SeasonSummary } from "../shared/seasonAwards";
 import type { SessionSummary } from "../shared/sessionSummary";
+import { ratingDivisionOf, ratingTierOf } from "../shared/rating";
 import { isCounted, ratePercent, safeTimeZone } from "../shared/stats";
+import type { TitleGrade } from "../shared/titles";
 import { sideOfTeam, TEAMS, type MatchView, type Snapshot, type Team } from "../shared/types";
 import { formatDate, formatRange, formatTime, nameMap, POSITION_LABEL, teamName, teamRoster, winnerText } from "./format";
+import { TIER_EMBLEM_PARTS, TITLE_EMBLEMS } from "./rankBadges";
 import { Dialog } from "./ui";
 
 /**
  * 결과 이미지(PNG). 서버 없이 이 기기에서 canvas로 그린다.
- * 넣는 것: 모임 이름, 날짜, 경기 번호, 팀 명단·포지션, 승리 팀, 진영, 개인 승패.
- * 넣지 않는 것: 실력 그룹·가중치·모임 링크(토큰)·라이엇 로고와 게임 이미지.
+ * 넣는 것: 모임 이름, 날짜, 경기 번호, 팀 명단·포지션, 승리 팀, 진영, 개인 승패. 편성 이미지에는 랭킹에 공개된 내전 티어와 칭호도 넣는다.
+ * 넣지 않는 것: 운영자가 정한 1~5티어·가중치·모임 링크(토큰)·라이엇 로고와 게임 이미지.
  * 색은 지금 고른 테마의 토큰 값을 읽어 쓴다(새 색을 만들지 않는다).
  */
 
@@ -169,7 +172,82 @@ function toBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   );
 }
 
-/** 팀 상자 하나: 머리(팀·진영·승패)와 5명(포지션·이름). */
+/** 편성 이미지의 이름 옆에 그릴 것. 화면의 두 팀 칸(prep/seatTier.tsx)과 같은 값이고, 칭호는 배치를 마친 사람만 있다. */
+export interface DraftMark {
+  rating: number;
+  placed: boolean;
+  title: string | null;
+  grade: TitleGrade | null;
+}
+
+/** 휘장 도형(48 눈금)과 칭호 도형(24 눈금)의 그림 안 크기. */
+const TIER_EMBLEM_SIZE = 56;
+const TITLE_EMBLEM_SIZE = 26;
+
+/** 티어 색. 색 토큰은 16-mmr-tier.css가 정하므로 같은 클래스를 잠깐 붙여 읽는다(여기에 따로 적으면 한쪽만 바뀐다). */
+function tierColor(key: string): string {
+  const probe = document.createElement("span");
+  probe.className = `mmr-tier-tone-${key}`;
+  document.body.append(probe);
+  const { color } = getComputedStyle(probe);
+  probe.remove();
+  return color;
+}
+
+/** 이름 앞 휘장. 배치 중이면 화면처럼 "배치"라고 적은 네모를 그린다. x·y는 가운데다. */
+function drawTierMark(ctx: CanvasRenderingContext2D, p: Palette, mark: DraftMark, x: number, y: number) {
+  const tier = ratingTierOf(mark.rating, mark.placed);
+  const half = TIER_EMBLEM_SIZE / 2;
+  if (!tier) {
+    roundRect(ctx, x - half + 2, y - half + 2, TIER_EMBLEM_SIZE - 4, TIER_EMBLEM_SIZE - 4, 12);
+    ctx.fillStyle = p.elevated;
+    ctx.fill();
+    setFont(ctx, p, 500, 22);
+    ctx.fillStyle = p.muted;
+    ctx.textAlign = "center";
+    ctx.fillText("배치", x, y + 1);
+    ctx.textAlign = "left";
+    return;
+  }
+  ctx.save();
+  ctx.translate(x - half, y - half);
+  ctx.scale(TIER_EMBLEM_SIZE / 48, TIER_EMBLEM_SIZE / 48);
+  const color = tierColor(tier.key);
+  for (const [layer, d] of TIER_EMBLEM_PARTS[tier.key]) {
+    ctx.fillStyle = layer === "inner" ? p.bg : color;
+    ctx.globalAlpha = layer.startsWith("wing") ? WING_ALPHA : 1;
+    ctx.fill(new Path2D(d));
+  }
+  ctx.restore();
+}
+/** 화면의 휘장과 같은 날개 진하기(16-mmr-tier.css). */
+const WING_ALPHA = 0.6;
+
+/** 이름 아랫줄: 티어 이름(티어 색)과 칭호(도형 + 이름). 칭호는 목록 줄과 같이 보조 글자색이다(CLAUDE.md 5절). */
+function drawTierLine(ctx: CanvasRenderingContext2D, p: Palette, mark: DraftMark, x: number, y: number, right: number) {
+  const tier = ratingTierOf(mark.rating, mark.placed);
+  if (!tier) return;
+  setFont(ctx, p, 500, 22);
+  const text = `${tier.short} ${ratingDivisionOf(mark.rating, mark.placed)}`;
+  ctx.fillStyle = tierColor(tier.key);
+  ctx.fillText(text, x, y);
+  if (!mark.title || !mark.grade) return;
+  const emblemX = x + ctx.measureText(text).width + 14;
+  ctx.save();
+  ctx.translate(emblemX, y - TITLE_EMBLEM_SIZE / 2);
+  ctx.scale(TITLE_EMBLEM_SIZE / 24, TITLE_EMBLEM_SIZE / 24);
+  ctx.lineWidth = 1.8;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.strokeStyle = p.muted;
+  ctx.stroke(new Path2D(TITLE_EMBLEMS[mark.grade]));
+  ctx.restore();
+  const titleX = emblemX + TITLE_EMBLEM_SIZE + 4;
+  ctx.fillStyle = p.muted;
+  ctx.fillText(fitSized(ctx, p, 400, mark.title, right - titleX, 22, 18), titleX, y);
+}
+
+/** 팀 상자 하나: 머리(팀·진영·승패)와 5명(포지션·이름). marks가 있으면 이름 앞에 휘장, 아래에 티어와 칭호를 그린다. */
 function drawTeamBox(
   ctx: CanvasRenderingContext2D,
   p: Palette,
@@ -180,6 +258,7 @@ function drawTeamBox(
   y: number,
   w: number,
   rowH: number,
+  marks: ReadonlyMap<string, DraftMark> | null,
 ) {
   const won = isCounted(match) ? match.winnerTeam === team : null;
   const side = sideOfTeam(team, match.teamASide);
@@ -214,9 +293,17 @@ function drawTeamBox(
     const position = entry.position ? POSITION_LABEL[entry.position] : "";
     if (position) ctx.fillText(position, x + 24, rowY);
     ctx.fillStyle = p.text;
-    const nameX = position ? x + 104 : x + 24;
-    const name = fitSized(ctx, p, won ? 600 : 500, nameOf(entry.participantId), x + w - 24 - nameX, 30, 22);
-    ctx.fillText(name, nameX, rowY);
+    const mark = marks?.get(entry.participantId);
+    const markX = position ? x + 84 : x + 24;
+    const nameX = mark ? markX + TIER_EMBLEM_SIZE + 12 : position ? x + 104 : x + 24;
+    const right = x + w - 24;
+    if (mark) {
+      drawTierMark(ctx, p, mark, markX + TIER_EMBLEM_SIZE / 2, rowY);
+      if (mark.placed) drawTierLine(ctx, p, mark, nameX, rowY + 20, right);
+    }
+    ctx.fillStyle = p.text;
+    const name = fitSized(ctx, p, won ? 600 : 500, nameOf(entry.participantId), right - nameX, 30, 22);
+    ctx.fillText(name, nameX, mark?.placed ? rowY - 16 : rowY);
     rowY += rowH;
   }
   return h;
@@ -224,6 +311,8 @@ function drawTeamBox(
 
 /** 팀 상자 한 줄(사람 한 명)의 높이. */
 const TEAM_ROW_H = 58;
+/** 이름 아래에 티어와 칭호 줄이 붙을 때의 높이. */
+const MARKED_ROW_H = 88;
 /** 두 팀 상자 사이 간격. */
 const TEAM_GAP = 24;
 
@@ -233,9 +322,11 @@ const TEAM_GAP = 24;
  */
 function drawTeamsImage(
   p: Palette,
-  content: { title: string; subtitle: string; match: MatchView; nameOf: (id: string) => string; group: string; date: string },
+  content: { title: string; subtitle: string; match: MatchView; nameOf: (id: string) => string; group: string; date: string; marks?: ReadonlyMap<string, DraftMark> | null },
 ): HTMLCanvasElement {
-  const boxH = 72 + TEAM_ROW_H * 5 + 16;
+  const marks = content.marks ?? null;
+  const rowH = marks ? MARKED_ROW_H : TEAM_ROW_H;
+  const boxH = 72 + rowH * 5 + 16;
   const height = PAD + 150 + boxH + 48 + 110;
   const { canvas, ctx } = newCanvas(height);
   ctx.fillStyle = p.bg;
@@ -251,7 +342,7 @@ function drawTeamsImage(
   const boxW = (WIDTH - PAD * 2 - TEAM_GAP) / 2;
   const top = PAD + 150;
   TEAMS.forEach((team, i) => {
-    drawTeamBox(ctx, p, content.match, team, content.nameOf, PAD + i * (boxW + TEAM_GAP), top, boxW, TEAM_ROW_H);
+    drawTeamBox(ctx, p, content.match, team, content.nameOf, PAD + i * (boxW + TEAM_GAP), top, boxW, rowH, marks);
   });
   drawFooter(ctx, p, height, content.group, content.date);
   return canvas;
@@ -276,9 +367,15 @@ export function drawMatchImage(snapshot: Snapshot, match: MatchView): Promise<Bl
 /**
  * 편성 이미지(준비 화면, 2026-11-07): 시작 전 편성의 블루팀·레드팀 5명(포지션별 이름), 모임 이름, 날짜.
  * 경기 이미지의 팀 상자(drawTeamBox)를 그대로 쓴다. 승패가 없는 경기 모양으로 넘기므로 승리·패배 표시는 없다.
- * 넣지 않는 것: 티어·서포터 횟수·기피 라인·대기자·모임 링크(비공개 정보).
+ * marks(초안 키 → 내전 티어·칭호)는 랭킹에 이미 공개된 값이라 넣는다(2026-12-30 사용자 요청). 배치를 마친 사람이 없는 모임은 null이다.
+ * 넣지 않는 것: 운영자가 정한 1~5티어·서포터 횟수·기피 라인·대기자·모임 링크(비공개 정보).
  */
-export function drawDraftImage(draft: Draft, groupName: string, timeZone: string): Promise<Blob> {
+export function drawDraftImage(
+  draft: Draft,
+  groupName: string,
+  timeZone: string,
+  marks: ReadonlyMap<string, DraftMark> | null,
+): Promise<Blob> {
   return paintWithFonts((p) => {
     const names = new Map(draft.people.map((person) => [person.key, person.name]));
     const nameOf = (key: string) => names.get(key) ?? "";
@@ -306,6 +403,7 @@ export function drawDraftImage(draft: Draft, groupName: string, timeZone: string
       nameOf,
       group: groupName,
       date: formatDate(now, timeZone),
+      marks,
     });
   });
 }
@@ -785,7 +883,7 @@ export function ShareImageDialog(props: {
         <>
           <img className="share-preview" src={state.url} alt={`${props.title} 미리보기`} />
           <p className="hint">
-            티어·모임 링크는 이미지에 넣지 않았어요. 버튼이 안 되면 이미지를 길게 눌러(컴퓨터는
+            운영자가 정한 티어와 모임 링크는 이미지에 넣지 않았어요. 버튼이 안 되면 이미지를 길게 눌러(컴퓨터는
             오른쪽 클릭) 저장해 주세요.
           </p>
           <div className="button-row">
