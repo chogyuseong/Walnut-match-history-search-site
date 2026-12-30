@@ -56,7 +56,13 @@ export function useDialogOpen(): boolean {
  * 닫히면 열기 전에 초점이 있던 요소로 돌려준다. 창 이름은 제목(h2)을 aria-labelledby로 가리킨다.
  * 창 위에 창을 열어도 된다(브라우저가 맨 위 창만 Esc를 받게 한다).
  */
-export function Dialog(props: { title: string; onClose: () => void; children: ReactNode }) {
+export function Dialog(props: {
+  title: string;
+  /** 모양이 다른 창(예: 화면을 다 쓰는 팀 발표)에 더하는 클래스. */
+  className?: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const onClose = useRef(props.onClose);
@@ -97,7 +103,7 @@ export function Dialog(props: { title: string; onClose: () => void; children: Re
     };
   }, []);
   return (
-    <dialog className="dialog" aria-labelledby={titleId} tabIndex={-1} ref={ref}>
+    <dialog className={props.className ? `dialog ${props.className}` : "dialog"} aria-labelledby={titleId} tabIndex={-1} ref={ref}>
       <div className="dialog-head">
         <h2 id={titleId}>{props.title}</h2>
         <button type="button" className="link" onClick={props.onClose}>

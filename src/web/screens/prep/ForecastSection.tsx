@@ -64,8 +64,6 @@ export function ForecastSection(props: {
 }) {
   const { forecast, nameOf, balance, placementGames } = props;
   const names: [string, string] = [prepTeamName("A"), prepTeamName("B")];
-  const blue = forecastBluePercent(forecast);
-  const red = FULL_PERCENT - blue;
   const fav = forecast.reliable ? favoriteOf(forecast) : null;
   const { A, B } = forecast.teams;
   const unknown = A.unknown + B.unknown;
@@ -131,20 +129,7 @@ export function ForecastSection(props: {
       </p>
 
       {/* ─ 블루:레드 막대. 레드는 100 − 블루로 써서 합이 늘 100이다 ─ */}
-      {!props.barShownAbove && (
-        <div
-          className={`forecast-bar${forecast.reliable ? "" : " muted"}`}
-          role="img"
-          aria-label={`${names[0]} ${blue}% : ${names[1]} ${red}%`}
-        >
-          <span className="fc-seg fc-tone-A" style={{ flexGrow: blue }}>
-            블루 {blue}%
-          </span>
-          <span className="fc-seg fc-tone-B" style={{ flexGrow: red }}>
-            레드 {red}%
-          </span>
-        </div>
-      )}
+      {!props.barShownAbove && <ForecastBar forecast={forecast} />}
       <p className="hint">
         팀 평균 MMR {shownRating(A.average)} : {shownRating(B.average)}
         {seated > 0 && ` · 배치 완료 ${placed}/${seated}명`}
@@ -223,6 +208,26 @@ export function ForecastSection(props: {
         </details>
       )}
     </section>
+  );
+}
+
+/** 블루:레드 예상 승률 막대. 팀 발표의 마지막 장면(RevealDialog.tsx)도 쓴다. */
+export function ForecastBar(props: { forecast: DraftForecast }) {
+  const blue = forecastBluePercent(props.forecast);
+  const red = FULL_PERCENT - blue;
+  return (
+    <div
+      className={`forecast-bar${props.forecast.reliable ? "" : " muted"}`}
+      role="img"
+      aria-label={`${prepTeamName("A")} ${blue}% : ${prepTeamName("B")} ${red}%`}
+    >
+      <span className="fc-seg fc-tone-A" style={{ flexGrow: blue }}>
+        블루 {blue}%
+      </span>
+      <span className="fc-seg fc-tone-B" style={{ flexGrow: red }}>
+        레드 {red}%
+      </span>
+    </div>
   );
 }
 

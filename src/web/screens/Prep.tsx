@@ -27,6 +27,7 @@ import { ForecastSection } from "./prep/ForecastSection";
 import { HANDOFF_KEPT_ON_SERVER, handoffOf } from "../draftHandoff";
 import { HandoffNote } from "./prep/HandoffNote";
 import { LateDialog, RecommendDialog, ReplaceDialog } from "./prep/EditDialogs";
+import { RevealDialog } from "./prep/RevealDialog";
 import { SeriesSection } from "./prep/SeriesSection";
 import { QUICK_BAR_NARROW_MAX, QuickShuffleButtons, ShuffleSection } from "./prep/ShuffleSection";
 import { StartAskDialog } from "./prep/StartAskDialog";
@@ -66,6 +67,7 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [imageOpen, setImageOpen] = useState(false);
+  const [revealOpen, setRevealOpen] = useState(false);
   // 서포터 횟수 판: 섞기 "더 보기"의 버튼으로 여닫는다. 기본은 접어 둔다.
   // 한 팀이 모두 배정받아 초기화가 필요하면 접힌 버튼에 "초기화 필요" 배지로 알린다(2026-11-08 화면 점검).
   const [supportOpen, setSupportOpen] = useState(false);
@@ -212,6 +214,15 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
         onClick={() => setImageOpen(true)}
       >
         편성 이미지
+      </button>
+      <button
+        type="button"
+        className="secondary"
+        title="탑부터 서폿까지 한 라인씩 화면 가득 공개해요. 화면을 같이 볼 때 써요."
+        disabled={!complete}
+        onClick={() => setRevealOpen(true)}
+      >
+        팀 발표
       </button>
       {undoSteps > 0 && (
         <button
@@ -441,6 +452,19 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
             night.addLate(person);
             setLateOpen(false);
             app.setNotice(`${person.name} 님을 쉬는 사람 끝에 넣었어요. 다음 판에 들어와요.`);
+          }}
+        />
+      )}
+      {revealOpen && (
+        <RevealDialog
+          draft={draft}
+          nameOf={nameOf}
+          forecast={forecast}
+          onClose={() => setRevealOpen(false)}
+          onStart={() => {
+            // 시작 전 확인 창·로그인 창·오류가 준비 화면에 뜨므로 발표를 먼저 닫는다.
+            setRevealOpen(false);
+            void start.beginStart();
           }}
         />
       )}

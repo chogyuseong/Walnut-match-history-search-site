@@ -1,0 +1,199 @@
+/* 팀 발표(prep/RevealDialog.tsx). 멀리서도 읽히게 한 라인을 화면 가득 보여 주는 전광판이다. 요약 전광판(19-dashboard.css)과 같은
+   진영 면·흰 글자를 쓰고, 공개 전에는 진 쪽과 같은 어두운 면에 물음표만 둔다. */
+.dialog.reveal {
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding-top: calc(var(--space-2) + env(safe-area-inset-top));
+}
+.reveal-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.reveal-stage {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-rows: minmax(120px, 1fr) auto minmax(120px, 1fr);
+  gap: var(--space-2);
+  overflow-x: clip;
+  cursor: pointer;
+}
+.reveal-face {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-panel);
+  color: #ffffff;
+  text-align: center;
+  overflow-x: clip;
+}
+.reveal-face.blue {
+  background: var(--side-blue);
+}
+.reveal-face.red {
+  background: var(--side-red);
+}
+.reveal-face.blue.hidden-name {
+  background: var(--side-blue-off);
+}
+.reveal-face.red.hidden-name {
+  background: var(--side-red-off);
+}
+.reveal-team {
+  font-size: var(--text-label);
+  font-weight: 500;
+}
+.reveal-name {
+  font-size: var(--text-hero);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.reveal-lane {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-section);
+  font-weight: 600;
+}
+
+/* 아래 명단: 공개한 라인이 차례로 채워진다. 가운데 칸 폭을 고정해 다섯 줄의 라인 이름을 맞춘다. */
+.reveal-sheet ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reveal-sheet li,
+.reveal-teams {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+}
+.reveal-sheet li {
+  min-height: 32px;
+  border-top: 1px solid var(--ih-line);
+}
+.reveal-sheet-name {
+  font-size: var(--text-label);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.reveal-sheet-name:last-child {
+  text-align: right;
+}
+.reveal-sheet-lane {
+  color: var(--ih-text-secondary);
+  font-size: var(--text-label);
+  text-align: center;
+}
+.reveal-teams {
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+  padding-bottom: var(--space-2);
+  font-weight: 500;
+}
+.reveal-teams > :first-child {
+  color: var(--ih-win-text);
+}
+.reveal-teams > :last-child {
+  color: var(--ih-loss-text);
+  text-align: right;
+}
+/* 마지막 장면: 두 팀이 화면의 주인공이라 명단이 남은 높이를 나눠 갖는다. */
+.reveal-sheet.full,
+.reveal-sheet.full ol {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+.reveal-sheet.full li {
+  /* 줄어들지 않게 한다(0). 줄어들면 세 줄로 꺾인 긴 이름이 구분선에 걸린다. */
+  flex: 1 0 auto;
+  padding: var(--space-2) 0;
+}
+.reveal-sheet.full .reveal-sheet-name {
+  font-size: var(--text-section);
+  font-weight: 600;
+}
+.reveal-forecast {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--ih-line);
+}
+.reveal-forecast p {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-label);
+  font-weight: 500;
+  text-align: center;
+}
+.reveal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.reveal-actions > button {
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .reveal-body {
+    gap: var(--space-5);
+  }
+  .reveal-stage {
+    grid-template-rows: minmax(200px, 1fr);
+    grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr);
+  }
+  .reveal-lane {
+    flex-direction: column;
+    font-size: var(--text-hero);
+  }
+  .reveal-team {
+    font-size: var(--text-section);
+  }
+  .reveal-name {
+    font-size: var(--text-display);
+  }
+  /* 넓으면 두 이름이 1000px 넘게 떨어진다. 가운데 라인 쪽으로 붙여 서로 상대임이 한눈에 보이게 한다. */
+  .reveal-sheet li,
+  .reveal-teams {
+    grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1fr);
+  }
+  .reveal-teams > :last-child {
+    grid-column: 3;
+  }
+  .reveal-sheet-name:first-child,
+  .reveal-teams > :first-child {
+    text-align: right;
+  }
+  .reveal-sheet-name:last-child,
+  .reveal-teams > :last-child {
+    text-align: left;
+  }
+  .reveal-sheet-name {
+    font-size: var(--text-body);
+  }
+  .reveal-sheet.full .reveal-sheet-name {
+    font-size: var(--text-hero);
+  }
+  .reveal-sheet.full .reveal-sheet-lane,
+  .reveal-teams {
+    font-size: var(--text-section);
+  }
+  .reveal-actions {
+    align-self: center;
+    width: 320px;
+  }
+}
