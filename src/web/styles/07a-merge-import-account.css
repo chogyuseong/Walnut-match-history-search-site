@@ -399,8 +399,9 @@ body:has(.intro) .topbar-login {
 .segmented button[role="tab"][aria-selected="true"],
 .segmented button[role="tab"][aria-selected="true"]:hover,
 .segmented button[role="tab"][aria-selected="true"]:active {
+  z-index: 0;
   border: 1px solid transparent;
-  background: var(--ih-selected);
+  background: none;
   color: var(--ih-accent);
   font-weight: 500;
 }

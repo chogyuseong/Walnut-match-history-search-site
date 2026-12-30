@@ -139,9 +139,11 @@ input[type="search"].filter-search {
 }
 /* 고른 칸: 메뉴처럼 옅은 바탕 + 강조 글자. 칸막이 선과 골드 테두리는 표의 칸처럼 보여 두지 않는다. 투명 윤곽은 바탕색이
    사라지는 고대비 모드에서만 보인다. */
-.filter-bar .segmented > button[aria-pressed="true"],
 .filter-bar .segmented > select.chosen {
   background-color: var(--ih-selected);
+}
+.filter-bar .segmented > button[aria-pressed="true"],
+.filter-bar .segmented > select.chosen {
   color: var(--ih-accent);
   font-weight: 500;
   outline: 1px solid transparent;
@@ -473,7 +475,7 @@ input[type="search"].filter-search {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  overflow: hidden;
+  overflow: clip;
   background: var(--ih-panel);
   border: 1px solid var(--ih-edge);
   border-radius: var(--radius-panel);

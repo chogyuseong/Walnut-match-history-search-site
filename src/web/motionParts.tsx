@@ -1,11 +1,10 @@
 // 움직임을 붙이는 작은 부품(운영자·조회자 화면이 함께 쓴다). 모양과 시간은 styles/17-motion.css가 정하고 여기서는
 // 값만 넘긴다. 자리를 재야 하는 줄 미끄러짐(useRowSlide, 팀 짜기의 TeamBoards)만 JS로 직접 움직인다.
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject } from "react";
+import { GLIDE, prefersStill } from "./springs";
 
 /** 사용자가 기기에서 "동작 줄이기"를 켰는지. JS로 자리를 옮기기 전에 늘 확인한다(CSS 쪽은 미디어 쿼리가 거른다). */
-export function prefersStill(): boolean {
-  return matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
+export { prefersStill };
 
 /** 차례로 올라오는 줄의 순번. className="rise"와 함께 쓴다: <li className="rise" style={rise(i)}>. */
 export function rise(order: number): CSSProperties {
@@ -13,7 +12,7 @@ export function rise(order: number): CSSProperties {
 }
 
 /**
- * 처음 나타날 때 0에서 끝값까지 세어 올라가는 정수. DOM 글자는 처음부터 끝값이라 화면 읽기 프로그램과 테스트는 중간 값을
+ * 화면에 들어올 때(useSeenCards가 지켜보는 카드 안) 0에서 끝값까지 세어 올라가는 정수. DOM 글자는 처음부터 끝값이라 화면 읽기 프로그램과 테스트는 중간 값을
  * 보지 않는다. 값이 바뀌어도 다시 세지 않는다(새 결과가 들어올 때마다 화면이 흔들리지 않게).
  */
 export function CountUp(props: { value: number; suffix?: string }) {
@@ -26,8 +25,8 @@ export function CountUp(props: { value: number; suffix?: string }) {
   );
 }
 
-/** 줄이 새 자리로 가는 시간. 17-motion.css의 --motion-move·--ease-out과 같은 값이다(6절 "자리 옮김"). */
-export const ROW_SLIDE: KeyframeAnimationOptions = { id: "row-slide", duration: 240, easing: "cubic-bezier(0.2, 0, 0, 1)" };
+/** 줄이 새 자리로 가는 움직임(6절 "자리 옮김"). id로 다른 움직임과 구별한다. */
+export const ROW_SLIDE: KeyframeAnimationOptions = { id: "row-slide", ...GLIDE };
 
 /**
  * 정렬을 바꾸면 줄이 앞자리에서 새 자리로 미끄러진다. 움직일 줄에는 data-slide={사람·챔피언 키}를 단다.

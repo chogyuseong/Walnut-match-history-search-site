@@ -20,6 +20,7 @@ import { POSITIONS, type Snapshot } from "../../shared/types";
 import { ChampionPortrait } from "../championPortrait";
 import { formatDate, nameMap, POSITION_LABEL, rateHueText, rateText } from "../format";
 import { DataTable, type TableColumn } from "../dataTable";
+import { useSeenCards } from "../motionParts";
 import { FilterBar, Help, InfoTip, ScreenHead, StatCard, useMediaQuery, type SortState } from "../screenKit";
 import { Meter, WinLossCount } from "../rateMeters";
 import { PosLabel, RoleIcon } from "../roleIcon";
@@ -60,6 +61,7 @@ export function ChampionTier(props: {
   const [lane, setLane] = useState<LaneFilter>("all");
   const [query, setQuery] = useState("");
   const tableJump = useSearchJump<HTMLElement>();
+  const screen = useSeenCards<HTMLDivElement>(".ct-table tbody > tr");
   const [initial, setInitial] = useState<string | null>(null);
   const [sort, setSort] = useState<SortState<ChampionSortKey>>(DEFAULT_SORT);
   // 펼친 줄. 격자에서 누른 챔피언도 여기로 온다. 한 번에 하나만 펼친다.
@@ -264,7 +266,7 @@ export function ChampionTier(props: {
   const tierCounts = ([1, 2, 3, 4, 5] as const).map((tier) => result.rows.filter((r) => r.tier === tier).length);
 
   return (
-    <div className="screen page-wide champ-tier">
+    <div className="screen page-wide champ-tier" ref={screen}>
       {head}
 
       <FilterBar label="챔피언 티어 거르기" meta={`${result.rows.length + result.few.length}개 챔피언`}>

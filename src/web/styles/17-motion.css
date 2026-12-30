@@ -13,9 +13,27 @@
   display: inline-block;
 }
 
+/* 스프링(CLAUDE.md 6절). 자바스크립트로 움직이는 쪽의 같은 값은 springs.ts에 있다.
+   glide는 자리를 옮기는 것: 바로 출발해 길게 가라앉고 지나치지 않는다. bounce는 누른 것이 되돌아올 때와 알림이 뜰 때만:
+   4.6% 지나쳤다 돌아온다(감쇠비 0.7, 응답 0.4초를 0.5초 동안 25ms마다 잰 값). 큰 면에 쓰면 화면이 출렁인다. */
+:root {
+  --motion-spring: 500ms;
+  --ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-bounce: linear(
+    0, 0.064, 0.21, 0.387, 0.561, 0.713, 0.834, 0.924, 0.984, 1.021, 1.04, 1.046, 1.044, 1.038, 1.03, 1.022, 1.014, 1.009,
+    1.004, 1.001, 1
+  );
+  /* 폰의 떠 있는 하단 메뉴가 가리는 높이. 줄은 메뉴 위로 올라온 만큼만 자리 잡는다. */
+  --behind-menu: 0px;
+}
+@media (max-width: 767px) {
+  :root {
+    --behind-menu: 72px;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  /* 화면이 바뀔 때 본문이 옅게 나타난다. 옮기지 않고 투명도만 쓴다. 본문을 옮기면 그 안의 화면 고정 요소(하단 행동 줄)가
-     움직이는 동안 창이 아니라 본문을 기준으로 놓여 튄다. */
+  /* 화면이 바뀔 때 본문이 옅게 나타난다. 옆에서 들어오는 움직임은 어느 쪽에서 왔는지 아는 liveMotion.ts가 더한다. */
   .screen {
     animation: motion-fade var(--motion-move) var(--ease-out) backwards;
   }
@@ -23,6 +41,27 @@
   .rise {
     animation: motion-rise var(--motion-enter) var(--ease-out) backwards;
     animation-delay: min(calc(var(--i, 0) * var(--motion-stagger)), var(--motion-stagger-max));
+  }
+  /* 스크롤: 목록 줄이 화면 아래 끝에서 손가락을 따라 커지며 자리 잡는다. 줄이 다 보이면 끝나므로 읽는 줄은 움직이지 않는다.
+     이 문법을 모르는 브라우저(파이어폭스)에서는 처음부터 제자리에 보인다.
+     - 창(.dialog) 안은 뺀다. 창에는 하단 메뉴가 없어 마지막 줄이 덜 자란 채로 남는다.
+     - 채움은 backwards만 쓴다. both면 다 자란 줄도 층이 따로 생겨, 줄 안에서 펼친 목록이 다음 줄 밑에 깔린다.
+     - 부모에 overflow: hidden이 있으면 그 부모를 스크롤 상자로 보고 움직이지 않는다. 자르기만 할 때는 clip을 쓴다. */
+  @supports (animation-timeline: view()) {
+    :is(.match-cards, .list-card, .bars, .award-list) > li:not(.dialog *),
+    .data-table tbody > tr:not(.dt-expand, .dialog *) {
+      animation: motion-settle linear backwards;
+      animation-timeline: view(block auto var(--behind-menu));
+      animation-range: entry 0% entry 100%;
+    }
+    :is(.match-cards, .list-card) > li.rise:not(.dialog *) {
+      animation:
+        motion-settle linear backwards,
+        motion-rise var(--motion-enter) var(--ease-glide) backwards;
+      animation-delay: 0s, min(calc(var(--i, 0) * var(--motion-stagger)), var(--motion-stagger-max));
+      animation-timeline: view(block auto var(--behind-menu)), auto;
+      animation-range: entry 0% entry 100%, normal;
+    }
   }
   /* 양옆에서 들어온다: 전광판·팀 상자의 두 팀이 가운데로 마주 선다. 폰은 옆 여백이 16px이라 24px 밖에서 출발하면 문서가
      옆으로 넘친다. 그래서 두 팀을 담은 칸이 넘친 만큼 자른다. */
@@ -46,11 +85,10 @@
   /* 왼쪽부터 드러난다. 안에 숫자가 든 막대와 선 그래프에 쓴다(scale로 늘리면 글자가 찌그러진다).
      카드(.chart-card 등)의 data-seen=""은 motionParts.tsx useSeenCards가 창에 처음 들어올 때 달고, 다 그려지면 "done"으로 바꾼다.
      .bl-bar·.forecast-bar(팀 짜기 예상 승률)는 화면 위쪽에 있어 열 때 바로 그린다. */
-  .rise .wl-count-bar,
   .mmr-trend .trend-path,
   .bl-bar,
   .forecast-bar,
-  [data-seen=""] :is(.bar-fill, .meter-fill, .wl-bar, .side-bar, .fair-dist, .trend-path, .race-lines) {
+  [data-seen=""] :is(.bar-fill, .meter-fill, .wl-bar, .side-bar, .fair-dist, .trend-path, .race-lines, .wl-count-bar) {
     animation: motion-draw var(--motion-enter) var(--ease-out) backwards;
   }
   /* 순위 변동: 끝점과 이름은 선이 거의 다 그려진 뒤에 나타난다. */
@@ -104,16 +142,22 @@
     animation-delay: calc(var(--motion) + var(--motion-move));
   }
 
-  /* 누르면 살짝 눌린다. 줄 전체가 버튼인 목록은 넓어서 줄어드는 폭이 커 보이므로 단추 모양에만 건다. */
-  :is(.primary, .secondary, .tabs button, .viewer-nav > span > .link) {
+  /* 누르면 곧바로 눌리고, 떼면 스프링으로 되돌아온다. 넓은 줄과 카드는 줄어드는 폭이 커 보여 조금만 줄인다. */
+  :is(.primary, .secondary, .danger, .chip, .segmented button, .intro-choices button, .tabs button, .viewer-nav > span > .link),
+  :is(button.list-row, button.bar-row, .story-card) {
     transition:
       background-color var(--motion),
       border-color var(--motion),
       color var(--motion),
-      transform var(--motion);
+      transform var(--motion-spring) var(--ease-bounce);
   }
-  :is(.primary, .secondary, .tabs button, .viewer-nav > span > .link):not(:disabled):active {
-    transform: scale(0.97);
+  :is(.primary, .secondary, .danger, .chip, .segmented button, .intro-choices button, .tabs button, .viewer-nav > span > .link):not(:disabled):active {
+    transform: scale(0.95);
+    transition-duration: var(--motion);
+  }
+  :is(button.list-row, button.bar-row, .story-card):not(:disabled):active {
+    transform: scale(0.98);
+    transition-duration: var(--motion);
   }
   /* 누를 수 있는 카드: 마우스를 올리면 2px 떠오른다. 터치에는 호버가 없어 걸지 않는다. */
   .lift {
@@ -138,27 +182,30 @@
     transition: transform var(--motion-move) var(--ease-out);
   }
 
-  .dialog[open],
+  .dialog[open] {
+    animation: motion-rise var(--motion-enter) var(--ease-glide) backwards;
+  }
   .toast {
-    animation: motion-rise var(--motion-move) var(--ease-out) backwards;
+    animation: motion-pop var(--motion-spring) var(--ease-bounce) backwards;
   }
   .dialog[open]::backdrop {
     animation: motion-fade var(--motion-move) var(--ease-out) backwards;
   }
-  /* 폰의 확인 창은 아래에 붙은 시트라 화면 아래 끝에서 올라온다. */
+  /* 폰의 확인 창은 아래에 붙은 시트라 화면 아래 끝에서 올라온다. 손으로 끌어내려 닫는 것은 sheetDrag.ts다. */
   @media (max-width: 767px) {
     .dialog[open] {
       animation-name: motion-sheet;
     }
   }
 
-  /* 세는 동안에는 진짜 글자를 투명하게 하고 그 자리에 ::after가 세는 숫자를 겹쳐 그린다. 끝나면 ::after가 숨고 진짜 글자가
+  /* 화면에 들어온 카드 안의 숫자만 센다([data-seen=""], motionParts.tsx useSeenCards). 열자마자 세면 폰에서는 보이기 전에 끝난다.
+     세는 동안에는 진짜 글자를 투명하게 하고 그 자리에 ::after가 세는 숫자를 겹쳐 그린다. 끝나면 ::after가 숨고 진짜 글자가
      보인다. content의 "/ ''"는 화면 읽기 프로그램이 겹친 숫자를 읽지 않게 한다. 이 문법을 모르면 세지 않고 끝값만 보인다. */
   @supports (content: "0" / "") {
-    .count-up {
+    [data-seen=""] .count-up {
       animation: motion-count-hide var(--motion-count);
     }
-    .count-up::after {
+    [data-seen=""] .count-up::after {
       content: counter(count) attr(data-suffix) / "";
       --count: var(--to);
       counter-reset: count var(--count);
@@ -172,6 +219,28 @@
   }
 }
 
+/* 폰 시트의 손잡이와, 끌어내린 만큼(--pulled, 0~1) 옅어지는 뒤 덮개. 손잡이 자리에서 시작한 손가락은 창 스크롤로 쓰지 않는다. */
+@media (max-width: 767px) {
+  .dialog-head {
+    position: relative;
+    padding-top: var(--space-3);
+    touch-action: none;
+  }
+  .dialog-head::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: calc(50% - 18px);
+    width: 36px;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--ih-control-border);
+  }
+  .dialog::backdrop {
+    opacity: calc(1 - var(--pulled, 0));
+  }
+}
+
 @keyframes motion-fade {
   from {
     opacity: 0;
@@ -181,6 +250,18 @@
   from {
     opacity: 0;
     transform: translateY(12px);
+  }
+}
+@keyframes motion-settle {
+  from {
+    opacity: 0.2;
+    transform: translateY(24px) scale(0.92);
+  }
+}
+@keyframes motion-pop {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.9);
   }
 }
 @keyframes motion-unfold {

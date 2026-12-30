@@ -41,7 +41,7 @@ import { ChampionPortrait } from "../championPortrait";
 import { formatDate, nameMap, POSITION_LABEL, rankClass, rateHueText, rateText, standingsOf } from "../format";
 import { ALL_TIME_SCOPE, ScopeBasis } from "../routeScope";
 import { FilterBar, Glue, Help, InfoTip, ScreenHead, SortHead, StatCard, type SortState } from "../screenKit";
-import { CountUp, rise, useRowSlide } from "../motionParts";
+import { CountUp, rise, useRowSlide, useSeenCards } from "../motionParts";
 import { FormDots, WinLossCount } from "../rateMeters";
 import { RatingTierBadge, TitleBadge } from "../rankBadges";
 import { PlayerMark } from "../playerMark";
@@ -156,6 +156,7 @@ export function Ranking(props: {
   const [query, setQuery] = useState("");
   const rankJump = useSearchJump<HTMLElement>();
   const [sort, setSort] = useState<SortState<RankSortKey>>(DEFAULT_SORT);
+  const screen = useSeenCards<HTMLDivElement>(".mmr-lead-card, .mmr-item");
   const [rowList, rememberSeats] = useRowSlide<HTMLUListElement>();
   // 줄이 차례로 올라오는 것은 화면을 연 처음뿐이다. 정렬·검색으로 줄이 바뀌면 그 뒤로는 끈다(motionParts.tsx useRowSlide 주석).
   const [entering, setEntering] = useState(true);
@@ -222,7 +223,7 @@ export function Ranking(props: {
   const leaderStanding = leader ? placement.get(leader.row.participantId) : undefined;
 
   return (
-    <div className="screen page-wide mmr-ranking">
+    <div className="screen page-wide mmr-ranking" ref={screen}>
       <ScreenHead title="MMR 랭킹" badge={<RatingRuleTip options={ratingOptions} />} desc={desc} actions={championLink} />
       <ScopeBasis snapshot={snapshot} scope={ALL_TIME_SCOPE} />
 

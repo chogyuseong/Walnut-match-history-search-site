@@ -831,16 +831,19 @@ button.row.picked:active {
   border-radius: 16px;
 }
 .segmented button {
+  position: relative;
+  z-index: 1;
   flex: 1;
 }
-/* 고른 칸: 메뉴의 고른 칸과 같은 옅은 바탕 + 강조 글자(5절). 테두리는 투명하게 두어 고대비 모드에서만 보인다.
+/* 고른 칸: 메뉴의 고른 칸과 같은 옅은 바탕 + 강조 글자(5절). 바탕은 메뉴처럼 ::before가 그린다(04-surfaces.css). 테두리는 투명하게 두어 고대비 모드에서만 보인다.
    호버 선택자의 :not(:disabled)는 지우지 않는다. 뒤쪽 button:not([class]):not(:disabled):hover와
    명시도가 같아지면 고른 칸에 마우스를 올릴 때 바탕이 보조 면으로 바뀐다. */
 .segmented button[aria-pressed="true"],
 .segmented button[aria-pressed="true"]:not(:disabled):hover,
 .segmented button[aria-pressed="true"]:not(:disabled):active {
+  z-index: 0;
   border: 1px solid transparent;
-  background: var(--ih-selected);
+  background: none;
   color: var(--ih-accent);
   font-weight: 500;
 }

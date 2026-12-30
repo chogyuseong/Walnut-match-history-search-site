@@ -1,11 +1,9 @@
 // 목록에서 사람 이름을 누르면 그 이름이 개인 기록의 제목(h1) 자리로 옮겨 간다. 어느 화면에서 눌렀든 되도록 목록 코드를 고치지
 // 않고, 누른 순간 버튼 안 글자들의 자리를 적어 두었다가 새 화면의 제목과 같은 글자를 찾아 잇는다. 없어도 화면은 그대로 열린다.
-// 첫 화면 예산에 넣지 않으려고 main.tsx가 첫 그림 뒤에 따로 받는다.
+// 첫 화면 예산에 넣지 않으려고 첫 그림 뒤에 따로 받는다(lateMotion.ts).
+import { GLIDE, prefersStill } from "./springs";
 
-export {};
-
-/** 01-tokens.css의 --motion-move·--ease-out과 같은 값(Web Animations는 CSS 변수를 읽지 못한다). */
-const FLIGHT: KeyframeAnimationOptions = { id: "name-flight", duration: 240, easing: "cubic-bezier(0.2, 0, 0, 1)" };
+const FLIGHT: KeyframeAnimationOptions = { id: "name-flight", ...GLIDE };
 /** 이보다 늦게 제목이 나오면(화면 코드를 처음 받는 중) 잇지 않는다. 눌렀다는 것을 잊은 뒤에 이름이 날아오면 뜬금없다. */
 const GIVE_UP_MS = 400;
 /** 개인 기록 주소: 운영(#/p/…), 모임 링크·참가 중인 모임·예시(#/v/토큰/p/… 등). */
@@ -36,7 +34,7 @@ document.addEventListener(
   "click",
   (event) => {
     // 키보드로 누르면(detail 0) 잇지 않는다. 연달아 빠르게 옮겨 다니는 조작이라 움직임이 기다림이 된다.
-    if (event.detail === 0 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (event.detail === 0 || prefersStill()) return;
     const button = (event.target as Element).closest("button, a");
     if (!button) return;
     const from = location.hash;

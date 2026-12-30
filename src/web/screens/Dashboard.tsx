@@ -17,7 +17,7 @@ import { formatDate, formatTime, knownSideOf, nameMap, rankClass, rateHueText, r
 import { MatchCard, MatchScoreboard, useExpectations } from "../matchCard";
 import { seriesScoreOfMatch, useSeriesBadges } from "../seriesPanel";
 import { DataTable, type TableColumn } from "../dataTable";
-import { CountUp, rise } from "../motionParts";
+import { CountUp, rise, useSeenCards } from "../motionParts";
 import { FormDots } from "../rateMeters";
 import { PlayerMark } from "../playerMark";
 import { StandingNote } from "../rankBadges";
@@ -69,6 +69,7 @@ export function Dashboard(props: {
   headline?: boolean;
 }) {
   const { snapshot, skipIds } = props;
+  const screen = useSeenCards<HTMLDivElement>(".rank-lead");
   const nameOf = useMemo(() => nameMap(snapshot), [snapshot]);
   const seriesBadge = useSeriesBadges(snapshot);
   const expectation = useExpectations(snapshot);
@@ -103,7 +104,7 @@ export function Dashboard(props: {
   if (counted.length === 0) return <DashboardEmpty />;
 
   return (
-    <div className="dashboard">
+    <div className="dashboard" ref={screen}>
       <div className="dash-main">
         {headline && (
           <MatchScoreboard

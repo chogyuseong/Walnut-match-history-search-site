@@ -4,9 +4,28 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 // 여기서는 움직임을 켜고 끝 상태가 맞는지와, "동작 줄이기"에서 정말 움직이지 않는지를 본다.
 
 const demoMenu = (page: Page) => page.getByRole("navigation", { name: "예시 모임 메뉴" });
-/** 색 전환(CSSTransition)을 뺀, 지금 도는 움직임 수. 색 전환은 "동작 줄이기"에서도 허용한다. */
+/**
+ * 색 전환(CSSTransition)을 뺀, 지금 도는 움직임 수. 색 전환은 "동작 줄이기"에서도 허용한다.
+ * 스크롤에 묶인 움직임(motion-settle)은 손을 떼면 멈추지만 playState는 늘 running이라 시계로 도는 것만 센다.
+ */
 const moving = (page: Page) =>
-  page.evaluate(() => document.getAnimations().filter((a) => !(a instanceof CSSTransition) && a.playState === "running").length);
+  page.evaluate(
+    () => document.getAnimations().filter((a) => !(a instanceof CSSTransition) && a.timeline === document.timeline && a.playState === "running").length,
+  );
+/** 스크롤에 묶여 자리 잡는 줄의 수. */
+const settling = (page: Page) => page.evaluate(() => document.getAnimations().filter((a) => a.timeline !== document.timeline).length);
+/** 화면이 옆에서 들어온 기록: 누른 뒤 새로 돈 push의 출발점들. watchPushes를 먼저 부른다. */
+const watchPushes = (page: Page) =>
+  page.addInitScript(() => {
+    const seen = window as unknown as { pushes: string[] };
+    seen.pushes = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      if ((options as KeyframeAnimationOptions).id === "push") seen.pushes.push((frames as Keyframe[])[0]!.transform as string);
+      return animate.call(this, frames, options);
+    };
+  });
+const takePushes = (page: Page) => page.evaluate(() => (window as unknown as { pushes: string[] }).pushes.splice(0));
 
 async function noHorizontalOverflow(page: Page, where: string) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -80,10 +99,11 @@ test.describe("움직임 켬", () => {
     const rate = page.locator(".rank-lead .count-up");
     await expect(rate).toHaveText(/^\d+%$/);
     const first = await rate.textContent();
+    await expect(page.locator(".rank-lead")).toHaveAttribute("data-seen", "done");
     await expect.poll(() => moving(page)).toBe(0);
     expect(await rate.textContent()).toBe(first);
-    // 세는 동안 겹쳐 보이던 숫자(::after)는 끝나면 보이지 않는다.
-    expect(await rate.evaluate((el) => getComputedStyle(el, "::after").visibility)).toBe("hidden");
+    // 세는 동안 겹쳐 보이던 숫자(::after)는 끝나면 없어진다.
+    expect(await rate.evaluate((el) => getComputedStyle(el, "::after").content)).toBe("none");
   });
 
   test("첫 화면: [다시 섞기]를 연달아 눌러도 열 명이 그대로 있고 자리만 바뀐다", async ({ page }) => {
@@ -117,7 +137,7 @@ test.describe("움직임 켬", () => {
         return {
           moved: order().some((text, i) => text !== before[i]),
           slides: running.filter((a) => a.id === "row-slide").length,
-          replays: running.filter((a) => a instanceof CSSAnimation).length,
+          replays: running.filter((a) => a instanceof CSSAnimation && a.timeline === document.timeline).length,
         };
       },
       [list, row, sort],
@@ -141,6 +161,76 @@ test.describe("움직임 켬", () => {
       await expect.poll(() => moving(page)).toBe(0);
     });
   }
+
+  test("화면은 간 쪽에서 들어온다: 메뉴는 누른 쪽, 상세는 오른쪽, 뒤로 가기는 왼쪽", async ({ page }) => {
+    await watchPushes(page);
+    await page.goto("/#/demo/ranking");
+    const lead = page.locator(".mmr-lead-card .stat-card-name");
+    await expect(lead).toBeVisible();
+    expect(await takePushes(page)).toEqual([]);
+    // 사람 상세를 열면 메뉴 표시는 왼쪽(기록)으로 가지만 화면은 오른쪽에서 들어와야 한다.
+    await lead.click();
+    await expect.poll(() => takePushes(page)).toEqual(["translateX(48px)"]);
+    await page.goBack();
+    await expect.poll(() => takePushes(page)).toEqual(["translateX(-48px)"]);
+    await demoMenu(page).getByRole("button", { name: "기록" }).click();
+    await expect.poll(() => takePushes(page)).toEqual(["translateX(-48px)"]);
+    await page.locator(".mc-main").first().click();
+    await expect.poll(() => takePushes(page)).toEqual(["translateX(48px)"]);
+    // 넘침을 자르던 것이 끝나면 풀린다.
+    await expect.poll(() => page.locator("main").evaluate((main) => main.style.overflowX)).toBe("");
+  });
+
+  test("챔피언 라인 탭: 고른 표시가 옮겨 가고 표의 줄이 이어진다", async ({ page }) => {
+    await page.goto("/#/demo/champions");
+    await page.locator(".ct-table").first().scrollIntoViewIfNeeded();
+    await expect.poll(() => moving(page)).toBe(0);
+    const caught = await page.evaluate(async () => {
+      const tab = [...document.querySelectorAll<HTMLElement>(".ct-lanes button")].find((b) => b.textContent?.includes("미드"))!;
+      tab.click();
+      await new Promise(requestAnimationFrame);
+      const running = document.getAnimations().filter((a) => a.timeline === document.timeline && !(a instanceof CSSAnimation));
+      const on = (css: string) => running.filter((a) => (a.effect as KeyframeEffect).target!.matches(css)).length;
+      return { rows: on("tr"), pill: on(".ct-lanes button") };
+    });
+    expect(caught.rows).toBeGreaterThan(0);
+    expect(caught.pill).toBeGreaterThan(0);
+    await expect.poll(() => moving(page)).toBe(0);
+  });
+
+  for (const { path, rows } of [
+    { path: "/#/demo/ranking", rows: ".mmr-item" },
+    { path: "/#/demo/records?scope=all", rows: ".match-cards > li" },
+    { path: "/#/demo/champions", rows: ".ct-table tbody > tr" },
+    { path: "/#/demo/graphs", rows: ".people-bars > li" },
+  ])
+    test(`폰: 줄은 아래 끝에서 자라지만 다 보이는 줄은 언제나 또렷하다 ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(path);
+      await expect(page.locator(rows).first()).toBeAttached();
+      await expect.poll(() => moving(page)).toBe(0);
+      const report = await page.evaluate(async (css) => {
+        const MENU = 72;
+        const seen = { faint: 0, growing: 0 };
+        const bottom = document.documentElement.scrollHeight;
+        for (let y = 0; y <= bottom; y += Math.max(120, bottom / 30)) {
+          scrollTo(0, y);
+          await new Promise(requestAnimationFrame);
+          await new Promise(requestAnimationFrame);
+          for (const row of document.querySelectorAll(css)) {
+            const box = row.getBoundingClientRect();
+            if (box.top < 0 || box.top > innerHeight - MENU || Number(getComputedStyle(row).opacity) > 0.99) continue;
+            // 자라는 줄은 줄어든 상자로 재므로 원래 높이로 견준다.
+            if (box.top + (row as HTMLElement).offsetHeight < innerHeight - MENU - 24) seen.faint++;
+            else seen.growing++;
+          }
+        }
+        return seen;
+      }, rows);
+      expect(report.faint).toBe(0);
+      expect(report.growing).toBeGreaterThan(0);
+      await noHorizontalOverflow(page, path);
+    });
 
   test("분석: 아래쪽 그래프는 화면에 들어올 때 한 번만 그려진다", async ({ page }) => {
     await page.goto("/#/demo/graphs");
@@ -230,7 +320,7 @@ test.describe("움직임 켬", () => {
       [...document.querySelectorAll("button")].find((b) => b.textContent === "승률순")!.click();
       await new Promise(requestAnimationFrame);
       const running = list.getAnimations({ subtree: true });
-      return { moved: list.textContent !== before, slides: running.filter((a) => a.id === "row-slide").length, redraws: running.filter((a) => a instanceof CSSAnimation).length };
+      return { moved: list.textContent !== before, slides: running.filter((a) => a.id === "row-slide").length, redraws: running.filter((a) => a instanceof CSSAnimation && a.timeline === document.timeline).length };
     });
     expect(sorted.moved).toBe(true);
     expect(sorted.slides).toBeGreaterThan(0);
@@ -303,6 +393,7 @@ test.describe("동작 줄이기", () => {
     await page.goto("/#/demo");
     await expect(page.locator(".rank-lead .count-up")).toBeVisible();
     expect(await moving(page)).toBe(0);
+    expect(await settling(page)).toBe(0);
     await demoMenu(page).getByRole("button", { name: "랭킹" }).click();
     await expect(page.getByRole("heading", { name: /MMR 랭킹/, level: 1 })).toBeVisible();
     expect(await moving(page)).toBe(0);
@@ -315,6 +406,42 @@ test.describe("동작 줄이기", () => {
     await page.getByRole("button", { name: "다시 섞기" }).click();
     expect(await moving(page)).toBe(0);
   });
+});
+
+test.describe("폰의 확인 창", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  for (const reducedMotion of ["no-preference", "reduce"] as const)
+    test(`머리를 끌면 손가락을 따라오고, 조금 끌면 돌아오고 튕겨 내리면 닫힌다 (${reducedMotion})`, async ({ page, context }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.goto("/");
+      const open = page.getByRole("button", { name: "로그인하고 모임 만들기" });
+      await open.click();
+      const sheet = page.locator(".dialog[open]");
+      await expect(sheet).toBeVisible();
+      await expect.poll(() => moving(page)).toBe(0);
+      const at = () => sheet.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42);
+      const head = (await sheet.locator(".dialog-head").boundingBox())!;
+      const finger = await context.newCDPSession(page);
+      const touch = (type: "touchStart" | "touchMove" | "touchEnd", y = 0) =>
+        finger.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: head.x + 80, y: head.y + 8 + y }] });
+
+      await touch("touchStart");
+      for (const y of [15, 30, 45, 60]) await touch("touchMove", y);
+      // 처음 8px은 누른 것인지 끄는 것인지 가리는 데 쓴다.
+      await expect.poll(at).toBeGreaterThan(35);
+      await page.waitForTimeout(150);
+      await touch("touchEnd");
+      await expect.poll(at).toBe(0);
+      await expect(sheet).toBeVisible();
+
+      const height = (await sheet.boundingBox())!.height;
+      await touch("touchStart");
+      for (const share of [0.3, 0.6, 0.8]) await touch("touchMove", height * share);
+      await touch("touchEnd");
+      await expect(sheet).toHaveCount(0);
+      await expect(open).toBeFocused();
+    });
 });
 
 test("요약 1위 칸: 아주 긴 이름도 390px에서 넘치지 않고 순위 차례가 그대로다", async ({ page }) => {
