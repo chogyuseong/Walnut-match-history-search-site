@@ -16,7 +16,7 @@ import { comboMarks } from "./comboMarks";
 import type { HardestLaneRivals } from "../../../shared/headToHead";
 import { rivalMarks } from "./rivalMarks";
 import { prepTeamName } from "./common";
-import { SeatMark, SeatTier, useEmblemsOnce, type SeatRating } from "./seatTier";
+import { SeatMark, SeatTier, useEmblemsOnce, type SeatRating } from "../../seatTier";
 import type { PrepEditing } from "./usePrepEditing";
 
 /**

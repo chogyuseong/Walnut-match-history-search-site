@@ -116,7 +116,7 @@ test("경기 카드: 이름은 개인 통계로, 카드는 경기 상세로", as
   await expect(cards.nth(1).getByRole("button").first()).toContainText("레드팀 승");
   await expect(winners.getByRole("button")).toHaveCount(5);
   await expect(losers.getByRole("button")).toHaveCount(5);
-  await expect(winners.getByRole("button").first()).toHaveText("선수11");
+  await expect(winners.locator(".mc-name-text").first()).toHaveText("선수11");
   // 이름 칸도 터치 대상 44px 이상이다.
   const heights = await first
     .getByRole("button")

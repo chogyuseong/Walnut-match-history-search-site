@@ -2,7 +2,7 @@ import type { Draft } from "../../../shared/draft";
 import type { Snapshot } from "../../../shared/types";
 import { standingsOf } from "../../format";
 import { drawDraftImage, fileDate, ShareImageDialog, type DraftMark } from "../../shareImage";
-import type { SeatRating } from "./seatTier";
+import type { SeatRating } from "../../seatTier";
 
 /** 초안의 사람마다 내전 티어(두 팀 칸과 같은 값)와 누적 칭호를 묶는다. */
 function marksOf(draft: Draft, snapshot: Snapshot, tiers: ReadonlyMap<string, SeatRating>): ReadonlyMap<string, DraftMark> {

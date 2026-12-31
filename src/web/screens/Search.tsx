@@ -4,6 +4,7 @@ import { parseDateQuery, textContains } from "../../shared/search";
 import { localDate, matchesInScope, personRecords, searchByName, placementGamesOf } from "../../shared/stats";
 import type { Snapshot } from "../../shared/types";
 import { PlayerMark } from "../playerMark";
+import { playerTiersOf } from "../seatTier";
 import { nameMap, rateHueText, rateText, standingsOf } from "../format";
 import { MatchCard, useExpectations, useLaneRivals } from "../matchCard";
 import { arrivedByBack } from "../nav";
@@ -396,6 +397,7 @@ export function Search(props: {
                     key={m.id}
                     match={m}
                     nameOf={nameOfId}
+                    tiers={playerTiersOf(snapshot)}
                     timeZone={tz}
                     showDate
                     upset={expectation.get(m.id)?.upset}

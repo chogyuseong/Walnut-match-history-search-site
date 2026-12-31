@@ -172,7 +172,7 @@ function toBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   );
 }
 
-/** 편성 이미지의 이름 옆에 그릴 것. 화면의 두 팀 칸(prep/seatTier.tsx)과 같은 값이고, 칭호는 배치를 마친 사람만 있다. */
+/** 편성 이미지의 이름 옆에 그릴 것. 화면의 두 팀 칸(seatTier.tsx)과 같은 값이고, 칭호는 배치를 마친 사람만 있다. */
 export interface DraftMark {
   rating: number;
   placed: boolean;

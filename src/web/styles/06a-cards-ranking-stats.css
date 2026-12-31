@@ -262,6 +262,18 @@ main:focus {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* 이름 아래 내전 티어. 폰의 54px 칸에서 "플래티넘 III"만 넘칠 수 있어 띄어쓰기에서 줄을 바꾸게 둔다. */
+.mc-who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+.mc-who .seat-tier {
+  line-height: 1.35;
+  white-space: normal;
+}
 @media (hover: hover) and (pointer: fine) {
   .mc-name:not(:disabled):hover {
     text-decoration: underline;

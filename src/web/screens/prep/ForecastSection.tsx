@@ -28,7 +28,7 @@ import { Help, InfoTip } from "../../screenKit";
 import { rise } from "../../motionParts";
 import { PosLabel } from "../../roleIcon";
 import { prepTeamName } from "./common";
-import { SeatTier, type SeatRating } from "./seatTier";
+import { SeatTier, type SeatRating } from "../../seatTier";
 
 /** 팀 상자(.team.side-blue/red)와 같은 색을 쓰도록 styles.css .fc-tone-A/B가 변수를 잡는다. */
 const TONE: Record<Team, string> = { A: "fc-tone-A", B: "fc-tone-B" };
@@ -153,8 +153,8 @@ export function ForecastSection(props: {
                 <PosLabel position={lane.position} />
               </span>
               <EdgeChip lane={lane} />
-              <PersonCell person={lane.blue} side="A" position={lane.position} nameOf={nameOf} placementGames={placementGames} />
-              <PersonCell person={lane.red} side="B" position={lane.position} nameOf={nameOf} placementGames={placementGames} />
+              <PersonCell person={lane.blue} side="A" position={lane.position} nameOf={nameOf} tiers={props.tiers} placementGames={placementGames} />
+              <PersonCell person={lane.red} side="B" position={lane.position} nameOf={nameOf} tiers={props.tiers} placementGames={placementGames} />
               {/* "첫 맞대결"은 그 자체로 말이 되므로 앞에 "맞대결"을 또 붙이지 않는다. */}
               <span className="fc-h2h">{lane.games === 0 ? matchupText(lane) : `맞대결 ${matchupText(lane)}`}</span>
             </li>
@@ -272,13 +272,14 @@ function EdgeChip(props: { lane: LaneForecast }) {
 
 /**
  * 연결 없는 사람은 계산에는 시작값으로 들어가지만 칸에는 "기록 없음"이라 쓴다. 시작값을 적으면 실력이 그 정도라는 오해를 산다.
- * "배치 중"은 MMR이 아직 크게 출렁인다는 표시다.
+ * "배치 중"은 MMR이 아직 크게 출렁인다는 표시다. 아랫줄에 이미 적으므로 이름 옆 티어는 배치를 마친 사람만 붙인다.
  */
 function PersonCell(props: {
   person: ForecastPerson | null;
   side: Team;
   position: LaneForecast["position"];
   nameOf: (key: string) => string;
+  tiers: ReadonlyMap<string, SeatRating> | null;
   placementGames: number;
 }) {
   const { person, side, position, nameOf, placementGames } = props;
@@ -286,12 +287,16 @@ function PersonCell(props: {
   if (!person) return <span className={cls}>(비어 있음)</span>;
   const lineName = POSITION_LABEL[position];
   const line = person.line;
+  const seat = props.tiers?.get(person.key);
   return (
     <span className={cls}>
-      <span className="fc-name">
-        <span className={`fc-dot ${TONE[side]}`} aria-hidden="true" />
-        <span className="sr-only">{SHORT_TEAM[side]} </span>
-        {nameOf(person.key)}
+      <span className="fc-who">
+        <span className="fc-name">
+          <span className={`fc-dot ${TONE[side]}`} aria-hidden="true" />
+          <span className="sr-only">{SHORT_TEAM[side]} </span>
+          {nameOf(person.key)}
+        </span>
+        {seat?.placed && <SeatTier seat={seat} />}
       </span>
       <span className="fc-sub">
         {person.participantId === null ? "기록 없음" : `MMR ${shownRating(person.rating)}`}

@@ -2,6 +2,7 @@ import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { sessionSummary, sessionSummaryText } from "../../shared/sessionSummary";
 import { isCounted, personRecords, searchByName, todayMatches, placementGamesOf } from "../../shared/stats";
 import { mutate, newRequestId } from "../api";
+import { playerTiersOf } from "../seatTier";
 import { useChampionNames } from "../championNames";
 import { PlayerMark } from "../playerMark";
 import { formatDate, formatTime, nameMap, rateHueText, rateText, standingsOf } from "../format";
@@ -296,6 +297,7 @@ export function Today() {
                 order={i}
                 match={m}
                 nameOf={nameOf}
+                tiers={playerTiersOf(snapshot)}
                 timeZone={snapshot?.group.timezone ?? "Asia/Seoul"}
                 onOpen={() => go(`/m/${m.id}`)}
                 seriesBadge={seriesBadge(m.id)}

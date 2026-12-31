@@ -23,6 +23,7 @@ import { computeRatings, ratingValues, shownRating, ratingOptionsOf, RATING_TIER
 import { matchesInScope, scopeLabel as scopeLabelOf, type Scope } from "../../shared/stats";
 import { POSITIONS, type MatchView, type Position, type RevisionView, type Snapshot } from "../../shared/types";
 import { ApiFailure, mutate, newRequestId } from "../api";
+import { playerTiersOf } from "../seatTier";
 import {
   formatDate,
   formatRange,
@@ -283,6 +284,7 @@ export function Records(props: {
                 order={i % PAGE}
                 match={m}
                 nameOf={nameOf}
+                tiers={playerTiersOf(snapshot)}
                 timeZone={tz}
                 showDate={scope.kind !== "today"}
                 focusId={filter.people.length === 1 ? anchor : null}

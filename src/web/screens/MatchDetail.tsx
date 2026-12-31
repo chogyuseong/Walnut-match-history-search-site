@@ -21,6 +21,7 @@ import {
 } from "../../shared/types";
 import { championName } from "../../shared/champions";
 import { ApiFailure, mutate, newRequestId } from "../api";
+import { playerTiersOf } from "../seatTier";
 import { ChampionFields } from "../championPicker";
 import { ChampionPortrait } from "../championPortrait";
 import {
@@ -330,6 +331,7 @@ export function MatchDetail(props: {
       <MatchTeams
         match={match}
         nameOf={nameOf}
+        tiers={playerTiersOf(snapshot)}
         championName={championName}
         championPortrait={(key) => <ChampionPortrait championKey={key} size={32} />}
         badgeOf={(id) => {
@@ -486,7 +488,7 @@ export function MatchDetail(props: {
           <p>
             {formatDate(match.playedAt, tz)} {formatTime(match.playedAt, tz)} · {STATE_LABEL[match.state]}
           </p>
-          <MatchTeams match={match} nameOf={nameOf} />
+          <MatchTeams match={match} nameOf={nameOf} tiers={playerTiersOf(snapshot)} />
           <p className="note">
             목록·랭킹·통계와 모임 링크에서 사라져요. 경기 번호는 비워 두고, 기록 화면의 변경 내역에서 되살릴 수 있어요.
           </p>

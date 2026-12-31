@@ -1,6 +1,6 @@
 import { Help } from "../../screenKit";
 import { CopyButton } from "../../ui";
-import { SeatTier, type SeatRating } from "./seatTier";
+import { SeatTier, type SeatRating } from "../../seatTier";
 import { SwapOdds } from "./TeamBoards";
 import type { NightPoolEditing } from "./useNightPool";
 import type { PrepEditing } from "./usePrepEditing";

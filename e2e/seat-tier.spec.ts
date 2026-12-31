@@ -103,6 +103,32 @@ for (const [width, height] of [[360, 780], [390, 844], [1440, 900]] as const) {
   });
 }
 
+for (const [width, height] of [[360, 780], [390, 844], [768, 1024], [1440, 900]] as const) {
+  test(`${width}px: 라인별 우위 보기의 이름 옆 티어가 두 팀 칸과 같고, 배치 중은 한 번만 적힌다`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openPrep(page);
+    await seats(page).first().getByRole("button").click();
+    await page.getByRole("region", { name: "쉬는 사람" }).getByRole("button", { name: new RegExp(RESTING) }).first().click();
+    const forecast = page.getByRole("region", { name: "예상 승률" });
+    await forecast.getByText("라인별 우위 보기", { exact: true }).click();
+    const people = forecast.locator(".fc-person");
+    await expect(people).toHaveCount(10);
+    for (const person of await people.all()) {
+      if ((await person.innerText()).includes(RESTING)) {
+        await expect(person.locator(".seat-tier")).toHaveCount(0);
+        await expect(person).toContainText("배치 중");
+        continue;
+      }
+      const tier = await person.locator(".seat-tier").innerText();
+      expect(tier).toMatch(TIER);
+      const name = (await person.locator(".fc-name").innerText()).match(/움직\d\d/)![0];
+      expect(await seatOf(page, name).locator(".seat-tier").textContent()).toBe(tier);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    if (process.env.SHOTS_DIR) await forecast.screenshot({ path: `${process.env.SHOTS_DIR}/lanes-${width}.png` });
+  });
+}
+
 test("편성 이미지에 내전 티어와 칭호가 들어가고, 배치 중인 사람은 배치로 나온다", async ({ page }) => {
   // 그림 속 글자는 화면에서 읽을 수 없어, 캔버스에 쓴 글자를 모아 본다.
   await page.addInitScript(() => {

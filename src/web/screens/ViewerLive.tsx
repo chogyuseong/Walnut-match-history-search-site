@@ -9,6 +9,7 @@ import {
 } from "../../shared/liveView";
 import { TEAMS, type MatchView, type Snapshot, type Team } from "../../shared/types";
 import { ApiFailure, getWithEtag } from "../api";
+import { playerTiersOf, SeatTier, type PlayerTiers } from "../seatTier";
 import {
   formatDate,
   formatTime,
@@ -158,7 +159,7 @@ export function ViewerLive(props: { token: string }) {
 
         {match &&
           (live ? (
-            <LiveTeams match={match} data={data} meId={meId} changed={changed} onPick={meId ? null : choose} />
+            <LiveTeams match={match} data={data} tiers={playerTiersOf(snapshot)} meId={meId} changed={changed} onPick={meId ? null : choose} />
           ) : (
             <section aria-label="최근 경기">
               <h2>
@@ -167,7 +168,7 @@ export function ViewerLive(props: { token: string }) {
               <p className="hint">
                 {formatDate(match.playedAt, tz)} {formatTime(match.playedAt, tz)}
               </p>
-              <LiveTeams match={match} data={data} meId={meId} changed={changed} onPick={meId ? null : choose} />
+              <LiveTeams match={match} data={data} tiers={playerTiersOf(snapshot)} meId={meId} changed={changed} onPick={meId ? null : choose} />
             </section>
           ))}
 
@@ -278,6 +279,7 @@ function DayRecord(props: { data: LiveData; meId: string }) {
 function LiveTeams(props: {
   match: MatchView;
   data: LiveData;
+  tiers: PlayerTiers;
   meId: string | null;
   changed: ReadonlySet<string> | null;
   onPick: ((id: string) => void) | null;
@@ -298,6 +300,14 @@ function LiveTeams(props: {
             {teamRoster(match, team).map((entry) => {
               const id = entry.participantId;
               const name = data.nameOf(id);
+              const nameLine = (
+                <span className="name-line">
+                  <span className="name" title={name}>
+                    {name}
+                  </span>
+                  <SeatTier seat={props.tiers?.get(id)} />
+                </span>
+              );
               const tags = (
                 <>
                   {id === meId && <span className="tag tag-me">나</span>}
@@ -308,7 +318,7 @@ function LiveTeams(props: {
                 <li key={id}>
                   <button type="button" className="row live-pick" onClick={() => onPick(id)}>
                     <PosLabel position={entry.position} />
-                    <span className="name">{name}</span>
+                    {nameLine}
                     {tags}
                     <span className="sr-only"> 내 이름으로 고르기</span>
                   </button>
@@ -316,9 +326,7 @@ function LiveTeams(props: {
               ) : (
                 <li key={id} className={id === meId ? "row me" : "row"}>
                   <PosLabel position={entry.position} />
-                  <span className="name" title={name}>
-                    {name}
-                  </span>
+                  {nameLine}
                   {tags}
                 </li>
               );

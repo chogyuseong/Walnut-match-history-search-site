@@ -14,6 +14,7 @@ import {
 import { isCounted, placementGamesOf, ratePercent } from "../../shared/stats";
 import type { MatchView, Snapshot, Team } from "../../shared/types";
 import { useChampionNames } from "../championNames";
+import { playerTiersOf, SeatTier, type PlayerTiers } from "../seatTier";
 import { ChampionPortrait } from "../championPortrait";
 import { formatDate, formatTime, knownSideOf, nameMap, rankClass, rateHueText, rateText, resultLine, sideColorOf, standingsOf, teamName, teamRoster } from "../format";
 import { MatchCard, MatchScoreboard, useExpectations } from "../matchCard";
@@ -115,6 +116,7 @@ export function Dashboard(props: {
           <MatchScoreboard
             match={headline}
             nameOf={nameOf}
+            tiers={playerTiersOf(snapshot)}
             timeZone={snapshot.group.timezone}
             onOpen={() => props.openMatch(headline.id)}
             onPerson={props.openPerson}
@@ -135,6 +137,7 @@ export function Dashboard(props: {
               <RecentMatchTable
                 matches={recent}
                 nameOf={nameOf}
+                tiers={playerTiersOf(snapshot)}
                 timeZone={snapshot.group.timezone}
                 openMatch={props.openMatch}
                 seriesBadge={seriesBadge}
@@ -148,6 +151,7 @@ export function Dashboard(props: {
                     key={m.id}
                     match={m}
                     nameOf={nameOf}
+                    tiers={playerTiersOf(snapshot)}
                     timeZone={snapshot.group.timezone}
                     showDate
                     onOpen={() => props.openMatch(m.id)}
@@ -313,6 +317,7 @@ function teamInColumn(match: MatchView, column: "blue" | "red"): Team {
 function RecentMatchTable(props: {
   matches: readonly MatchView[];
   nameOf: (id: string) => string;
+  tiers: PlayerTiers;
   timeZone: string;
   openMatch: (id: string) => void;
   seriesBadge: (id: string) => string | null;
@@ -338,6 +343,7 @@ function RecentMatchTable(props: {
               >
                 {entry.champion && <ChampionPortrait championKey={entry.champion} size={TABLE_PORTRAIT_SIZE} />}
                 {props.nameOf(entry.participantId)}
+                <SeatTier seat={props.tiers?.get(entry.participantId)} />
               </span>
             ))}
           </span>

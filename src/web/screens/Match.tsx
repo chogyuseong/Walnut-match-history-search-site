@@ -7,6 +7,7 @@ import { cleanName, nameKey } from "../../shared/names";
 import { matchesName } from "../../shared/search";
 import type { MatchView, Snapshot } from "../../shared/types";
 import { ApiFailure, mutate, newRequestId } from "../api";
+import { playerTiersOf } from "../seatTier";
 import { formatTime, matchRosterText, nameMap, POSITION_LABEL, teamName, viewLink } from "../format";
 import { BackLink, MatchTeams, StickyAction } from "../screenKit";
 import { CopyButton, Dialog, ErrorNote, useSearchJump } from "../ui";
@@ -191,7 +192,7 @@ export function Match() {
         </span>
       </header>
 
-      <MatchTeams match={match} nameOf={nameOf} onPick={(id) => setReplacing(id)} />
+      <MatchTeams match={match} nameOf={nameOf} tiers={playerTiersOf(snapshot)} onPick={(id) => setReplacing(id)} />
       <p className="hint">사람을 누르면 다른 사람으로 바꿀 수 있어요(팀·포지션은 그대로).</p>
 
       {/* 경기 중 할 일은 결과 입력 하나라 팀 바로 아래 채운 버튼으로 둔다(휴대폰은 하단 메뉴 위에 고정).

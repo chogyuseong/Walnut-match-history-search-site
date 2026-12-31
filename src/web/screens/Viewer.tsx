@@ -3,6 +3,7 @@ import { personForms, recentResults } from "../../shared/insights";
 import { resolveMerged } from "../../shared/merge";
 import type { Snapshot } from "../../shared/types";
 import { ApiFailure, getWithEtag } from "../api";
+import { playerTiersOf } from "../seatTier";
 import { formatTime, nameMap, POSITION_LABEL, STATE_LABEL, teamName } from "../format";
 import { ChampionTier } from "../lazyScreens";
 import { FormDots } from "../rateMeters";
@@ -234,7 +235,7 @@ export function Viewer(props: { token: string; rest: string[] }) {
               </div>
             </section>
 
-            <MatchTeams match={match} nameOf={nameOf} highlightId={meId} />
+            <MatchTeams match={match} nameOf={nameOf} tiers={playerTiersOf(snapshot)} highlightId={meId} />
             <p className="hint">팀 편성 기준은 운영자가 정해요.</p>
           </>
         )}

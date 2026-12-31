@@ -23,6 +23,7 @@ import { rise } from "./motionParts";
 import { laneRivalTitle, RivalBadge, RivalMark } from "./rankBadges";
 import { PlayerMark } from "./playerMark";
 import { PosLabel } from "./roleIcon";
+import { SeatTier, type PlayerTiers } from "./seatTier";
 
 /**
  * 이변 배지의 뜻. 마우스를 올리면 풍선(title)으로, 화면 읽기 프로그램에는 배지 안 숨은 글로 전한다
@@ -47,6 +48,8 @@ const UPSET_BADGE_TITLE = `팀 평균 MMR이 ${UPSET_MMR_GAP}점 이상 낮은 �
 export function MatchCard(props: {
   match: MatchView;
   nameOf: (id: string) => string;
+  /** 이름 아래에 붙일 지금 내전 티어(seatTier.tsx playerTiersOf). */
+  tiers: PlayerTiers;
   timeZone: string;
   onOpen: () => void;
   onPerson: (id: string) => void;
@@ -178,6 +181,7 @@ export function MatchCard(props: {
             match={match}
             team={team}
             nameOf={nameOf}
+            tiers={props.tiers}
             highlight={highlight}
             onPerson={props.onPerson}
             withPositions={withPositions}
@@ -193,6 +197,7 @@ function TeamLine(props: {
   match: MatchView;
   team: Team;
   nameOf: (id: string) => string;
+  tiers: PlayerTiers;
   highlight: ReadonlySet<string>;
   onPerson: (id: string) => void;
   withPositions: boolean;
@@ -228,7 +233,10 @@ function TeamLine(props: {
             onClick={() => props.onPerson(entry.participantId)}
           >
             {champion && <ChampionPortrait championKey={champion} size={CARD_PORTRAIT_SIZE} />}
-            <span className="mc-name-text">{name}</span>
+            <span className="mc-who">
+              <span className="mc-name-text">{name}</span>
+              <SeatTier seat={props.tiers?.get(entry.participantId)} />
+            </span>
             {championLabel && <span className="sr-only"> 챔피언 {championLabel}</span>}
           </button>
         );
@@ -250,6 +258,8 @@ function TeamLine(props: {
 export function MatchScoreboard(props: {
   match: MatchView;
   nameOf: (id: string) => string;
+  /** 이름 아래에 붙일 지금 내전 티어(seatTier.tsx playerTiersOf). */
+  tiers: PlayerTiers;
   timeZone: string;
   onOpen: () => void;
   onPerson: (id: string) => void;
@@ -299,7 +309,10 @@ export function MatchScoreboard(props: {
               ) : (
                 mark
               )}
-              <span className="sb-name-text">{name}</span>
+              <span className="sb-who">
+                <span className="sb-name-text">{name}</span>
+                <SeatTier seat={props.tiers?.get(entry.participantId)} />
+              </span>
               {champion && <span className="sr-only"> 챔피언 {champion}</span>}
             </button>
           );

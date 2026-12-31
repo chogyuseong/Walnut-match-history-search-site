@@ -237,19 +237,25 @@
 .rm-red .rm-team-name {
   color: var(--ih-loss-text);
 }
+/* 다섯 이름이 두 줄이 되면 줄 사이를 이름과 티어 사이보다 넓게 띄운다. 좁으면 티어가 아랫줄 이름의 것으로 읽힌다. */
 .rm-names {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--space-2);
+  gap: var(--space-2);
 }
 /* 초상화는 이름 위. 한 팀에서 몇 명만 기록했어도 이름이 같은 줄에 서게 아래로 맞춘다. */
 .rm-name {
   display: inline-flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: var(--space-1);
   font-size: var(--text-label);
   white-space: nowrap;
+}
+.rm-name .champ-portrait {
+  margin-bottom: var(--space-1);
+}
+.rm-name .seat-tier {
+  line-height: 1.35;
 }
 .rm-cell.is-win .rm-names {
   color: var(--ih-text);

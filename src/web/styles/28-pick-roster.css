@@ -69,3 +69,47 @@
   height: 8px;
   background: var(--ih-accent);
 }
+
+/* 따라오는 머리 아래의 고른 사람 이름(prep/pickedStrip.tsx). 머리에 겹쳐 띄워 자리를 차지하지 않는다: 이름이 늘어 줄이 바뀌어도
+   누르던 목록이 밀리지 않는다. 옆으로 밀어야 보이는 이름이 없게 여러 줄로 두고, 뺄 때는 목록의 줄이나 "선택됨"에서 누른다. */
+.picked-strip {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding-bottom: var(--space-2);
+  background: var(--ih-bg);
+  border-bottom: 1px solid var(--ih-line);
+}
+.picked-name {
+  max-width: 100%;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-badge);
+  background: var(--ih-selected);
+  font-size: var(--text-label);
+  line-height: 1.75;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.picked-name.waits {
+  background: var(--ih-subtle);
+  color: var(--ih-text-secondary);
+}
+/* 키보드로 위쪽 줄에 갈 때 이름 줄 뒤에 숨지 않게, 폰에서 열 명이 차지하는 높이(세 줄)만큼 더 비운다. */
+html:has(.picked-strip) {
+  scroll-padding-top: 160px;
+}
+@media (min-width: 768px) {
+  html:has(.picked-strip) {
+    scroll-padding-top: calc(var(--topbar-height) + 136px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .picked-strip {
+    animation: motion-unfold var(--motion-move) var(--ease-out) backwards;
+  }
+}

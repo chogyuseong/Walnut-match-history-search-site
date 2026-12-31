@@ -29,6 +29,7 @@ import { resolveMerged } from "../../shared/merge";
 import { playedSessions } from "../../shared/sessionGames";
 import { POSITIONS, type Snapshot } from "../../shared/types";
 import { PlayerMark } from "../playerMark";
+import { playerTiersOf } from "../seatTier";
 import { formatDate, nameMap, POSITION_LABEL, percentText, rateHueText, rateText, standingsOf } from "../format";
 import { attendanceReport } from "../../shared/attendance";
 import { personUpsets, UPSET_MMR_GAP } from "../../shared/upset";
@@ -814,6 +815,7 @@ export function Person(props: {
                 key={m.id}
                 match={m}
                 nameOf={nameOf}
+                tiers={playerTiersOf(snapshot)}
                 timeZone={snapshot.group.timezone}
                 showDate
                 focusId={participantId}

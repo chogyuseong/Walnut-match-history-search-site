@@ -10,6 +10,7 @@ import { isCounted, personRecords, ratePercent, sideTotals } from "../shared/sta
 import { TEAMS, type MatchView, type Snapshot } from "../shared/types";
 import { TEAM_MARK, teamBoxClass, teamName, teamRoster } from "./format";
 import { PosLabel } from "./roleIcon";
+import { SeatTier, type PlayerTiers } from "./seatTier";
 import { useKeyboardOpen } from "./ui";
 // 공통 움직임. 거의 모든 화면이 이 파일을 쓰므로 여기서 가져오면 화면 조각과 함께 와서, 첫 그림부터 움직임이 붙는다.
 import { rise } from "./motionParts";
@@ -64,6 +65,8 @@ export function KpiStrip(props: { snapshot: Snapshot; hideGames?: boolean }) {
 export function MatchTeams(props: {
   match: MatchView;
   nameOf: (id: string) => string;
+  /** 이름 옆에 붙일 지금 내전 티어(seatTier.tsx playerTiersOf). 자리가 모자라면 이름 아래로 내려간다. */
+  tiers: PlayerTiers;
   highlightId?: string | null;
   /** 있으면 사람 줄이 버튼이 된다(진행 중 화면의 "다른 사람으로 교체"). 화면 읽기 이름은 "{포지션} {이름} 교체". */
   onPick?: (participantId: string) => void;
@@ -81,6 +84,14 @@ export function MatchTeams(props: {
     const badge = props.badgeOf?.(id);
     return badge && <span className="row-badge">{badge}</span>;
   };
+  const nameLine = (id: string) => (
+    <span className="name-line">
+      <span className="name" title={props.nameOf(id)}>
+        {props.nameOf(id)}
+      </span>
+      <SeatTier seat={props.tiers?.get(id)} />
+    </span>
+  );
   return (
     <div className="teams lane-rows">
       {TEAMS.map((team) => (
@@ -98,9 +109,7 @@ export function MatchTeams(props: {
                 <li key={entry.participantId}>
                   <button type="button" className="row" onClick={() => props.onPick!(entry.participantId)}>
                     <PosLabel position={entry.position} />
-                    <span className="name" title={props.nameOf(entry.participantId)}>
-                      {props.nameOf(entry.participantId)}
-                    </span>
+                    {nameLine(entry.participantId)}
                     <span className="sr-only"> 교체</span>
                   </button>
                 </li>
@@ -114,9 +123,7 @@ export function MatchTeams(props: {
                     <>
                     {props.championPortrait?.(entry.champion)}
                     <span className="name-stack">
-                      <span className="name" title={props.nameOf(entry.participantId)}>
-                        {props.nameOf(entry.participantId)}
-                      </span>
+                      {nameLine(entry.participantId)}
                       <span className="champ-name">
                         <span className="sr-only">챔피언 </span>
                         {props.championName(entry.champion)}
@@ -124,9 +131,7 @@ export function MatchTeams(props: {
                     </span>
                     </>
                   ) : (
-                    <span className="name" title={props.nameOf(entry.participantId)}>
-                      {props.nameOf(entry.participantId)}
-                    </span>
+                    nameLine(entry.participantId)
                   )}
                   {rowBadge(entry.participantId)}
                 </li>

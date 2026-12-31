@@ -28,7 +28,7 @@ import { HANDOFF_KEPT_ON_SERVER, handoffOf } from "../draftHandoff";
 import { HandoffNote } from "./prep/HandoffNote";
 import { LateDialog, RecommendDialog, ReplaceDialog } from "./prep/EditDialogs";
 import { RevealDialog } from "./prep/RevealDialog";
-import { seatRatings } from "./prep/seatTier";
+import { seatRatings } from "../seatTier";
 import { SeriesSection } from "./prep/SeriesSection";
 import { QUICK_BAR_NARROW_MAX, QuickShuffleButtons, ShuffleSection } from "./prep/ShuffleSection";
 import { StartAskDialog } from "./prep/StartAskDialog";

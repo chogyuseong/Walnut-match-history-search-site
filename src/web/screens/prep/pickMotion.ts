@@ -146,7 +146,10 @@ export function usePickMotion(keys: readonly string[]): RefObject<HTMLDivElement
       celebrate(row, at, delayOf(i), seen.length === 1);
     });
     for (const key of added) {
-      screen.current!.querySelector(`[data-chip="${CSS.escape(key)}"]`)?.animate([{ transform: "scale(0.5)", opacity: 0 }, { transform: "none", opacity: 1 }], POP);
+      // "선택됨"의 이름표와, 내려와 있을 때 머리 아래에 붙는 이름(pickedStrip.tsx) 둘 다다.
+      for (const chip of screen.current!.querySelectorAll(`[data-chip="${CSS.escape(key)}"]`)) {
+        chip.animate([{ transform: "scale(0.5)", opacity: 0 }, { transform: "none", opacity: 1 }], POP);
+      }
     }
     for (const key of was) {
       const row = rows.get(key);

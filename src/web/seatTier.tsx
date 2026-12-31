@@ -1,11 +1,13 @@
-// 참가자 고르기(Pick)와 팀 짜기(두 팀 칸은 TeamBoards, 쉬는 사람은 BenchSection)에서 이름 옆에 붙는 내전 티어. 랭킹 화면과 같은 MMR 티어다.
+// 이름 옆에 붙는 내전 티어. 랭킹 화면과 같은 MMR 티어다. 참가자 고르기(Pick)와 팀 짜기(두 팀 칸은 TeamBoards, 쉬는 사람은 BenchSection),
+// 경기 명단이 보이는 곳(경기 카드·전광판 matchCard.tsx, 명단 screenKit.tsx MatchTeams, 요약의 이전 경기 표, 실시간 조회)이 쓴다.
 // 운영자가 정하는 1~5티어는 기본이 비공개이고 이 화면은 공유해서 함께 보기도 하므로 여기에 쓰지 않는다.
 import { useLayoutEffect, useRef, type RefObject } from "react";
-import type { DraftPerson } from "../../../shared/draft";
-import { ratingDivisionOf, ratingTierOf, type RatingOptions, type RatingTable } from "../../../shared/rating";
-import { PlayerMark } from "../../playerMark";
-import { TierEmblem } from "../../rankBadges";
-import "../../styles/16-mmr-tier.css";
+import type { DraftPerson } from "../shared/draft";
+import { computeRatings, ratingDivisionOf, ratingOptionsOf, ratingTierOf, type RatingOptions, type RatingTable } from "../shared/rating";
+import type { Snapshot } from "../shared/types";
+import { PlayerMark } from "./playerMark";
+import { TierEmblem } from "./rankBadges";
+import "./styles/16-mmr-tier.css";
 
 export interface SeatRating {
   rating: number;
@@ -25,6 +27,27 @@ export function seatRatings(people: readonly DraftPerson[], ratings: RatingTable
     }),
   );
   return [...seats.values()].some((seat) => seat.placed) ? seats : null;
+}
+
+/** 참가자 ID → 지금 티어. 배치를 마친 사람이 없는 모임은 null이고 티어를 그리지 않는다. */
+export type PlayerTiers = ReadonlyMap<string, SeatRating> | null;
+
+const tiersBySnapshot = new WeakMap<Snapshot, PlayerTiers>();
+
+/**
+ * 경기 명단에 붙이는 티어. 경기 당시가 아니라 지금까지의 누적이라 옛 경기에도 랭킹 화면과 같은 티어가 나온다.
+ * 전체 경기를 훑는 계산이라 스냅숏마다 한 번만 한다. 훅이 아니어서 일찍 끝나는 화면(경기 없음)에서도 어디서나 부를 수 있다.
+ */
+export function playerTiersOf(snapshot: Snapshot | null): PlayerTiers {
+  if (!snapshot) return null;
+  let tiers = tiersBySnapshot.get(snapshot);
+  if (tiers === undefined) {
+    const options = ratingOptionsOf(snapshot.group.settings);
+    const people = snapshot.participants.map((p) => ({ key: p.id, name: p.name, participantId: p.id }));
+    tiers = seatRatings(people, computeRatings(snapshot.matches, options), options);
+    tiersBySnapshot.set(snapshot, tiers);
+  }
+  return tiers;
 }
 
 /**

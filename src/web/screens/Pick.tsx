@@ -18,8 +18,9 @@ import { LineIcon } from "../ui";
 import { JoinPanel, type JoinEntryView } from "../joinPanel";
 import { liveNightPool, startNightPool } from "../nightPoolStore";
 import { go, pickKey, useAppValue } from "../useApp";
+import { PickedStrip } from "./prep/pickedStrip";
 import { usePickMotion } from "./prep/pickMotion";
-import { SeatMark, seatRatings, SeatTier } from "./prep/seatTier";
+import { SeatMark, seatRatings, SeatTier } from "../seatTier";
 
 /** 고른 목록은 모임마다 따로 기억한다(모임 고르기). 예전 키(모임 구분 없음)에 남은 목록은 처음 연 모임으로 옮긴다. */
 function readPick(groupId: string | null): DraftPerson[] {
@@ -125,6 +126,7 @@ export function Pick() {
     const options = ratingOptionsOf(app.snapshot.group.settings);
     return seatRatings(known, computeRatings(app.snapshot.matches, options), options);
   }, [app.snapshot, known]);
+  const chosen = useRef<HTMLElement>(null);
   const screen = usePickMotion(selected.map((p) => p.key));
 
   const selectedKeys = new Set(selected.map((p) => p.key));
@@ -305,6 +307,7 @@ export function Pick() {
         <strong className="count" aria-live="polite">
           {countText}
         </strong>
+        <PickedStrip people={selected} list={chosen} />
       </header>
 
       {app.me?.accountId && app.groupId && (
@@ -431,7 +434,7 @@ export function Pick() {
         </p>
       ))}
 
-      <section aria-label="선택된 참가자">
+      <section aria-label="선택된 참가자" ref={chosen}>
         <h2>선택됨 {selected.length}</h2>
         {selected.length === 0 ? (
           <p className="hint">아직 고른 사람이 없어요.</p>

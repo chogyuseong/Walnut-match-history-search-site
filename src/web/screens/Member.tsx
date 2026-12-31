@@ -10,6 +10,7 @@ import {
   type Snapshot,
 } from "../../shared/types";
 import { ApiFailure, call } from "../api";
+import { playerTiersOf } from "../seatTier";
 import { formatDate, formatTime, nameMap, POSITION_LABEL, STATE_LABEL, teamName } from "../format";
 import { MatchTeams } from "../screenKit";
 import { PosLabel } from "../roleIcon";
@@ -141,7 +142,7 @@ function CurrentMatch(props: { snapshot: Snapshot; meId: string; base: string })
           <p>{nameOf(meId)} 님은 이 경기에 없어요.</p>
         )}
       </section>
-      <MatchTeams match={match} nameOf={nameOf} highlightId={meId} />
+      <MatchTeams match={match} nameOf={nameOf} tiers={playerTiersOf(snapshot)} highlightId={meId} />
       <p className="hint">팀 편성 기준은 운영자가 정해요.</p>
     </div>
   );

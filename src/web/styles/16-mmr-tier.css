@@ -1,4 +1,4 @@
-/* MMR 티어 색과 티어 휘장. MMR 랭킹 순위표(Ranking.tsx)·개인 기록 요약(Person.tsx)·팀 짜기(prep/seatTier.tsx)가 직접 불러온다. styles.css의 @import 목록에
+/* MMR 티어 색과 티어 휘장. MMR 랭킹 순위표(Ranking.tsx)·개인 기록 요약(Person.tsx)·팀 짜기(seatTier.tsx)가 직접 불러온다. styles.css의 @import 목록에
    넣지 않는 것은 첫 화면 CSS 예산(scripts/check-bundle.mjs, brotli 97KB) 여유가 거의 없어서다(15-rank-table-extras.css와 같은 방식).
 
    티어 색(CLAUDE.md 5절 예외, 2026-12-13 사용자 요청): MMR 숫자(.mmr-tier-tone-*)·순위표의 티어 글자(.mmr-tier-*)·
@@ -6,7 +6,7 @@
    새 색은 없다: 브론즈 주황(--rate-hue-2)·실버 보조 글자(--ih-text-secondary)·골드 노랑(--rate-hue-3)·플래티넘 청록(--title-3)·
    다이아몬드 하늘(--title-4). 모두 theme-contrast.test.ts가 바탕·패널·보조 면 위 4.5:1을 검사하는 토큰이다.
    골드 노랑은 강조색(--ih-accent)과 가까운 계열이지만 티어 이름 "골드"의 뜻 색이라 사용자 결정으로 쓴다(CLAUDE.md 5절).
-   요약·검색 등 다른 화면의 티어 글자는 색 없이 그대로다. key(s~d)는 RATING_TIERS(rating.ts)와 맞춘다. */
+   경기 명단(카드·전광판·상세·이전 경기 표·조회)의 이름에도 같은 글자를 붙인다. 채운 진영 면(19-dashboard.css) 위에서만 흰 글자다. key(s~d)는 RATING_TIERS(rating.ts)와 맞춘다. */
 .mmr-list .mmr-tier-s,
 .mmr-tier-tone-s {
   color: var(--title-4);
@@ -101,7 +101,7 @@
   fill: var(--ih-subtle);
 }
 
-/* 참가자 고르기·팀 짜기의 티어 글자(prep/seatTier.tsx). 배치 중은 티어가 아니라 상태라 색을 주지 않는다. */
+/* 참가자 고르기·팀 짜기·경기 명단의 티어 글자(seatTier.tsx). 배치 중은 티어가 아니라 상태라 색을 주지 않는다. */
 .seat-tier {
   flex: none;
   font-size: var(--text-meta);

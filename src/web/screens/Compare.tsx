@@ -43,6 +43,7 @@ import {
   rateText as tallyRateText,
   standingsOf,
 } from "../format";
+import { playerTiersOf } from "../seatTier";
 import { MatchCard, useExpectations } from "../matchCard";
 import { useSeriesBadges } from "../seriesPanel";
 import { BackLink, FilterBar, ScreenHead } from "../screenKit";
@@ -736,6 +737,7 @@ export function Compare(props: {
                 key={m.id}
                 match={m}
                 nameOf={nameOf}
+                tiers={playerTiersOf(snapshot)}
                 timeZone={snapshot.group.timezone}
                 showDate
                 focusId={a}

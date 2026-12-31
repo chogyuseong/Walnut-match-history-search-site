@@ -213,6 +213,13 @@
 .fc-side-B {
   grid-area: red;
 }
+/* 이름과 내전 티어. 자리가 모자라면 티어가 이름 아래로 내려간다. */
+.fc-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+}
 .fc-name {
   display: flex;
   align-items: center;
@@ -255,7 +262,7 @@
   .fc-side-B {
     text-align: right;
   }
-  .fc-side-B .fc-name {
+  .fc-side-B :is(.fc-who, .fc-name) {
     justify-content: flex-end;
   }
 }
