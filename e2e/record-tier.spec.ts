@@ -57,6 +57,22 @@ for (const [width, height] of [[360, 780], [390, 844], [768, 1024], [1440, 900]]
     await page.goto(`/#/p/${participants.find((p: { name: string }) => p.name === "움직01").id}`);
     await expectTiers(page.locator(".match-card").first().locator(".mc-name"), 10, ranked, "개인 기록 카드");
 
+    // 검색: 찾은 사람과(PC는 검색 전의 사람 판도), 오늘 화면의 전적 검색. 배치 중인 사람은 "배치 진행 중"이 이미 있어 티어 칸이 없다.
+    await page.goto("/#/search");
+    if (width >= 1200) await expectTiers(page.getByRole("region", { name: "많이 나온 사람" }).locator(".list-row"), 10, ranked, "사람 판");
+    await page.getByRole("searchbox").fill("움직");
+    const found = page.getByRole("region", { name: "검색 결과" }).locator(".list-row");
+    await expectTiers(found, 10, ranked, "검색 결과");
+    await shot(page, `search-${width}`);
+    await page.getByRole("searchbox").fill(LONG);
+    await expect(found).toHaveCount(1);
+    await expect(found.locator(".seat-tier")).toHaveCount(0);
+    await shot(page, `search-long-${width}`);
+    await page.goto("/");
+    const quick = page.getByRole("region", { name: "전적 검색" });
+    await quick.getByRole("searchbox").fill("움직");
+    await expectTiers(quick.locator(".list-row"), 8, ranked, "오늘 화면 검색");
+
     await page.goto(`/#/v/${group.viewToken}/home`);
     await expectTiers(page.locator(".sb-name"), 10, ranked, "요약 전광판");
     await shot(page, `board-${width}`);

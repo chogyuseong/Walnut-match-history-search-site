@@ -5,7 +5,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .search-screen .pick-grid .name {
-    flex: 1 1 0;
     min-width: 0;
     overflow-wrap: anywhere;
   }

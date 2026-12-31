@@ -1,7 +1,7 @@
 // 이름 옆에 붙는 내전 티어. 랭킹 화면과 같은 MMR 티어다. 참가자 고르기(Pick)와 팀 짜기(두 팀 칸은 TeamBoards, 쉬는 사람은 BenchSection),
 // 경기 명단이 보이는 곳(경기 카드·전광판 matchCard.tsx, 명단 screenKit.tsx MatchTeams, 요약의 이전 경기 표, 실시간 조회)이 쓴다.
 // 운영자가 정하는 1~5티어는 기본이 비공개이고 이 화면은 공유해서 함께 보기도 하므로 여기에 쓰지 않는다.
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import type { DraftPerson } from "../shared/draft";
 import { computeRatings, ratingDivisionOf, ratingOptionsOf, ratingTierOf, type RatingOptions, type RatingTable } from "../shared/rating";
 import type { Snapshot } from "../shared/types";
@@ -77,6 +77,29 @@ export function SeatTier(props: { seat: SeatRating | undefined; marked?: boolean
   return (
     <span className={`seat-tier mmr-tier-tone-${tier.key}`}>
       {tier.short} {ratingDivisionOf(rating, placed)}
+    </span>
+  );
+}
+
+/** 고르기 상자(option)의 글: "호두 · 골드 III". option 안에는 글자만 들어가 색을 줄 수 없다. 배치 중이면 이름만 쓴다. */
+export function nameWithTierText(name: string, seat: SeatRating | undefined): string {
+  const tier = seat && ratingTierOf(seat.rating, seat.placed);
+  return tier ? `${name} · ${tier.short} ${ratingDivisionOf(seat.rating, seat.placed)}` : name;
+}
+
+/**
+ * 이름과 티어 글자. 폰은 티어가 이름 아래, 768px부터는 옆이다(styles/23-lane-rows.css .name-line, screenKit.tsx가 불러온다).
+ * before: 이름 앞에 붙는 것(라인 이름). placedOnly: 같은 줄에 "배치 진행 중 3/10"이 이미 있는 검색 결과에서 배치를 두 번 적지 않게 한다.
+ */
+export function NameWithTier(props: { name: string; seat: SeatRating | undefined; placedOnly?: boolean; before?: ReactNode }) {
+  const { seat } = props;
+  return (
+    <span className="name-line">
+      <span className="name">
+        {props.before}
+        {props.name}
+      </span>
+      {(seat?.placed || !props.placedOnly) && <SeatTier seat={seat} />}
     </span>
   );
 }

@@ -338,7 +338,9 @@
   min-width: 0;
   white-space: normal;
 }
+/* 이름·티어·승률이 다 들어가면 360px에서 한 줄을 넘을 수 있어 잘리는 대신 줄을 바꾼다. */
 .lane-chip {
+  white-space: normal;
   padding: var(--space-1) var(--space-3);
   font-size: var(--text-label);
   font-variant-numeric: tabular-nums;

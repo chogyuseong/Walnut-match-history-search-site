@@ -62,7 +62,7 @@
   }
 }
 
-/* 이름과 내전 티어. 768px부터는 옆에 두고 자리가 모자라면 아래로 내려간다. 폰은 늘 아래다: "실버 II"는 옆에 들어가고
+/* 이름과 내전 티어(두 팀 명단, 전적 검색의 사람 줄). 768px부터는 옆에 두고 자리가 모자라면 아래로 내려간다. 폰은 늘 아래다: "실버 II"는 옆에 들어가고
    "브론즈 IV"는 내려가 두 팀의 줄 모양이 달라 보였다. 이름은 티어 때문에 잘리지 않는다. */
 .name-line {
   display: flex;
@@ -72,7 +72,7 @@
   column-gap: var(--space-2);
   min-width: 0;
 }
-.lane-rows .name-line > .name {
+:is(.lane-rows, .list-row, .rival-who) .name-line > .name {
   flex: 0 1 auto;
 }
 @media (max-width: 767px) {

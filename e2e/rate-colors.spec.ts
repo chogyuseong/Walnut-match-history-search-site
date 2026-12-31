@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { pickPerson } from "./pickPerson";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -112,7 +113,7 @@ async function shots(page: Page, s: Setup, dir: string) {
 
       await page.goto("/#/graphs");
       await setTheme(page, theme);
-      await page.getByLabel("플레이어", { exact: true }).selectOption({ label: "선수12" });
+      await pickPerson(page.getByLabel("플레이어", { exact: true }), "선수12");
       await expect(page.getByRole("region", { name: "고른 플레이어" })).toBeVisible();
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.screenshot({ path: join(dir, `graphs-${theme}-${width}.png`), fullPage: true });

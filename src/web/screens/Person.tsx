@@ -29,7 +29,7 @@ import { resolveMerged } from "../../shared/merge";
 import { playedSessions } from "../../shared/sessionGames";
 import { POSITIONS, type Snapshot } from "../../shared/types";
 import { PlayerMark } from "../playerMark";
-import { playerTiersOf } from "../seatTier";
+import { NameWithTier, nameWithTierText, playerTiersOf, SeatTier } from "../seatTier";
 import { formatDate, nameMap, POSITION_LABEL, percentText, rateHueText, rateText, standingsOf } from "../format";
 import { attendanceReport } from "../../shared/attendance";
 import { personUpsets, UPSET_MMR_GAP } from "../../shared/upset";
@@ -229,6 +229,7 @@ export function Person(props: {
     );
   }
 
+  const tiers = playerTiersOf(snapshot);
   const scopeLabel = scopeLabelOf(snapshot, scope);
   const placement = standings.get(participantId) ?? {
     games: 0,
@@ -290,7 +291,7 @@ export function Person(props: {
                 onClick={() => props.openPerson(pair.participantId)}
               >
                 <PlayerMark name={nameOf(pair.participantId)} size="small" />
-                <span className="name">{nameOf(pair.participantId)}</span>
+                <NameWithTier name={nameOf(pair.participantId)} seat={tiers?.get(pair.participantId)} />
                 <span className="stat">
                   <RateLine tally={pair} />
                   {pair.games < SMALL_SAMPLE && <span className="tag">자료 적음</span>}
@@ -689,13 +690,17 @@ export function Person(props: {
             <option value="">고르기</option>
             {rivals.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name}
+                {nameWithTierText(p.name, tiers?.get(p.id))}
               </option>
             ))}
           </select>
         </label>
         {rival && pair && (
           // PC에서는 전적 두 줄 옆에 두 사람 비교로 가는 큰 버튼을 나란히 둔다(링크 글자 하나로는 눈에 안 띈다는 요청, 2026-11-08).
+          <>
+          <p className="rival-who">
+            <NameWithTier name={nameOf(rival)} seat={tiers?.get(rival)} />
+          </p>
           <div className="rival-pane">
             {/* 전적 두 칸은 타일(이름표 위, 값 아래, 막대)로 나란히 두어 빈 공간을 줄인다. list/listitem 구조는 e2e·보조기기용으로 유지. */}
             <ul className="rival-tiles" aria-label={`${nameOf(rival)} 님과의 전적`}>
@@ -735,6 +740,7 @@ export function Person(props: {
               </button>
             )}
           </div>
+          </>
         )}
         <p className="hint">
           {person.name} 기준이에요. 결과가 확정된 경기만 세어요(라인 맞대결·두 사람 비교와 같은 기준).
@@ -757,12 +763,14 @@ export function Person(props: {
                       {/* 어려운 쪽은 50% 미만, 쉬운 쪽은 50% 이상에서만 고르므로(laneRivalSummary) 하나만 있을 수 있다. */}
                       {hardest && (
                         <span className="chip lane-chip hard">
-                          가장 어려운 {nameOf(hardest.opponentId)} {percentText(hardest.wins, hardest.games)} ({hardest.games}경기)
+                          가장 어려운 {nameOf(hardest.opponentId)} <SeatTier seat={tiers?.get(hardest.opponentId)} />{" "}
+                          {percentText(hardest.wins, hardest.games)} ({hardest.games}경기)
                         </span>
                       )}
                       {easiest && (
                         <span className="chip lane-chip easy">
-                          가장 쉬운 {nameOf(easiest.opponentId)} {percentText(easiest.wins, easiest.games)} ({easiest.games}경기)
+                          가장 쉬운 {nameOf(easiest.opponentId)} <SeatTier seat={tiers?.get(easiest.opponentId)} />{" "}
+                          {percentText(easiest.wins, easiest.games)} ({easiest.games}경기)
                         </span>
                       )}
                     </span>
@@ -786,9 +794,11 @@ export function Person(props: {
                           : props.openPerson(r.opponentId)
                       }
                     >
-                      <span className="name">
-                        <PosLabel position={r.position} /> {nameOf(r.opponentId)}
-                      </span>
+                      <NameWithTier
+                        before={<><PosLabel position={r.position} /> </>}
+                        name={nameOf(r.opponentId)}
+                        seat={tiers?.get(r.opponentId)}
+                      />
                       <span className="stat">
                         {r.wins}승 {r.losses}패 ({r.games}경기)
                       </span>
@@ -815,7 +825,7 @@ export function Person(props: {
                 key={m.id}
                 match={m}
                 nameOf={nameOf}
-                tiers={playerTiersOf(snapshot)}
+                tiers={tiers}
                 timeZone={snapshot.group.timezone}
                 showDate
                 focusId={participantId}

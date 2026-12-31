@@ -2,7 +2,7 @@ import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { sessionSummary, sessionSummaryText } from "../../shared/sessionSummary";
 import { isCounted, personRecords, searchByName, todayMatches, placementGamesOf } from "../../shared/stats";
 import { mutate, newRequestId } from "../api";
-import { playerTiersOf } from "../seatTier";
+import { NameWithTier, playerTiersOf } from "../seatTier";
 import { useChampionNames } from "../championNames";
 import { PlayerMark } from "../playerMark";
 import { formatDate, formatTime, nameMap, rateHueText, rateText, standingsOf } from "../format";
@@ -339,7 +339,7 @@ export function Today() {
                   <li key={r.participantId}>
                     <button type="button" className="list-row" onClick={() => go(`/p/${r.participantId}`)}>
                       <PlayerMark name={r.name} />
-                      <span className="name">{r.name}</span>
+                      <NameWithTier name={r.name} seat={playerTiersOf(snapshot)?.get(r.participantId)} placedOnly />
                       <span className="stat">
                         <span className={rateHueText(r.wins, r.games)}>{rateText(r.wins, r.games)}</span> · {r.wins}승{" "}
                         {r.losses}패 ({r.games}경기)

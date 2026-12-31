@@ -11,6 +11,7 @@ import { lineShape, ratingRank } from "../../shared/graphs";
 import { percentText, rateHueText, type ShownStanding } from "../format";
 import { FormDots, RateRing } from "../rateMeters";
 import { ComboBadge, RatingTierBadge, TitleBadge } from "../rankBadges";
+import { playerTiersOf, SeatTier } from "../seatTier";
 import { bestCombos } from "../../shared/bestCombos";
 import { TrendLine } from "../trendLines";
 import type { useExpectations } from "../matchCard";
@@ -63,6 +64,7 @@ export function PlayerProfile(props: {
   const shape = lineShape(props.matrix.get(id) ?? {}, "rate");
   const hasLines = shape.some((a) => a.games > 0);
   const { ratings, expectations, attendance, cumulative, nameOf } = props;
+  const tiers = playerTiersOf(props.snapshot);
   const notes = useMemo(
     () =>
       playerCommentary({
@@ -84,6 +86,7 @@ export function PlayerProfile(props: {
     <section className="graph-profile" aria-label="고른 플레이어">
       <div className="profile-head">
         <h2>{name}</h2>
+        <SeatTier seat={tiers?.get(id)} />
         {standing?.title && <TitleBadge name={standing.title} grade={standing.grade} />}
         <span className="profile-actions">
           <button type="button" className="secondary" onClick={props.openPerson}>
@@ -155,7 +158,8 @@ export function PlayerProfile(props: {
           )}
           {combo && (
             <p className="combo-line">
-              <ComboBadge title="서로가 서로의 가장 잘 맞는 동료예요" /> <strong>{nameOf(combo.partnerId)}</strong>
+              <ComboBadge title="서로가 서로의 가장 잘 맞는 동료예요" /> <strong>{nameOf(combo.partnerId)}</strong>{" "}
+              <SeatTier seat={tiers?.get(combo.partnerId)} />
               <span className="hint">
                 {" "}
                 · 같은 팀 {percentText(combo.together.wins, combo.together.games)} ({combo.together.games}경기) · 두 사람 평균보다 +

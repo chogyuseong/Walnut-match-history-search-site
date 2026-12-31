@@ -4,7 +4,7 @@ import { parseDateQuery, textContains } from "../../shared/search";
 import { localDate, matchesInScope, personRecords, searchByName, placementGamesOf } from "../../shared/stats";
 import type { Snapshot } from "../../shared/types";
 import { PlayerMark } from "../playerMark";
-import { playerTiersOf } from "../seatTier";
+import { NameWithTier, playerTiersOf } from "../seatTier";
 import { nameMap, rateHueText, rateText, standingsOf } from "../format";
 import { MatchCard, useExpectations, useLaneRivals } from "../matchCard";
 import { arrivedByBack } from "../nav";
@@ -88,6 +88,7 @@ export function Search(props: {
   const records = useMemo(() => personRecords(snapshot.matches), [snapshot]);
   const standing = useMemo(() => standingsOf(snapshot), [snapshot]);
   const placementGames = placementGamesOf(snapshot.group.settings);
+  const tiers = playerTiersOf(snapshot);
   const nameOfId = useMemo(() => nameMap(snapshot), [snapshot]);
   const expectation = useExpectations(snapshot);
   const laneRivals = useLaneRivals(snapshot);
@@ -317,7 +318,7 @@ export function Search(props: {
                         onClick={() => choose(p.id)}
                       >
                         <PlayerMark name={p.name} />
-                        <span className="name">{p.name}</span>
+                        <NameWithTier name={p.name} seat={tiers?.get(p.id)} />
                         <span className="hint">{p.games}경기</span>
                       </button>
                     </li>
@@ -344,7 +345,7 @@ export function Search(props: {
                     onClick={() => choose(r.id)}
                   >
                     <PlayerMark name={r.name} />
-                    <span className="name">{r.name}</span>
+                    <NameWithTier name={r.name} seat={tiers?.get(r.id)} placedOnly />
                     <span className="stat">
                       {r.games === 0 ? (
                         "확정된 경기 없음"
@@ -397,7 +398,7 @@ export function Search(props: {
                     key={m.id}
                     match={m}
                     nameOf={nameOfId}
-                    tiers={playerTiersOf(snapshot)}
+                    tiers={tiers}
                     timeZone={tz}
                     showDate
                     upset={expectation.get(m.id)?.upset}

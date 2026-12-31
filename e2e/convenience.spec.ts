@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { pickPerson } from "./pickPerson";
 
 // 사용자 편의 기능 6가지(2026-11-07)를 휴대폰 폭(390px)에서 확인한다.
 // 1) 참가자용 편성 링크  2) 결과 입력 2버튼  3) 지난 내전 참가자 그대로  4) 오늘 요약 공유  5) 상대 전적 보기  6) 진행 중 교체
@@ -267,7 +268,7 @@ test("5) 상대 전적 보기(다른 플레이어와 비교): 개인 통계에�
   await page.goto(`/#/p/${a.id}`);
   const section = page.getByRole("region", { name: "다른 플레이어와 비교" });
   await section.scrollIntoViewIfNeeded();
-  await section.getByLabel("상대 고르기").selectOption({ label: "선수06" });
+  await pickPerson(section.getByLabel("상대 고르기"), "선수06");
   const list = section.getByRole("list", { name: "선수06 님과의 전적" });
   await expect(list.getByRole("listitem").filter({ hasText: "상대 팀으로" })).toContainText("50% · 1승 1패 (2경기)");
   await expect(list.getByRole("listitem").filter({ hasText: "같은 팀으로" })).toContainText("100% · 1승 0패 (1경기)");

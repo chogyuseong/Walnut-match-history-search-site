@@ -292,6 +292,12 @@
     text-decoration: underline;
   }
 }
+/* 이름 아래 내전 티어(seatTier.tsx). 이름만 말줄임한다. */
+.matrix-who {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .matrix-name {
   display: block;
   width: 100%;

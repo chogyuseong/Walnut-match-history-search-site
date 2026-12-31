@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { pickPerson } from "./pickPerson";
 import { expectNoHorizontalOverflow } from "./overflow";
 
 // 구현 6번(이름 검색, 플레이어 랭킹, 개인 통계, 시즌)을 실제 브라우저에서 확인한다.
@@ -292,7 +293,7 @@ test("그래프 분석", async ({ page }) => {
   await expect(lines.getByRole("listitem")).toHaveCount(0);
 
   // 플레이어를 고르면(2026-11-09) 요약 타일 자리가 그 사람 묶음으로 바뀌고 주소에 남는다. 아래 보기는 그대로다.
-  await page.getByLabel("플레이어", { exact: true }).selectOption({ label: "선수02" });
+  await pickPerson(page.getByLabel("플레이어", { exact: true }), "선수02");
   const profile = page.getByRole("region", { name: "고른 플레이어" });
   await expect(profile).toContainText("73% · 8승 3패 (11경기)");
   // 승률 추이는 개인 통계와 같은 부품(.trend). 11경기면 5경기째부터 그려져 선이 있다.
@@ -318,7 +319,7 @@ test("그래프 분석", async ({ page }) => {
   await profile.getByRole("button", { name: "고르기 해제" }).click();
   await expect(summary).toBeVisible();
   await expect(profile).toHaveCount(0);
-  await page.getByLabel("플레이어", { exact: true }).selectOption({ label: "선수02" });
+  await pickPerson(page.getByLabel("플레이어", { exact: true }), "선수02");
 
   // 플레이어 × 라인: 표로 읽을 수 있고 기록 없는 칸은 —, 5경기 미만은 색을 칠하지 않는다.
   await views.getByRole("button", { name: "플레이어 × 라인" }).click();

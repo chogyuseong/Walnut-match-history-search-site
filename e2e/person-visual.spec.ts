@@ -200,7 +200,7 @@ test("랭킹은 누적 50경기 이상을 먼저, 개인 통계는 그림과 숫
 
   // 맞라인 상대: 선수02는 정글에서 선수07과만 60경기 맞붙었다(20승 40패). 후보가 한 명이고 33%라 "가장 어려운" 칩만.
   const laneRivalsRegion = page.getByRole("region", { name: "맞라인 상대" });
-  await expect(laneRivalsRegion.locator(".lane-chip.hard")).toHaveText("가장 어려운 선수07 33% (60경기)");
+  await expect(laneRivalsRegion.locator(".lane-chip.hard")).toHaveText("가장 어려운 선수07 브론즈 I 33% (60경기)");
   await expect(laneRivalsRegion.locator(".lane-chip.easy")).toHaveCount(0);
   await laneRivalsRegion.getByText("전체 보기").click();
   const rivalRow = laneRivalsRegion.getByRole("button", { name: /선수07/ });

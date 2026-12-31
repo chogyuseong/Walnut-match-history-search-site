@@ -40,6 +40,7 @@ import { useSeenCards } from "../motionParts";
 import { MatrixTable, RateBar, standingText, StepLegend } from "./graphBars";
 import { CommentaryCard } from "./graphCommentary";
 import { FairnessSection } from "./graphFairness";
+import { nameWithTierText, playerTiersOf } from "../seatTier";
 import { PlayerProfile } from "./graphProfile";
 import "../styles/25-graphs-wide.css";
 
@@ -98,6 +99,7 @@ export function Graphs(props: {
   const [shapeMode, setShapeMode] = useState<ShapeMode>("rate");
   const [compareId, setCompareId] = useState("");
   const nameOf = useMemo(() => nameMap(snapshot), [snapshot]);
+  const tiers = playerTiersOf(snapshot);
   const expectations = useExpectations(snapshot);
   // 고른 플레이어: 주소(#/graphs/ID)에 두어 개인 통계로 갔다 돌아와도 남는다. 없는 사람 ID면 고르지 않은 것으로 본다.
   const wanted = props.choosePlayer ? (props.player ?? "") : localPlayer;
@@ -252,7 +254,7 @@ export function Graphs(props: {
               <option value="">선택 안 함</option>
               {selectable.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name}
+                  {nameWithTierText(p.name, tiers?.get(p.id))}
                 </option>
               ))}
             </select>
@@ -398,6 +400,7 @@ export function Graphs(props: {
                     <li key={r.participantId}>
                       <RateBar
                         label={nameOf(r.participantId)}
+                        seat={tiers?.get(r.participantId)}
                         note={standingText(placement.get(r.participantId))}
                         wins={r.wins}
                         games={r.games}
@@ -429,6 +432,7 @@ export function Graphs(props: {
                 rows={matrixRows.filter((r) => hasColoredCell(r.participantId))}
                 matrix={matrix}
                 nameOf={nameOf}
+                tiers={tiers}
                 playerId={playerId}
                 openPerson={openPersonInScope}
               />
@@ -442,6 +446,7 @@ export function Graphs(props: {
                     rows={matrixRows.filter((r) => !hasColoredCell(r.participantId))}
                     matrix={matrix}
                     nameOf={nameOf}
+                    tiers={tiers}
                     playerId={playerId}
                     openPerson={openPersonInScope}
                   />
@@ -541,7 +546,7 @@ export function Graphs(props: {
                       .filter((p) => p.id !== playerId)
                       .map((p) => (
                         <option key={p.id} value={p.id}>
-                          {p.name}
+                          {nameWithTierText(p.name, tiers?.get(p.id))}
                         </option>
                       ))}
                   </select>

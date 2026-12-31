@@ -5,6 +5,7 @@ import { POSITIONS } from "../../shared/types";
 import { heatClass, PEOPLE_BAR_STEPS, percentText, POSITION_LABEL, rateHueClass, rateTier, type ShownStanding } from "../format";
 import { PosLabel } from "../roleIcon";
 import { TitleBadge } from "../rankBadges";
+import { SeatTier, type PlayerTiers, type SeatRating } from "../seatTier";
 
 /** 막대 옆 짧은 표시: 배치 중이면 "배치 진행 중", 완료자는 칭호. 누적 기준이라는 말은 목록 위 안내에 한 번만 쓴다. */
 export function standingText(standing: ShownStanding | undefined): ReactNode {
@@ -23,6 +24,8 @@ function percent(wins: number, games: number): number {
  */
 export function RateBar(props: {
   label: string;
+  /** 사람 막대만: 이름 옆 내전 티어. 배치 중이면 note가 "배치 진행 중"이라 두 번 적지 않는다. */
+  seat?: SeatRating;
   note?: ReactNode;
   wins: number;
   games: number;
@@ -47,6 +50,12 @@ export function RateBar(props: {
       <span className="bar-head">
         <span className="name">
           {props.label}
+          {props.seat?.placed && (
+            <>
+              {" "}
+              <SeatTier seat={props.seat} />
+            </>
+          )}
           {props.note && <span className="bar-note"> · {props.note}</span>}
         </span>
         <span className="bar-value">
@@ -130,6 +139,7 @@ export function MatrixTable(props: {
   rows: PersonRecord[];
   matrix: ReturnType<typeof playerLineMatrix>;
   nameOf: (id: string) => string;
+  tiers: PlayerTiers;
   playerId: string;
   openPerson: (id: string) => void;
 }) {
@@ -166,7 +176,8 @@ export function MatrixTable(props: {
                     props.openPerson(r.participantId);
                   }}
                 >
-                  {nameOf(r.participantId)}
+                  <span className="matrix-who">{nameOf(r.participantId)}</span>
+                  <SeatTier seat={props.tiers?.get(r.participantId)} />
                 </button>
               </th>
               {POSITIONS.map((position) => {
