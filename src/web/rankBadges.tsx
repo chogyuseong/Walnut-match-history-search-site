@@ -187,11 +187,11 @@ export const TIER_EMBLEM_PARTS: Record<RatingTierKey, EmblemPart[]> = {
  * MMR 티어 휘장(개인 기록 맨 위 프로필, 팀 짜기의 두 팀 칸). 꾸밈이라 화면 읽기에서 숨기고, 뜻은 옆의 티어 이름 글자가 전한다.
  * 색은 티어 색(.mmr-tier-tone-*), 크기는 styles/16-mmr-tier.css(.tier-emblem)이며 그 CSS는 쓰는 화면이 불러온다.
  */
-export function TierEmblem(props: { rating: number; placed: boolean }) {
+export function TierEmblem(props: { rating: number; placed: boolean; className?: string }) {
   const tier = ratingTierOf(props.rating, props.placed);
   if (!tier) return null;
   return (
-    <svg className={`tier-emblem mmr-tier-tone-${tier.key}`} viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+    <svg className={`tier-emblem mmr-tier-tone-${tier.key}${props.className ? ` ${props.className}` : ""}`} viewBox="0 0 48 48" aria-hidden="true" focusable="false">
       {TIER_EMBLEM_PARTS[tier.key].map(([layer, d]) => (
         <path key={d} className={`emblem-${layer}`} d={d} />
       ))}

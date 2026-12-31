@@ -52,12 +52,14 @@ export function playerTiersOf(snapshot: Snapshot | null): PlayerTiers {
 
 /**
  * 이름 앞 그림: 배치를 마쳤으면 티어 휘장, 아니면 "배치"라고 적은 네모. 티어를 모르는 화면(로그인 전, 새 모임)은 이름 첫 글자다.
+ * 크기는 선수 문양과 같다(보통 36·small 28·large 64px).
  * 글자는 선수 문양처럼 CSS가 그려 복사·화면 읽기에 섞이지 않는다. 뜻은 SeatTier의 글자가 전한다.
  */
-export function SeatMark(props: { name: string; seat: SeatRating | undefined; size?: "small" }) {
+export function SeatMark(props: { name: string; seat: SeatRating | undefined; size?: "small" | "large" }) {
   if (!props.seat) return <PlayerMark name={props.name} size={props.size} />;
-  if (props.seat.placed) return <TierEmblem rating={props.seat.rating} placed />;
-  return <span className="player-mark placing" data-letter="배치" aria-hidden="true" />;
+  const size = props.size ? ` ${props.size}` : "";
+  if (props.seat.placed) return <TierEmblem rating={props.seat.rating} placed className={`seat-emblem${size}`} />;
+  return <span className={`player-mark placing${size}`} data-letter="배치" aria-hidden="true" />;
 }
 
 /**

@@ -118,28 +118,38 @@
   --mark: var(--ih-text-secondary);
   font-size: var(--text-meta);
 }
-/* 방패 안쪽은 뚫린 것처럼 보여야 한다. 진영 칸 바탕은 다크에서 반투명이라 그 색으로 채우면 휘장 색이 비친다. */
-:is(.seat-head, .pick-item, .list-row) .tier-emblem .emblem-inner {
-  fill: var(--ih-bg);
+.player-mark.placing.small {
+  font-size: var(--text-meta);
 }
-/* 전적 검색의 사람 줄: 이름 첫 글자 문양 자리에 같은 크기로 온다. */
-.list-row > .tier-emblem {
+.player-mark.placing.large {
+  font-size: var(--text-label);
+}
+/* 이름 앞의 휘장(seatTier.tsx SeatMark). 이름 첫 글자 문양(22-player-mark.css)과 같은 세 크기다.
+   팀 짜기처럼 자리에 맞춘 크기가 따로 있는 화면이 이기도록 선택자를 하나만 쓴다. */
+.seat-emblem {
   flex: none;
   width: 36px;
   height: 36px;
 }
-/* 기록 화면의 플레이어 랭킹은 조밀한 줄이라 작은 문양(28px) 크기를 따른다. 티어 글자는 MMR 칸에 있다. */
-.rank-line1 > :is(.tier-emblem, .player-mark.placing) {
-  flex: none;
+.seat-emblem.small {
   width: 28px;
   height: 28px;
 }
+.seat-emblem.large {
+  width: 64px;
+  height: 64px;
+}
+/* 방패 안쪽은 뚫린 것처럼 보여야 한다. 진영 칸 바탕은 다크에서 반투명이라 그 색으로 채우면 휘장 색이 비친다. */
+.seat-emblem .emblem-inner {
+  fill: var(--ih-bg);
+}
 @media (prefers-reduced-motion: no-preference) {
-  .list-row > .tier-emblem {
+  .seat-emblem {
     transition: transform var(--motion-move) var(--ease-spring);
   }
   @media (hover: hover) and (pointer: fine) {
-    .list-row:hover > .tier-emblem {
+    :is(.list-row, .sb-name):hover > .seat-emblem,
+    :is(.stat-card-lead, .mmr-who):has(.name-link:hover) .seat-emblem {
       transform: scale(1.12);
     }
   }

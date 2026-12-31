@@ -327,7 +327,7 @@ test("개인 통계: 티어 휘장은 보일 때 방패부터 차례로 조립�
   await page.setViewportSize({ width: 360, height: 520 });
   await page.goto("/#/demo/ranking");
   await page.locator(".mmr-lead-card .stat-card-name").click();
-  const emblem = page.locator(".tier-emblem").first();
+  const emblem = page.locator(".tier-frame > .tier-emblem");
   // 이렇게 낮은 화면에서는 휘장이 하단 메뉴 뒤에 있다(640px이면 처음부터 보여 바로 조립된다). 가려진 채 조립이 끝나면 안 된다.
   await expect(emblem).toHaveAttribute("data-seen", "wait");
   const order = await emblem.evaluate(async (el) => {

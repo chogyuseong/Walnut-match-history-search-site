@@ -5,7 +5,9 @@ import type { MatchFilter, RankingSort, WinnerSideFilter } from "../../shared/in
 import { matchesInScope, type Scope } from "../../shared/stats";
 import { POSITIONS, type MatchView, type Position, type Snapshot } from "../../shared/types";
 import { POSITION_LABEL } from "../format";
+import { PersonCombobox } from "../personCombobox";
 import { readRouteParams, scopeFromParam, scopeParam } from "../routeScope";
+import type { PlayerTiers } from "../seatTier";
 
 /** 한 번에 보여주는 경기 카드 수. "더 보기"로 같은 수만큼 더 연다. */
 export const PAGE = 30;
@@ -46,32 +48,21 @@ export function MatchFilterSelects(props: {
   filter: MatchFilter;
   onChange: (filter: MatchFilter) => void;
   nameOf: (id: string) => string;
+  tiers: PlayerTiers;
 }) {
   const { filter, onChange, nameOf } = props;
   const candidates = useCandidates(props.scoped, nameOf);
   const hasPerson = filter.people.length > 0;
   return (
     <>
-      <label>
-        사람
-        <select
-          aria-label="거를 사람 추가"
-          value=""
-          onChange={(e) => {
-            if (e.target.value === "") return;
-            onChange({ ...filter, people: [...filter.people, e.target.value] });
-          }}
-        >
-          <option value="">{hasPerson ? "함께 뛴 사람 추가" : "사람 고르기"}</option>
-          {candidates
-            .filter((id) => !filter.people.includes(id))
-            .map((id) => (
-              <option key={id} value={id}>
-                {nameOf(id)}
-              </option>
-            ))}
-        </select>
-      </label>
+      <PersonCombobox
+        label="사람"
+        name="거를 사람 추가"
+        placeholder={hasPerson ? "함께 뛴 사람 추가" : "이름으로 찾기"}
+        people={candidates.filter((id) => !filter.people.includes(id)).map((id) => ({ id, name: nameOf(id) }))}
+        tiers={props.tiers}
+        onPick={(id) => onChange({ ...filter, people: [...filter.people, id] })}
+      />
       <label>
         이긴 진영
         <select

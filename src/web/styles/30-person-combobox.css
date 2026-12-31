@@ -1,0 +1,64 @@
+/* 이름을 쳐서 찾는 사람 고르기 칸(personCombobox.tsx). 기록 화면의 보기 조건 줄에 다른 고르기 상자와 나란히 놓인다. */
+.person-combo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--ih-text-secondary);
+  font-size: var(--text-label);
+}
+.person-combo > label {
+  flex: none;
+}
+.person-combo-field {
+  position: relative;
+  min-width: 0;
+}
+.person-combo-field > input {
+  width: 176px;
+  max-width: 100%;
+  min-height: 44px;
+}
+/* 목록은 본문 위에 떠서 열린다. 문서 흐름에 끼우면 열고 닫을 때마다 아래 경기 목록이 밀린다. */
+.person-options {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  width: 240px;
+  max-height: min(308px, 40svh);
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  background: var(--ih-panel);
+  border: 1px solid var(--ih-line);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-float);
+  color: var(--ih-text);
+}
+.person-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+}
+.person-option > .name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.person-option[aria-selected="true"] {
+  background: var(--ih-selected);
+}
+@media (hover: hover) and (pointer: fine) {
+  .person-option:hover:not([aria-selected="true"]) {
+    background: var(--ih-subtle);
+  }
+}
+.person-none {
+  padding: var(--space-3);
+}

@@ -14,7 +14,7 @@ import {
 import { isCounted, placementGamesOf, ratePercent } from "../../shared/stats";
 import type { MatchView, Snapshot, Team } from "../../shared/types";
 import { useChampionNames } from "../championNames";
-import { playerTiersOf, SeatTier, type PlayerTiers } from "../seatTier";
+import { NameWithTier, playerTiersOf, SeatMark, SeatTier, type PlayerTiers } from "../seatTier";
 import { ChampionPortrait } from "../championPortrait";
 import { formatDate, formatTime, knownSideOf, nameMap, rankClass, rateHueText, rateText, resultLine, sideColorOf, standingsOf, teamName, teamRoster } from "../format";
 import { MatchCard, MatchScoreboard, useExpectations } from "../matchCard";
@@ -22,7 +22,6 @@ import { seriesScoreOfMatch, useSeriesBadges } from "../seriesPanel";
 import { DataTable, type TableColumn } from "../dataTable";
 import { CountUp, rise, useSeenCards } from "../motionParts";
 import { FormDots } from "../rateMeters";
-import { PlayerMark } from "../playerMark";
 import { StandingNote } from "../rankBadges";
 import { useMediaQuery } from "../screenKit";
 import "../styles/19-dashboard.css";
@@ -76,6 +75,7 @@ export function Dashboard(props: {
   const { snapshot, skipIds } = props;
   const screen = useSeenCards<HTMLDivElement>(".rank-lead");
   const nameOf = useMemo(() => nameMap(snapshot), [snapshot]);
+  const tiers = playerTiersOf(snapshot);
   const seriesBadge = useSeriesBadges(snapshot);
   const expectation = useExpectations(snapshot);
   const counted = useMemo(() => snapshot.matches.filter(isCounted), [snapshot]);
@@ -116,7 +116,7 @@ export function Dashboard(props: {
           <MatchScoreboard
             match={headline}
             nameOf={nameOf}
-            tiers={playerTiersOf(snapshot)}
+            tiers={tiers}
             timeZone={snapshot.group.timezone}
             onOpen={() => props.openMatch(headline.id)}
             onPerson={props.openPerson}
@@ -137,7 +137,7 @@ export function Dashboard(props: {
               <RecentMatchTable
                 matches={recent}
                 nameOf={nameOf}
-                tiers={playerTiersOf(snapshot)}
+                tiers={tiers}
                 timeZone={snapshot.group.timezone}
                 openMatch={props.openMatch}
                 seriesBadge={seriesBadge}
@@ -151,7 +151,7 @@ export function Dashboard(props: {
                     key={m.id}
                     match={m}
                     nameOf={nameOf}
-                    tiers={playerTiersOf(snapshot)}
+                    tiers={tiers}
                     timeZone={snapshot.group.timezone}
                     showDate
                     onOpen={() => props.openMatch(m.id)}
@@ -181,7 +181,7 @@ export function Dashboard(props: {
               // 1위는 이 화면의 주인공이라 이름과 승률을 크게 따로 짠다. 나머지 넷은 한 줄씩이다.
               <li key={r.participantId} className="rise">
                 <button type="button" className="list-row rank-lead" onClick={() => props.openPerson(r.participantId)}>
-                  <PlayerMark name={r.name} size="large" />
+                  <SeatMark name={r.name} seat={tiers?.get(r.participantId)} size="large" />
                   <span className="rank-lead-name">
                     <span className={rankClass(r.rank)}>{r.rank}</span> <span className="rank-person">{r.name}</span>
                   </span>
@@ -192,7 +192,10 @@ export function Dashboard(props: {
                     {r.wins}승 {r.games - r.wins}패 ({r.games}경기)
                   </span>
                   <span className="rank-lead-note hint">
-                    <StandingNote standing={placement.get(r.participantId)} placementGames={placementGames} compact basisInHeading />
+                    <span>
+                      <SeatTier seat={tiers?.get(r.participantId)} marked />{" "}
+                      <StandingNote standing={placement.get(r.participantId)} placementGames={placementGames} compact basisInHeading />
+                    </span>
                     <FormDots results={recentResults(forms.get(r.participantId))} />
                   </span>
                 </button>
@@ -204,13 +207,15 @@ export function Dashboard(props: {
                   className="list-row rank-row"
                   onClick={() => props.openPerson(r.participantId)}
                 >
-                  <PlayerMark name={r.name} />
+                  <SeatMark name={r.name} seat={tiers?.get(r.participantId)} />
                   <span className="rank-main">
                     <span className="rank-name">
                       <span className={rankClass(r.rank)}>{r.rank}</span>{" "}
                       <span className="rank-person">{r.name}</span>
                     </span>
                     <span className="form-line">
+                      {/* 이름 줄에 두면 360px에서 네 글자 이름이 잘린다. */}
+                      <SeatTier seat={tiers?.get(r.participantId)} marked />
                       <FormDots results={recentResults(forms.get(r.participantId))} />
                     </span>
                   </span>
@@ -244,8 +249,8 @@ export function Dashboard(props: {
                     className="list-row"
                     onClick={() => props.openPerson(row.participantId)}
                   >
-                    <PlayerMark name={nameOf(row.participantId)} size="small" />
-                    <span className="name">{nameOf(row.participantId)}</span>
+                    <SeatMark name={nameOf(row.participantId)} seat={tiers?.get(row.participantId)} size="small" />
+                    <NameWithTier name={nameOf(row.participantId)} seat={tiers?.get(row.participantId)} marked />
                     <span className="stat">
                       <strong className="streak win">{streakText(row.streak)}</strong>
                     </span>
@@ -266,8 +271,8 @@ export function Dashboard(props: {
                     className="list-row"
                     onClick={() => props.openPerson(row.participantId)}
                   >
-                    <PlayerMark name={nameOf(row.participantId)} size="small" />
-                    <span className="name">{nameOf(row.participantId)}</span>
+                    <SeatMark name={nameOf(row.participantId)} seat={tiers?.get(row.participantId)} size="small" />
+                    <NameWithTier name={nameOf(row.participantId)} seat={tiers?.get(row.participantId)} marked />
                     <span className="stat">
                       <span className={rateHueText(row.recent.wins, row.recent.games)}>
                         {rateText(row.recent.wins, row.recent.games)}

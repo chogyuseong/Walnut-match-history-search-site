@@ -237,7 +237,7 @@ export function Records(props: {
           }}
         />
         {ordered.length > 0 && (
-          <MatchFilterSelects scoped={scoped} filter={filter} onChange={setFilter} nameOf={nameOf} />
+          <MatchFilterSelects scoped={scoped} filter={filter} onChange={setFilter} nameOf={nameOf} tiers={playerTiersOf(snapshot)} />
         )}
       </FilterBar>
       <ScopeBasis snapshot={snapshot} scope={scope} />

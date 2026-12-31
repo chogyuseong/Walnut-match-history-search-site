@@ -21,9 +21,8 @@ import {
 import { ChampionPortrait } from "./championPortrait";
 import { rise } from "./motionParts";
 import { laneRivalTitle, RivalBadge, RivalMark } from "./rankBadges";
-import { PlayerMark } from "./playerMark";
 import { PosLabel } from "./roleIcon";
-import { SeatTier, type PlayerTiers } from "./seatTier";
+import { SeatMark, SeatTier, type PlayerTiers } from "./seatTier";
 
 /**
  * 이변 배지의 뜻. 마우스를 올리면 풍선(title)으로, 화면 읽기 프로그램에는 배지 안 숨은 글로 전한다
@@ -295,7 +294,7 @@ export function MatchScoreboard(props: {
           const name = props.nameOf(entry.participantId);
           const who = entry.position && !withPositions ? `${POSITION_LABEL[entry.position]} ${name}` : name;
           const champion = entry.champion && props.championName(entry.champion);
-          const mark = <PlayerMark name={name} size="small" />;
+          const mark = <SeatMark name={name} seat={props.tiers?.get(entry.participantId)} size="small" />;
           return (
             <button
               key={entry.participantId}

@@ -4,6 +4,7 @@ import {
   type APIRequestContext,
   type Page,
 } from "@playwright/test";
+import { filterByPerson } from "./pickPerson";
 
 // 전적을 오가도 조건이 남는지(2026-11-18).
 // ① 기록 화면에서 사람·라인으로 거른 뒤 경기 상세에 다녀와도 조건과 스크롤 위치가 그대로다(주소 ?who=…&pos=…).
@@ -130,7 +131,7 @@ for (const width of [390, 1440]) {
     // ① 기록 화면에서 선수01 + 탑으로 거른다.
     await page.goto("/#/records");
     await page.getByRole("button", { name: "전체", exact: true }).click();
-    await page.getByLabel("거를 사람 추가").selectOption({ label: "선수01" });
+    await filterByPerson(page, "선수01");
     await page.getByLabel("라인", { exact: true }).selectOption("top");
     await expect(page).toHaveURL(new RegExp(`who=${first.id}`));
     await expect(page).toHaveURL(/pos=top/);

@@ -32,7 +32,7 @@
   gap: var(--space-1) var(--space-3);
   align-items: center;
 }
-.rank-lead .player-mark {
+.rank-lead > :is(.player-mark, .tier-emblem) {
   grid-row: 1 / span 2;
 }
 /* 360px에서 순번과 세 글자 이름이 한 줄에 서려면 64px 문양이 16px 넓다. */
@@ -42,6 +42,10 @@
     height: 48px;
     border-radius: var(--radius-control);
     font-size: var(--text-section);
+  }
+  .rank-lead > .tier-emblem {
+    width: 48px;
+    height: 48px;
   }
 }
 .rank-lead-name {
@@ -454,9 +458,12 @@
   .scoreboard .sb-roles {
     --lane-face: transparent;
   }
-  /* 티어 색은 채운 파랑·빨강 위에서 대비가 모자라 이름과 같은 흰 글자다. 티어는 글자로 읽는다. */
-  .scoreboard .sb-team :is(.sb-name, .seat-tier) {
+  /* 티어 색은 채운 파랑·빨강 위에서 대비가 모자라 휘장과 글자 모두 이름과 같은 흰색이다. 티어는 글자로 읽는다. */
+  .scoreboard .sb-team :is(.sb-name, .seat-tier, .seat-emblem) {
     color: #ffffff;
+  }
+  .scoreboard .sb-team .seat-emblem .emblem-inner {
+    fill: #000000;
   }
 }
 @media (min-width: 1200px) and (prefers-reduced-motion: no-preference) {

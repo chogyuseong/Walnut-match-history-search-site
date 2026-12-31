@@ -28,8 +28,7 @@ import {
 import { resolveMerged } from "../../shared/merge";
 import { playedSessions } from "../../shared/sessionGames";
 import { POSITIONS, type Snapshot } from "../../shared/types";
-import { PlayerMark } from "../playerMark";
-import { NameWithTier, nameWithTierText, playerTiersOf, SeatTier } from "../seatTier";
+import { NameWithTier, nameWithTierText, playerTiersOf, SeatMark, SeatTier } from "../seatTier";
 import { formatDate, nameMap, POSITION_LABEL, percentText, rateHueText, rateText, standingsOf } from "../format";
 import { attendanceReport } from "../../shared/attendance";
 import { personUpsets, UPSET_MMR_GAP } from "../../shared/upset";
@@ -290,7 +289,7 @@ export function Person(props: {
                 className="list-row has-bar"
                 onClick={() => props.openPerson(pair.participantId)}
               >
-                <PlayerMark name={nameOf(pair.participantId)} size="small" />
+                <SeatMark name={nameOf(pair.participantId)} seat={tiers?.get(pair.participantId)} size="small" />
                 <NameWithTier name={nameOf(pair.participantId)} seat={tiers?.get(pair.participantId)} />
                 <span className="stat">
                   <RateLine tally={pair} />
@@ -379,7 +378,7 @@ export function Person(props: {
       <SectionJump name={person.name} screen={screen} jumps={JUMPS} />
       <ScreenHead
         back={<BackLink label="← 기록" fallback={props.back} />}
-        mark={<PlayerMark name={person.name} size="large" />}
+        mark={<SeatMark name={person.name} seat={tiers?.get(participantId)} size="large" />}
         title={person.name}
         badge={person.status === "archived" && <span className="badge">보관</span>}
         desc={`${scopeLabel} 기록`}

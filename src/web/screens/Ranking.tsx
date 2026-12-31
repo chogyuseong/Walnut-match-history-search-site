@@ -44,7 +44,7 @@ import { FilterBar, Glue, Help, InfoTip, ScreenHead, SortHead, StatCard, useMedi
 import { CountUp, rise, useRowSlide, useSeenCards } from "../motionParts";
 import { FormDots, WinLossCount } from "../rateMeters";
 import { RatingTierBadge, TitleBadge } from "../rankBadges";
-import { PlayerMark } from "../playerMark";
+import { playerTiersOf, SeatMark, SeatTier } from "../seatTier";
 import { RoleIcon } from "../roleIcon";
 import { RatingTrendLine } from "../trendLines";
 import { useSearchJump } from "../ui";
@@ -165,6 +165,7 @@ export function Ranking(props: {
   // 1위 카드의 추이는 두 칸으로 나눌 폭이 있을 때만 그린다(20-ranking-lead.css와 같은 기준).
   const wide = useMediaQuery("(min-width: 1200px)");
   const nameOf = useMemo(() => nameMap(snapshot), [snapshot]);
+  const tiers = playerTiersOf(snapshot);
   const ratingOptions = ratingOptionsOf(snapshot.group.settings);
   const { placementGames } = ratingOptions;
   const placement = useMemo(() => standingsOf(snapshot), [snapshot]);
@@ -246,10 +247,11 @@ export function Ranking(props: {
               }
               lead={
                 <>
-                  <PlayerMark name={leader.row.name} size="large" />
+                  <SeatMark name={leader.row.name} seat={tiers?.get(leader.row.participantId)} size="large" />
                   <button type="button" className="link name-link stat-card-name" onClick={() => props.openPerson(leader.row.participantId)}>
                     {leader.row.name}
                   </button>
+                  <SeatTier seat={tiers?.get(leader.row.participantId)} />
                 </>
               }
               value={
@@ -371,7 +373,7 @@ export function Ranking(props: {
                           <RankShiftMark shift={shifts?.byPerson.get(row.participantId)} />
                         </span>
                         <span className="c-who mmr-who">
-                          <PlayerMark name={row.name} />
+                          <SeatMark name={row.name} seat={tiers?.get(row.participantId)} />
                           <button type="button" className="link name-link mmr-name" onClick={() => props.openPerson(row.participantId)}>
                             {row.name}
                           </button>

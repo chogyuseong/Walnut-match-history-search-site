@@ -68,8 +68,8 @@ export function useRowSlide<T extends HTMLElement>(): [RefObject<T | null>, () =
 const DRAWN_MS = 700;
 /** 폰의 하단 메뉴 높이만큼은 보이는 것으로 치지 않는다. 메뉴 뒤에서 그려지고 끝나면 아무도 못 본다. */
 const BEHIND_MENU = "0px 0px -72px 0px";
-/** 카드와 따로 지켜보는 그림: 승률 고리와 티어 휘장. 이만큼 보여야 움직이기 시작한다(카드는 끝만 보여도 시작). */
-const FIGURES = ".ring, .tier-emblem";
+/** 카드와 따로 지켜보는 그림: 승률 고리와 프로필의 티어 휘장(목록 줄마다 붙는 작은 휘장은 조립하지 않는다). 이만큼 보여야 움직이기 시작한다(카드는 끝만 보여도 시작). */
+const FIGURES = ".ring, .tier-frame > .tier-emblem";
 const FIGURE_IN_VIEW = 0.6;
 
 /**
