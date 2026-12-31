@@ -1,14 +1,13 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { personForms, recentResults } from "../../shared/insights";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { resolveMerged } from "../../shared/merge";
 import type { Snapshot } from "../../shared/types";
 import { ApiFailure, getWithEtag } from "../api";
 import { playerTiersOf } from "../seatTier";
-import { formatTime, nameMap, POSITION_LABEL, STATE_LABEL, teamName } from "../format";
+import { formatTime, nameMap, POSITION_LABEL, resultLine, teamName } from "../format";
+import { MyCard, TopPlayers, useMyName, ViewerNav, type ViewerTab } from "../guestParts";
 import { ChampionTier } from "../lazyScreens";
-import { FormDots } from "../rateMeters";
 import { KpiStrip, MatchTeams, ScreenHead } from "../screenKit";
-import { Dialog, LineIcon, Loading, Redirect, type LineIconName } from "../ui";
+import { Loading, Redirect } from "../ui";
 import { go } from "../useApp";
 import { Compare } from "./Compare";
 import { Dashboard } from "./Dashboard";
@@ -79,15 +78,7 @@ export function useReadOnlySnapshot(path: string) {
 export function Viewer(props: { token: string; rest: string[] }) {
   const { token, rest } = props;
   const { snapshot, loadedAt, error, load } = useReadOnlySnapshot(`/api/view/${token}`);
-  const [choosing, setChoosing] = useState(false);
-  const meKey = `naejeon.me.${token}`;
-  const [myId, setMyId] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem(meKey);
-    } catch {
-      return null;
-    }
-  });
+  const [myId, choose] = useMyName(token);
 
   // 처리방침은 모임을 불러오지 못해도(링크가 만료돼도) 열린다.
   if (rest[0] === "privacy") {
@@ -153,21 +144,15 @@ export function Viewer(props: { token: string; rest: string[] }) {
     rest[0] === "m" && rest[1]
       ? (snapshot.matches.find((m) => String(m.matchNo) === rest[1]) ?? null)
       : null;
-  // 예전 조회 링크(/now)나 메뉴의 "현재 경기"로 와도 경기 중이면 편성 화면(자동 갱신·내 자리)으로 넘긴다.
-  // 모임 링크 하나로 모은 뒤(format.ts viewLink) 경기 중 화면은 편성 화면 하나다. 특정 경기 주소(/m/번호)는 넘기지 않는다.
-  if (!requested && (rest.length === 0 || rest[0] === "now") && current?.state === "in_progress") {
+  // 예전 조회 링크(/now)나 메뉴의 "현재 경기"로 와도 내전이 열려 있으면 편성 화면(자동 갱신·내 자리)으로 넘긴다.
+  // 경기 사이에도 넘겨야 다음 경기가 시작될 때 저절로 바뀐다. 편성 화면은 반대로 진행 중 경기도 열린 내전도 없을 때만
+  // 여기로 보내므로(liveView.ts phase "idle") 두 조건이 겹치면 서로 넘기기를 되풀이한다. 특정 경기 주소(/m/번호)는 넘기지 않는다.
+  const open = current?.state === "in_progress" || snapshot.session !== null;
+  if (!requested && (rest.length === 0 || rest[0] === "now") && open) {
     return <Redirect to={`#/v/${token}/live`} />;
   }
   const match = requested ?? current;
   const mySeat = match?.roster.find((r) => r.participantId === meId) ?? null;
-  // 이름 고르기 목록: 경기 중이면 그 경기 명단, 경기가 없으면 결과가 남은 사람 전부(보관·합쳐진 사람 제외).
-  const nameChoices = match
-    ? match.roster.map((r) => r.participantId)
-    : snapshot.participants
-        .filter((p) => p.status === "active" && snapshot.matches.some((m) => m.roster.some((r) => r.participantId === p.id)))
-        .sort((a, b) => a.name.localeCompare(b.name, "ko"))
-        .map((p) => p.id);
-
   return (
     <>
       <ViewerNav base={base} group={snapshot.group.name} current="now" />
@@ -178,15 +163,11 @@ export function Viewer(props: { token: string; rest: string[] }) {
           <>
             {/* 조회 홈: 화면 제목이 없던 자리(2026-11-08 화면 점검). 모임 이름을 화면 제목으로 둔다. */}
             <ScreenHead title={snapshot.group.name} desc="아직 시작한 경기가 없어요." />
-            {nameChoices.length > 0 && (
-              <MyRecordShortcut
-                snapshot={snapshot}
-                meId={meId}
-                name={meId ? nameOf(meId) : ""}
-                openMine={() => meId && go(`${base}/p/${meId}`)}
-                choose={() => setChoosing(true)}
-              />
-            )}
+            <MyCard snapshot={snapshot} base={base} meId={meId} choose={choose} form pickHint="내 이름을 고르면 내 전적을 바로 열 수 있어요.">
+              <p className="live-me-head">
+                <strong>{meId && nameOf(meId)}</strong> 님
+              </p>
+            </MyCard>
             <Dashboard
               snapshot={snapshot}
               openMatch={(id) => go(`${base}/d/${id}`)}
@@ -198,7 +179,7 @@ export function Viewer(props: { token: string; rest: string[] }) {
           <>
             <header className="screen-head">
               <h1>
-                {match.matchNo}경기 · {STATE_LABEL[match.state]}
+                {match.matchNo}경기 · {resultLine(match)}
               </h1>
               <span className="badge">확정 명단</span>
             </header>
@@ -212,31 +193,21 @@ export function Viewer(props: { token: string; rest: string[] }) {
               </p>
             )}
 
-            <section className="card">
+            <MyCard snapshot={snapshot} base={base} meId={meId} choose={choose} form pickHint="내 이름을 고르면 내 자리를 먼저 보여드려요.">
               {mySeat ? (
-                <p>
+                <p className="live-me-head">
                   <strong>{nameOf(mySeat.participantId)}</strong> 님 · {teamName(mySeat.team, match.teamASide)} ·{" "}
                   {mySeat.position ? POSITION_LABEL[mySeat.position] : "포지션 없음"}
+                  {match.state === "confirmed" && match.winnerTeam && <> · {match.winnerTeam === mySeat.team ? "승리" : "패배"}</>}
                 </p>
-              ) : meId ? (
-                <p>{nameOf(meId)} 님은 이 경기에 없어요.</p>
               ) : (
-                <p>내 이름을 고르면 내 자리를 먼저 보여드려요.</p>
+                <p className="live-me-head">{meId && nameOf(meId)} 님은 이 경기에 없어요.</p>
               )}
-              <div className="button-row">
-                {meId && (
-                  <button type="button" className="link" onClick={() => go(`${base}/p/${meId}`)}>
-                    내 전적 보기 →
-                  </button>
-                )}
-                <button type="button" className={myId ? "link" : "primary"} onClick={() => setChoosing(true)}>
-                  {myId ? "이름 바꾸기" : "내 이름 고르기"}
-                </button>
-              </div>
-            </section>
+            </MyCard>
 
             <MatchTeams match={match} nameOf={nameOf} tiers={playerTiersOf(snapshot)} highlightId={meId} />
             <p className="hint">팀 편성 기준은 운영자가 정해요.</p>
+            {!requested && <TopPlayers snapshot={snapshot} base={base} />}
           </>
         )}
 
@@ -252,96 +223,10 @@ export function Viewer(props: { token: string; rest: string[] }) {
           </p>
         )}
       </div>
-
-      {choosing && (
-        <Dialog title="내 이름 고르기" onClose={() => setChoosing(false)}>
-          <p className="hint">
-            이 기기에서 내 자리를 먼저 보여주기 위한 설정이에요. 언제든 바꿀 수 있어요.
-          </p>
-          <ul className="list">
-            {nameChoices.map((id) => (
-              <li key={id}>
-                <button
-                  type="button"
-                  className="list-row"
-                  onClick={() => {
-                    setMyId(id);
-                    try {
-                      localStorage.setItem(meKey, id);
-                    } catch {
-                      // 보관하지 못하면 이번 방문에만 적용된다.
-                    }
-                    setChoosing(false);
-                  }}
-                >
-                  {nameOf(id)}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Dialog>
-      )}
       </div>
     </>
   );
 }
-
-/**
- * 경기가 없는 조회 첫 화면 맨 위의 "내 전적" 줄. 고른 이름이 있으면 최근 승패와 개인 통계 링크를,
- * 없으면 이름 고르기를 보여준다. 매번 검색하지 않고 내 기록으로 가게 하려고 둔다(2026-11-17).
- * 이름 고르기는 이 기기의 표시일 뿐이라(Viewer의 naejeon.me.토큰) 요청에 싣지 않는다.
- * 채운 주 버튼은 두지 않는다. 첫 화면의 주 행동은 아래 요약 쪽이다.
- */
-function MyRecordShortcut(props: {
-  snapshot: Snapshot;
-  meId: string | null;
-  name: string;
-  openMine: () => void;
-  choose: () => void;
-}) {
-  const { snapshot, meId } = props;
-  const forms = useMemo(() => personForms(snapshot.matches), [snapshot]);
-  if (!meId) {
-    return (
-      <section className="card" aria-label="내 전적">
-        <p>내 이름을 고르면 다음부터 검색하지 않고 내 전적을 바로 열 수 있어요.</p>
-        <div className="button-row">
-          <button type="button" className="secondary" onClick={props.choose}>
-            내 이름 고르기
-          </button>
-        </div>
-      </section>
-    );
-  }
-  return (
-    <section className="card" aria-label="내 전적">
-      <p>
-        <strong>{props.name}</strong> 님 <FormDots results={recentResults(forms.get(meId))} />
-      </p>
-      <div className="button-row">
-        <button type="button" className="link" onClick={props.openMine}>
-          내 전적 보기 →
-        </button>
-        <button type="button" className="link" onClick={props.choose}>
-          이름 바꾸기
-        </button>
-      </div>
-    </section>
-  );
-}
-
-export type ViewerTab = "now" | "home" | "search" | "records" | "ranking" | "champions";
-
-/** 조회·예시 메뉴 칸의 아이콘. 좁은 화면 하단 메뉴에서만 보인다(운영자 주 메뉴와 같은 모양). */
-export const VIEWER_TAB_ICON: Record<ViewerTab | "me", LineIconName> = {
-  me: "me",
-  now: "now",
-  home: "summary",
-  search: "search",
-  records: "records",
-  ranking: "ranking",
-  champions: "champions",
-};
 
 /**
  * 모임 링크와 예시 모임(#/demo, src/web/screens/Demo.tsx)이 같이 쓰는 읽기 전용 화면들.
@@ -517,34 +402,5 @@ export function MaintenanceNote() {
       운영자가 모임 기록을 점검하는 중이에요(백업 복원 등). 잠시 뒤 새로 고쳐 주세요. 그동안 보이는 내용은
       바뀔 수 있어요.
     </p>
-  );
-}
-
-/**
- * 조회 메뉴. member면(참가자로 연결한 모임, src/web/screens/Member.tsx) 맨 앞에 "내 정보"를 둔다.
- * 좁은 화면 하단 고정 줄은 6칸이 한계라("현재 경기"가 넘친다) member일 때 "챔피언"은 넓은 화면에만 두고,
- * 좁은 화면에서는 랭킹 화면 머리의 "챔피언 티어" 링크로 간다(styles.css .nav-wide-only).
- */
-export function ViewerNav(props: { base: string; group: string; current: ViewerTab | "me"; member?: boolean }) {
-  const item = (tab: ViewerTab | "me", label: string, wideOnly = false) => (
-    <button
-      type="button"
-      className={wideOnly ? "link nav-wide-only" : "link"}
-      aria-current={props.current === tab ? "page" : undefined}
-      onClick={() => go(`${props.base}/${tab}`)}
-    >
-      <LineIcon name={VIEWER_TAB_ICON[tab]} />
-      {label}
-    </button>
-  );
-  return (
-    <nav className="viewer-nav" aria-label="조회 메뉴">
-      <strong>{props.group}</strong>
-      <span>
-        {props.member && <>{item("me", "내 정보")} </>}
-        {item("now", "현재 경기")} {item("home", "요약")} {item("search", "검색")} {item("records", "기록")}{" "}
-        {item("ranking", "랭킹")} {item("champions", "챔피언", props.member)}
-      </span>
-    </nav>
   );
 }

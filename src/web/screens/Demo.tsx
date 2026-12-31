@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import type { Snapshot } from "../../shared/types";
 import { go } from "../useApp";
 import { LineIcon, type LineIconName } from "../ui";
-import { VIEWER_TAB_ICON, viewerPage, type ViewerTab } from "./Viewer";
+import { VIEWER_TAB_ICON, type ViewerTab } from "../guestParts";
+import { viewerPage } from "./Viewer";
 
 /**
  * 예시 모임(#/demo, #/demo/records, #/demo/ranking, #/demo/champions, #/demo/graphs, #/demo/p/…, #/demo/season/…). 서버·DB 없이 기기에서 만든 합성 데이터

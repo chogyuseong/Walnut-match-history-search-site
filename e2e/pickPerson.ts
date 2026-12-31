@@ -10,3 +10,9 @@ export async function filterByPerson(page: Page, name: string) {
   await page.getByRole("combobox", { name: "거를 사람 추가" }).fill(name);
   await page.getByRole("option", { name: new RegExp(`^${name}`) }).click();
 }
+
+/** 모임 링크의 "내 자리" 카드에서 내 이름을 찾아 고른다. */
+export async function pickMyName(page: Page, name: string) {
+  await page.getByRole("combobox", { name: "내 이름 찾기" }).fill(name);
+  await page.getByRole("option", { name }).click();
+}

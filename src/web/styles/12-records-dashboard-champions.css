@@ -295,6 +295,12 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+.live-me .person-combo {
+  margin-top: var(--space-2);
+}
+.live-me .link {
+  font-size: var(--text-label);
+}
 .live-me-head {
   font-size: var(--text-body);
 }

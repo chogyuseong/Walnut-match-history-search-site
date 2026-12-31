@@ -21,14 +21,15 @@ import {
   teamRoster,
 } from "../format";
 import { PosLabel } from "../roleIcon";
+import { MyCard, TopPlayers, useMyName, ViewerNav } from "../guestParts";
 import { ScreenHead } from "../screenKit";
-import { LineIcon, Loading, Redirect } from "../ui";
+import { Loading, Redirect } from "../ui";
 import { go } from "../useApp";
 
 /**
  * 참가자에게 보내는 편성 화면(#/v/토큰/live, 2026-11-07). 로그인 없이 조회 토큰으로 연다.
- * 보여 주는 것: 진행 중 경기의 블루·레드 10명과 포지션, 시작 시각. 진행 중 경기가 없으면 최근 경기 1개.
- * 보여 주지 않는 것: 티어·서포터 횟수·기피 라인(조회 응답에도 없고, 티어를 공개한 모임이어도 이 화면은 그리지 않는다).
+ * 보여 주는 것: 진행 중 경기의 블루·레드 10명과 포지션, 시작 시각. 진행 중 경기가 없으면 최근 경기 1개와 상위 3명.
+ * 보여 주지 않는 것: 운영자가 정한 1~5티어·서포터 횟수·기피 라인(조회 응답에도 없고, 티어를 공개한 모임이어도 이 화면은 그리지 않는다).
  * 휴대폰에서 링크를 열자마자 보이도록 조회 화면(Viewer.tsx, 기록·통계 화면을 함께 씀)과 따로 작은 묶음으로 받는다
  * (src/web/lazyScreens.ts의 공개 화면).
  *
@@ -39,25 +40,8 @@ import { go } from "../useApp";
  */
 export function ViewerLive(props: { token: string }) {
   const { token } = props;
-  const meKey = `naejeon.me.${token}`;
   const { snapshot, status, note, checkNow } = useLiveSnapshot(token);
-  const [myId, setMyId] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem(meKey);
-    } catch {
-      return null;
-    }
-  });
-
-  const choose = (id: string | null) => {
-    setMyId(id);
-    try {
-      if (id) localStorage.setItem(meKey, id);
-      else localStorage.removeItem(meKey);
-    } catch {
-      // 보관하지 못하면 이번 방문에만 적용된다.
-    }
-  };
+  const [myId, choose] = useMyName(token);
 
   if (status.gone) {
     return (
@@ -97,6 +81,7 @@ export function ViewerLive(props: { token: string }) {
   if (data.phase === "idle") {
     return <Redirect to={`#/v/${token}/now`} />;
   }
+  const base = `/v/${token}`;
   const tz = data.timeZone;
   const match = data.shown;
   const live = match?.state === "in_progress" ? match : null;
@@ -108,20 +93,7 @@ export function ViewerLive(props: { token: string }) {
 
   return (
     <>
-      <nav className="viewer-nav" aria-label="조회 메뉴">
-        <strong>{data.groupName}</strong>
-        <span>
-          {/* /now가 아니라 /records: 경기 중에 /now를 열면 다시 이 화면으로 넘어온다(Viewer.tsx). */}
-          <a className="link" href={`#/v/${token}/records`}>
-            <LineIcon name="records" />
-            기록 보기
-          </a>{" "}
-          <a className="link" href={`#/v/${token}/ranking`}>
-            <LineIcon name="ranking" />
-            랭킹
-          </a>
-        </span>
-      </nav>
+      <ViewerNav base={base} group={data.groupName} current="now" />
       <div className="bleed-body">
       {data.maintenance && (
         <p className="note warn viewer-note" role="status">
@@ -153,9 +125,16 @@ export function ViewerLive(props: { token: string }) {
           </p>
         )}
 
-        {match && (
-          <MySeat token={token} data={data} match={match} meId={meId} onChange={() => choose(null)} />
-        )}
+        <MyCard
+          snapshot={snapshot}
+          base={base}
+          meId={meId}
+          choose={choose}
+          form={!live || !seatOf(live, meId ?? "")}
+          pickHint={match ? "아래 명단에서 내 이름을 누르거나 이름으로 찾으면 내 자리와 전적을 먼저 보여드려요." : "내 이름을 고르면 내 전적을 바로 열 수 있어요."}
+        >
+          {meId && <MySeat data={data} match={match} meId={meId} />}
+        </MyCard>
 
         {match &&
           (live ? (
@@ -171,6 +150,7 @@ export function ViewerLive(props: { token: string }) {
               <LiveTeams match={match} data={data} tiers={playerTiersOf(snapshot)} meId={meId} changed={changed} onPick={meId ? null : choose} />
             </section>
           ))}
+        {!live && <TopPlayers snapshot={snapshot} base={base} />}
 
         <p className={stale ? "note warn live-check" : "hint live-check"} role={stale ? "alert" : undefined}>
           {status.stopped
@@ -189,33 +169,26 @@ export function ViewerLive(props: { token: string }) {
 }
 
 /**
- * 맨 위 "내 자리". 이름을 안 골랐으면 고르는 방법만, 골랐으면 팀·라인·같은 팀·맞라인.
+ * 맨 위 카드(guestParts.tsx MyCard) 안의 내 자리: 팀·라인·같은 팀·맞라인.
  * 진행 중 경기가 없으면 최근 경기의 내 결과와 그 내전 성적(확정 경기만)을 쓴다.
  */
-function MySeat(props: { token: string; data: LiveData; match: MatchView; meId: string | null; onChange: () => void }) {
+function MySeat(props: { data: LiveData; match: MatchView | null; meId: string }) {
   const { data, match, meId } = props;
-  const change = (
-    <button type="button" className="link" onClick={props.onChange}>
-      이름 바꾸기
-    </button>
-  );
-  if (!meId) {
+  const name = data.nameOf(meId);
+  if (!match) {
     return (
-      <section className="card live-me" aria-label="내 자리">
-        <p className="hint">
-          아래 명단에서 내 이름을 누르면 내 자리를 먼저 보여드려요. 이 기기에서만 쓰는 표시이고 로그인이 아니에요.
-        </p>
-      </section>
+      <p className="live-me-head">
+        <strong>{name}</strong> 님
+      </p>
     );
   }
-  const name = data.nameOf(meId);
   const seat = seatOf(match, meId);
   const live = match.state === "in_progress";
   const side = (team: Team) => teamName(team, match.teamASide);
   return (
-    <section className="card live-me" aria-label="내 자리">
+    <>
       {!seat ? (
-        <p>
+        <p className="live-me-head">
           {name} 님은 {match.matchNo}경기 명단에 없어요.
         </p>
       ) : live ? (
@@ -237,6 +210,7 @@ function MySeat(props: { token: string; data: LiveData; match: MatchView; meId: 
         </>
       ) : (
         <p className="live-me-head">
+          {name} 님 ·{" "}
           <strong>
             {match.matchNo}경기 {resultLine(match)}
           </strong>
@@ -246,14 +220,7 @@ function MySeat(props: { token: string; data: LiveData; match: MatchView; meId: 
         </p>
       )}
       {!live && <DayRecord data={data} meId={meId} />}
-      {/* 모임 링크 하나로 모은 뒤 경기 날 참가자는 대부분 이 화면에 머문다. 조회 첫 화면의 "내 전적 보기"와 같은 길을 둔다. */}
-      <p>
-        <a className="link" href={`#/v/${props.token}/p/${meId}`}>
-          내 전적 보기 →
-        </a>{" "}
-        {change}
-      </p>
-    </section>
+    </>
   );
 }
 

@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
+import { pickMyName } from "./pickPerson";
 
 // 조회 링크에서 "내 이름"을 한 번 고르면 경기 화면에서 검색 없이 내 전적으로 가고, 개인 통계 위쪽에서 최근 경기 5개를 본다(2026-11-17).
 // 경기는 API로 만들고, 확인할 흐름은 로그인 없는 화면으로 한다.
@@ -72,13 +73,13 @@ test("조회 링크: 내 이름을 고르면 첫 화면에서 내 전적으로 �
     const guest = await guestContext.newPage();
     await guest.goto(`/#/v/${token}/now`);
 
-    // 확정한 경기가 있으면 첫 화면은 마지막 경기다. 내 자리 줄 아래에 "내 전적 보기"가 생긴다.
-    await guest.getByRole("button", { name: "내 이름 고르기" }).click();
-    await guest.getByRole("dialog", { name: "내 이름 고르기" }).getByRole("button", { name: "선수01" }).click();
-    await expect(guest.getByText("선수01 님 · 블루팀 · 탑")).toBeVisible();
+    // 내전이 열려 있으면 예전 /now 주소도 편성 화면으로 넘어가고 마지막 경기가 보인다. 내 자리 줄 아래에 "내 전적 보기"가 생긴다.
+    await expect(guest).toHaveURL(new RegExp(`#/v/${token}/live$`));
+    await pickMyName(guest, "선수01");
+    await expect(guest.getByRole("region", { name: "내 자리" })).toContainText(/6경기 .+ · 내 팀 (승리|패배)/);
     await guest.screenshot({ path: `test-results/my-record-now-${viewport.width}.png`, fullPage: true });
 
-    await guest.getByRole("button", { name: "내 전적 보기 →" }).click();
+    await guest.getByRole("link", { name: "내 전적 보기 →" }).click();
     await expect(guest.getByRole("heading", { level: 1, name: "선수01" })).toBeVisible();
     const recent = guest.getByRole("region", { name: "최근 경기" });
     await expect(recent.getByRole("listitem")).toHaveCount(5);
@@ -90,7 +91,7 @@ test("조회 링크: 내 이름을 고르면 첫 화면에서 내 전적으로 �
 
     // 다시 열어도(같은 기기) 고른 이름이 남아 있다.
     await guest.goto(`/#/v/${token}/now`);
-    await expect(guest.getByRole("button", { name: "내 전적 보기 →" })).toBeVisible();
+    await expect(guest.getByRole("link", { name: "내 전적 보기 →" })).toBeVisible();
     await guestContext.close();
   }
 });

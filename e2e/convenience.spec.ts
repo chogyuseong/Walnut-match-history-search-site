@@ -150,8 +150,8 @@ test("1) 참가자에게 편성 보내기: 링크를 복사하고, 로그인 없
   await expect(guest.getByText("지금 진행 중인 경기가 없어요.")).toBeVisible();
   await expect(guest.getByRole("heading", { name: "최근 경기 · 1경기 · 블루팀 승" })).toBeVisible();
   await noHorizontalOverflow(guest, "참가자 편성 화면(경기 없음)");
-  await guest.getByRole("link", { name: "기록 보기" }).click();
-  await expect(guest.getByRole("navigation", { name: "조회 메뉴" })).toBeVisible();
+  await guest.getByRole("navigation", { name: "조회 메뉴" }).getByRole("button", { name: "기록" }).click();
+  await expect(guest).toHaveURL(/\/records$/);
   await guestContext.close();
 });
 

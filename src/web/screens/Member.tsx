@@ -11,14 +11,15 @@ import {
 } from "../../shared/types";
 import { ApiFailure, call } from "../api";
 import { playerTiersOf } from "../seatTier";
-import { formatDate, formatTime, nameMap, POSITION_LABEL, STATE_LABEL, teamName } from "../format";
+import { formatDate, formatTime, nameMap, POSITION_LABEL, resultLine, STATE_LABEL, teamName } from "../format";
+import { ViewerNav } from "../guestParts";
 import { MatchTeams } from "../screenKit";
 import { PosLabel } from "../roleIcon";
 import { Dialog, ErrorNote, Loading } from "../ui";
 import { go, useAppValue } from "../useApp";
 import { Dashboard } from "./Dashboard";
 import { LoginDialog } from "./Login";
-import { MaintenanceNote, useReadOnlySnapshot, ViewerNav, viewerPage } from "./Viewer";
+import { MaintenanceNote, useReadOnlySnapshot, viewerPage } from "./Viewer";
 
 /** 서버 상한(src/server/members.ts)과 같은 값. */
 const REQUEST_TEXT_MAX = MEMO_MAX;
@@ -128,7 +129,7 @@ function CurrentMatch(props: { snapshot: Snapshot; meId: string; base: string })
     <div className="screen">
       <header className="screen-head">
         <h1>
-          {match.matchNo}경기 · {STATE_LABEL[match.state]}
+          {match.matchNo}경기 · {resultLine(match)}
         </h1>
         <span className="badge">확정 명단</span>
       </header>

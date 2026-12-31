@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pickMyName } from "./pickPerson";
 import { openMoreShuffle } from "./shuffleButtons";
 
 // docs/P3의 첫 이용 흐름과 docs/P4 P4-5의 화면 시나리오를 실제 브라우저에서 확인한다.
@@ -199,21 +200,21 @@ test.describe("첫 이용 흐름 (390px)", () => {
     const viewBody = await (await viewResponse).text();
     expect(viewBody).not.toContain("skillGroup");
     expect(viewBody).not.toContain("viewToken");
-    await expect(guestPage.getByRole("heading", { name: "2경기 · 결과 미입력" })).toBeVisible();
-    await expect(guestPage.getByText("확정 명단")).toBeVisible();
-    for (const name of NAMES) await expect(guestPage.getByText(name, { exact: true })).toBeVisible();
+    // 내전이 열려 있으므로 예전 /now 주소는 편성 화면으로 넘어간다.
+    await expect(guestPage.getByRole("heading", { name: "최근 경기 · 2경기 · 결과 미입력" })).toBeVisible();
+    for (const name of NAMES) await expect(guestPage.locator(".teams").getByText(name, { exact: true })).toBeVisible();
     await expect(guestPage.getByRole("button", { name: "결과 입력" })).toHaveCount(0);
 
     // 내 이름을 고르면 내 자리를 먼저 보여준다.
-    await guestPage.getByRole("button", { name: "내 이름 고르기" }).click();
-    await guestPage.getByRole("dialog").getByRole("button", { name: "조규성" }).click();
-    // 준비 화면에서 시작한 경기라 내 팀을 블루팀·레드팀으로 부른다.
-    await expect(guestPage.getByText(/조규성 님 · (블루|레드)팀 · /)).toBeVisible();
+    await pickMyName(guestPage, "조규성");
+    await expect(guestPage.getByRole("region", { name: "내 자리" })).toContainText("2경기 결과 미입력");
     await expect(guestPage.getByRole("region", { name: "블루팀" })).toHaveClass(/side-blue/);
 
     // 특정 경기 링크로 지난 경기를 열면 현재 경기로 가는 길을 보여준다.
     await guestPage.goto(`/#/v/${token}/m/1`);
-    await expect(guestPage.getByRole("heading", { name: "1경기 · 결과 확정" })).toBeVisible();
+    await expect(guestPage.getByRole("heading", { name: "1경기 · 블루팀 승" })).toBeVisible();
+    // 준비 화면에서 시작한 경기라 내 팀을 블루팀·레드팀으로 부른다.
+    await expect(guestPage.getByText(/조규성 님 · (블루|레드)팀 · /)).toBeVisible();
     await expect(guestPage.getByRole("button", { name: "현재 경기 보기" })).toBeVisible();
 
     // 조회 토큰으로 수정 요청을 보내면 거절된다. (11)
