@@ -3,8 +3,7 @@ import { newestFirst } from "../../shared/insights";
 import { parseDateQuery, textContains } from "../../shared/search";
 import { localDate, matchesInScope, personRecords, searchByName, placementGamesOf } from "../../shared/stats";
 import type { Snapshot } from "../../shared/types";
-import { PlayerMark } from "../playerMark";
-import { NameWithTier, playerTiersOf } from "../seatTier";
+import { NameWithTier, playerTiersOf, SeatMark, SeatTier } from "../seatTier";
 import { nameMap, rateHueText, rateText, standingsOf } from "../format";
 import { MatchCard, useExpectations, useLaneRivals } from "../matchCard";
 import { arrivedByBack } from "../nav";
@@ -120,6 +119,14 @@ export function Search(props: {
     found.length === 1 &&
     (!comparing || (picked.length === 1 && picked[0] !== found[0]!.id && props.openCompare !== undefined));
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "";
+  // 최근 검색 칩. 한 사람만 뜻하는 검색어("방")는 그 사람의 이름과 티어로 보이고, 같은 사람이 되면 하나로 합친다. 날짜·메모는 친 글자 그대로다.
+  const recentChips = new Map(
+    recent.map((q) => {
+      const hits = searchByName(people, q);
+      const person = hits.length === 1 ? hits[0] : hits.find((p) => p.name === q);
+      return [person?.name ?? q, person?.id] as const;
+    }),
+  );
 
   // 경기 검색: 날짜 꼴이면 그날 경기, 아니면 메모. 미진행 취소는 기록 화면처럼 뺀다.
   const today = localDate(new Date().toISOString(), tz);
@@ -176,7 +183,8 @@ export function Search(props: {
 
   function choose(id: string) {
     if (!comparing) {
-      remember(query);
+      // 친 글자("방")가 아니라 고른 사람을 남긴다. 나중에 봐도 누구를 찾았는지 알 수 있다.
+      remember(nameOf(id));
       props.openPerson(id);
       return;
     }
@@ -238,7 +246,7 @@ export function Search(props: {
         aria-label="전적 검색"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!blank) remember(query);
+          if (!blank && (comparing || found.length !== 1)) remember(query);
           // 이름이 하나만 맞으면 바로 개인 통계로(비교 중이면 그 사람을 고른다).
           if (found.length === 1) choose(found[0]!.id);
         }}
@@ -274,13 +282,13 @@ export function Search(props: {
         )}
       </form>
 
-      {blank && recent.length > 0 && !comparing && (
+      {blank && recentChips.size > 0 && !comparing && (
         <div className="recent-searches">
           <ul className="chips" aria-label="최근 검색어">
-            {recent.map((q) => (
-              <li key={q}>
-                <button type="button" className="chip secondary" onClick={() => searchAgain(q)}>
-                  {q}
+            {[...recentChips].map(([label, personId]) => (
+              <li key={label}>
+                <button type="button" className="chip secondary" onClick={() => searchAgain(label)}>
+                  {label} {personId && <SeatTier seat={tiers?.get(personId)} />}
                 </button>
               </li>
             ))}
@@ -317,8 +325,8 @@ export function Search(props: {
                         aria-pressed={comparing ? picked.includes(p.id) : undefined}
                         onClick={() => choose(p.id)}
                       >
-                        <PlayerMark name={p.name} />
-                        <NameWithTier name={p.name} seat={tiers?.get(p.id)} />
+                        <SeatMark name={p.name} seat={tiers?.get(p.id)} />
+                        <NameWithTier name={p.name} seat={tiers?.get(p.id)} marked />
                         <span className="hint">{p.games}경기</span>
                       </button>
                     </li>
@@ -344,7 +352,7 @@ export function Search(props: {
                     aria-pressed={comparing ? picked.includes(r.id) : undefined}
                     onClick={() => choose(r.id)}
                   >
-                    <PlayerMark name={r.name} />
+                    <SeatMark name={r.name} seat={tiers?.get(r.id)} />
                     <NameWithTier name={r.name} seat={tiers?.get(r.id)} placedOnly />
                     <span className="stat">
                       {r.games === 0 ? (

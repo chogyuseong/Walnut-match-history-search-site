@@ -63,15 +63,32 @@ for (const [width, height] of [[360, 780], [390, 844], [768, 1024], [1440, 900]]
     await page.getByRole("searchbox").fill("움직");
     const found = page.getByRole("region", { name: "검색 결과" }).locator(".list-row");
     await expectTiers(found, 10, ranked, "검색 결과");
+    // 이름 첫 글자 네모 자리에 휘장이 온다. 기록 화면의 플레이어 랭킹도 같다.
+    await expect(found.locator(":scope > .tier-emblem:first-child")).toHaveCount(10);
+    await expect(found.locator(".player-mark")).toHaveCount(0);
     await shot(page, `search-${width}`);
     await page.getByRole("searchbox").fill(LONG);
     await expect(found).toHaveCount(1);
     await expect(found.locator(".seat-tier")).toHaveCount(0);
+    await expect(found.locator(".player-mark.placing")).toHaveCount(1);
     await shot(page, `search-long-${width}`);
     await page.goto("/");
     const quick = page.getByRole("region", { name: "전적 검색" });
     await quick.getByRole("searchbox").fill("움직");
     await expectTiers(quick.locator(".list-row"), 8, ranked, "오늘 화면 검색");
+
+    // 최근 검색: 예전에 쌓인 친 글자("직01")도 한 사람만 맞으면 그 사람의 이름과 티어로 보인다. 날짜는 친 그대로다.
+    await page.evaluate((key) => localStorage.setItem(key, JSON.stringify(["직01", "움직01", "11/7"])), `naejeon.recentSearch.${id}`);
+    await page.goto("/#/search");
+    const chips = page.getByRole("list", { name: "최근 검색어" }).getByRole("button");
+    await expect(chips).toHaveText([`움직01 ${ranked.get("움직01")}`, "11/7"]);
+    await shot(page, `search-recent-${width}`);
+
+    await page.goto("/#/records");
+    const table = page.getByRole("region", { name: "플레이어 랭킹" });
+    await expect(table.locator(".rank-line1 > .tier-emblem:first-child")).toHaveCount(10);
+    await table.scrollIntoViewIfNeeded();
+    await shot(page, `records-rank-${width}`);
 
     await page.goto(`/#/v/${group.viewToken}/home`);
     await expectTiers(page.locator(".sb-name"), 10, ranked, "요약 전광판");

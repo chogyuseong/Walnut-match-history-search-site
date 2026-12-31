@@ -90,8 +90,9 @@ export function nameWithTierText(name: string, seat: SeatRating | undefined): st
 /**
  * 이름과 티어 글자. 폰은 티어가 이름 아래, 768px부터는 옆이다(styles/23-lane-rows.css .name-line, screenKit.tsx가 불러온다).
  * before: 이름 앞에 붙는 것(라인 이름). placedOnly: 같은 줄에 "배치 진행 중 3/10"이 이미 있는 검색 결과에서 배치를 두 번 적지 않게 한다.
+ * marked: 앞에 SeatMark의 "배치" 네모가 있는 줄(SeatTier와 같다).
  */
-export function NameWithTier(props: { name: string; seat: SeatRating | undefined; placedOnly?: boolean; before?: ReactNode }) {
+export function NameWithTier(props: { name: string; seat: SeatRating | undefined; placedOnly?: boolean; marked?: boolean; before?: ReactNode }) {
   const { seat } = props;
   return (
     <span className="name-line">
@@ -99,7 +100,7 @@ export function NameWithTier(props: { name: string; seat: SeatRating | undefined
         {props.before}
         {props.name}
       </span>
-      {(seat?.placed || !props.placedOnly) && <SeatTier seat={seat} />}
+      {(seat?.placed || !props.placedOnly) && <SeatTier seat={seat} marked={props.marked} />}
     </span>
   );
 }

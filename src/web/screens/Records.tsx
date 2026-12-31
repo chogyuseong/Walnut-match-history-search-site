@@ -23,7 +23,7 @@ import { computeRatings, ratingValues, shownRating, ratingOptionsOf, RATING_TIER
 import { matchesInScope, scopeLabel as scopeLabelOf, type Scope } from "../../shared/stats";
 import { POSITIONS, type MatchView, type Position, type RevisionView, type Snapshot } from "../../shared/types";
 import { ApiFailure, mutate, newRequestId } from "../api";
-import { playerTiersOf } from "../seatTier";
+import { playerTiersOf, SeatMark } from "../seatTier";
 import {
   formatDate,
   formatRange,
@@ -43,7 +43,6 @@ import { MatchCard, useExpectations, useLaneRivals } from "../matchCard";
 import { SeriesListSection, useSeriesBadges } from "../seriesPanel";
 import { FilterBar, Glue, Help, KpiStrip, ScreenHead, SortHead } from "../screenKit";
 import { useRowSlide } from "../motionParts";
-import { PlayerMark } from "../playerMark";
 import { FormDots } from "../rateMeters";
 import { RatingTierBadge, StandingNote } from "../rankBadges";
 import { replaceRouteParams, ScopeBasis, ScopePicker, scopeSuffix } from "../routeScope";
@@ -441,7 +440,7 @@ export function Records(props: {
                           <span className={`c-rank ${rankClass(r.rank)}`}>{r.rank}</span>
                           <span className="c-who">
                             <span className="rank-line1">
-                              <PlayerMark name={r.name} size="small" />
+                              <SeatMark name={r.name} seat={playerTiersOf(snapshot)?.get(r.participantId)} size="small" />
                               <span className="rank-person">{r.name}</span>
                               <FormDots results={recentResults(form)} />
                               {Math.abs(streak) >= 2 && (

@@ -151,13 +151,14 @@ test("초성 검색 → 개인 통계, 주소 반영과 뒤로 가기, 최근 �
   await expect(box).toHaveValue("ㅎㅈㅎ");
   await expect(results.first()).toContainText("홍진호");
 
-  // 최근 검색어: 입력 칸이 비면 칩으로 보이고, 누르면 다시 찾는다.
+  // 최근 검색어: 친 글자(ㄱㅅㅇ)가 아니라 고른 사람의 이름이 칩으로 남고, 누르면 그 사람을 다시 찾는다.
   await box.fill("");
   const chips = page.getByRole("list", { name: "최근 검색어" });
-  await expect(chips.getByRole("button", { name: "ㄱㅅㅇ" })).toBeVisible();
+  await expect(chips.getByRole("button", { name: /^김선우/ })).toBeVisible();
+  await expect(chips.getByRole("button")).toHaveCount(1);
   await noHorizontalOverflow(page, "최근 검색어");
-  await chips.getByRole("button", { name: "ㄱㅅㅇ" }).click();
-  await expect(box).toHaveValue("ㄱㅅㅇ");
+  await chips.getByRole("button", { name: /^김선우/ }).click();
+  await expect(box).toHaveValue("김선우");
   await expect(results.first()).toContainText("김선우");
   await expect(page).toHaveURL(/#\/search\?q=/);
 

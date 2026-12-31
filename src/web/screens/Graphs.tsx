@@ -354,7 +354,7 @@ export function Graphs(props: {
       </section>
       )}
       {/* PC에서는 이야기 카드가 먼저다. 코멘트가 길어 그 아래 두면 첫 화면에 글만 남는다. */}
-      {wide && <StoryStrip cards={stories} picked={playerId} onPick={choosePlayer} nameOf={nameOf} />}
+      {wide && <StoryStrip cards={stories} picked={playerId} onPick={choosePlayer} marked />}
       {groupNotes && <CommentaryCard notes={groupNotes} snapshot={snapshot} openMatch={props.openMatch} />}
 
       {/* ─ 이야기 띠: 범위 안 유효 경기 5개부터. 카드를 누르면 그 사람을 고른다 ─ */}

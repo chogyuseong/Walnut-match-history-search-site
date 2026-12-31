@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   WEEKDAY_LABEL,
   type ActivityCalendar,
@@ -9,7 +9,6 @@ import {
 import { ratePercent, SMALL_SAMPLE } from "../../shared/stats";
 import { POSITION_LABEL } from "../format";
 import { rise } from "../motionParts";
-import { PlayerMark } from "../playerMark";
 import { RoleIcon } from "../roleIcon";
 
 /**
@@ -47,12 +46,37 @@ function useWidth<T extends HTMLElement>(fallback: number): [RefObject<T | null>
 // ---------------------------------------------------------------------------
 // 이야기 띠: 카드 2~4장. 누르면 카드의 첫 사람을 "고른 플레이어"로(Graphs의 choosePlayer).
 
+/** 카드 앞 그림(24 격자, 직접 그린 선 도형). 20px로 줄여 그리므로 선 굵기 1.8이 화면의 1.5px이다. */
+const STORY_SHAPES: Record<StoryCard["kind"], ReactNode> = {
+  // 연승: 불꽃
+  streak: <path d="M12.5 3C13 7 18 9 18 14.5A6 6 0 0 1 6 14.5C6 12 7 10.5 8 9C8.5 10.8 9.3 11.6 10.2 11.8C11.6 9 11 6 12.5 3Z" />,
+  // 이변: 번개
+  upset: <path d="M13.5 3L5.5 13.5H11L10 21L18.5 10H13Z" />,
+  // 같은 팀: 나란히 선 두 사람
+  pair: <path d="M8 11A3 3 0 1 0 8 5A3 3 0 0 0 8 11ZM2.5 19C2.5 16 5 14 8 14S13.5 16 13.5 19M16 11A3 3 0 1 0 16 5M17 14.1C19.6 14.5 21.5 16.4 21.5 19" />,
+  // 출전: 체크한 달력
+  attendance: <path d="M4 6H20V20H4ZM4 10.5H20M8 3.5V7M16 3.5V7M9 15L11.2 17.2L15 13.2" />,
+  // MMR 상승: 오르는 선
+  rating: <path d="M3.5 17L9.5 11L13.5 15L20.5 8M15 8H20.5V13.5" />,
+};
+
+/** 뜻은 곁의 카드 제목이 전하므로 화면 읽기에서는 숨긴다. 색은 카드 종류의 --story를 따른다(25-graphs-wide.css). */
+function StoryMark(props: { kind: StoryCard["kind"] }) {
+  return (
+    <span className="story-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        {STORY_SHAPES[props.kind]}
+      </svg>
+    </span>
+  );
+}
+
 export function StoryStrip(props: {
   cards: StoryCard[];
   picked: string;
   onPick: (id: string) => void;
-  /** 있으면(PC) 누르면 열리는 사람의 문양을 앞에 둔다. 좁은 화면은 카드가 두 칸이라 문양까지 넣으면 글이 네 줄이 된다. */
-  nameOf?: (id: string) => string;
+  /** PC만 앞에 그림을 둔다. 좁은 화면은 카드가 두 칸이라 그림까지 넣으면 글이 네 줄이 된다. */
+  marked?: boolean;
 }) {
   if (props.cards.length === 0) return null;
   return (
@@ -69,7 +93,7 @@ export function StoryStrip(props: {
                 title="누르면 이 사람을 플레이어로 골라요"
                 onClick={() => props.onPick(card.people[0]!)}
               >
-                {props.nameOf && <PlayerMark name={props.nameOf(card.people[0]!)} />}
+                {props.marked && <StoryMark kind={card.kind} />}
                 <span className="tile-label">{card.label}</span>
                 <strong>{card.text}</strong>
               </button>

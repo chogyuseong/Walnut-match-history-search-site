@@ -2,9 +2,8 @@ import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { sessionSummary, sessionSummaryText } from "../../shared/sessionSummary";
 import { isCounted, personRecords, searchByName, todayMatches, placementGamesOf } from "../../shared/stats";
 import { mutate, newRequestId } from "../api";
-import { NameWithTier, playerTiersOf } from "../seatTier";
+import { NameWithTier, playerTiersOf, SeatMark } from "../seatTier";
 import { useChampionNames } from "../championNames";
-import { PlayerMark } from "../playerMark";
 import { formatDate, formatTime, nameMap, rateHueText, rateText, standingsOf } from "../format";
 import { MatchCard, useExpectations } from "../matchCard";
 import { useSeriesBadges } from "../seriesPanel";
@@ -338,7 +337,7 @@ export function Today() {
                 {found.slice(0, 8).map((r) => (
                   <li key={r.participantId}>
                     <button type="button" className="list-row" onClick={() => go(`/p/${r.participantId}`)}>
-                      <PlayerMark name={r.name} />
+                      <SeatMark name={r.name} seat={playerTiersOf(snapshot)?.get(r.participantId)} />
                       <NameWithTier name={r.name} seat={playerTiersOf(snapshot)?.get(r.participantId)} placedOnly />
                       <span className="stat">
                         <span className={rateHueText(r.wins, r.games)}>{rateText(r.wins, r.games)}</span> · {r.wins}승{" "}

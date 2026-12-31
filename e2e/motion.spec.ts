@@ -561,10 +561,10 @@ test("PC 분석·챔피언·개인 기록: 1200px부터 배치가 바뀌고 그 
     });
   await page.setViewportSize({ width: 1200, height: 900 });
   await page.goto("/#/demo/graphs");
-  await expect(page.locator(".story-card .player-mark")).toHaveCount(4);
+  await expect(page.locator(".story-card .story-mark")).toHaveCount(4);
   expect(await storyFirst()).toBe(true);
   await page.setViewportSize({ width: 1199, height: 900 });
-  await expect(page.locator(".story-card .player-mark")).toHaveCount(0);
+  await expect(page.locator(".story-card .story-mark")).toHaveCount(0);
   expect(await storyFirst()).toBe(false);
 
   // 챔피언: 점수 1위의 초상화.

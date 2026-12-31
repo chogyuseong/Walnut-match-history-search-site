@@ -119,6 +119,28 @@
   font-size: var(--text-meta);
 }
 /* 방패 안쪽은 뚫린 것처럼 보여야 한다. 진영 칸 바탕은 다크에서 반투명이라 그 색으로 채우면 휘장 색이 비친다. */
-:is(.seat-head, .pick-item) .tier-emblem .emblem-inner {
+:is(.seat-head, .pick-item, .list-row) .tier-emblem .emblem-inner {
   fill: var(--ih-bg);
+}
+/* 전적 검색의 사람 줄: 이름 첫 글자 문양 자리에 같은 크기로 온다. */
+.list-row > .tier-emblem {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+/* 기록 화면의 플레이어 랭킹은 조밀한 줄이라 작은 문양(28px) 크기를 따른다. 티어 글자는 MMR 칸에 있다. */
+.rank-line1 > :is(.tier-emblem, .player-mark.placing) {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .list-row > .tier-emblem {
+    transition: transform var(--motion-move) var(--ease-spring);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .list-row:hover > .tier-emblem {
+      transform: scale(1.12);
+    }
+  }
 }
