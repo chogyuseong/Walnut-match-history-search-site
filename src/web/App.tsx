@@ -184,6 +184,11 @@ export function App() {
 /** 하단 알림이 보이는 시간(ms). 확인 창이 열려 있는 동안은 세지 않는다. */
 const NOTICE_MS = 4000;
 
+/** 지금 화면의 주소. "?" 뒤 보기 조건은 같은 화면에서도 바뀌므로 뺀다. */
+function screenPath(): string {
+  return location.hash.split("?")[0]!;
+}
+
 /**
  * 지금 보일 하단 알림. 확인 창(<dialog>)이 열려 있으면 창 밖이 inert라 화면 읽기 프로그램이 읽지 못하고 눈에도
  * 창 뒤에 가려지므로, 창이 닫힐 때까지 미뤘다가 보여 준다. NOTICE_MS는 실제로 보인 뒤부터 센다.
@@ -193,8 +198,17 @@ function useVisibleNotice(app: AppValue): string | null {
   const { notice, setNotice } = app;
   useEffect(() => {
     if (!notice || dialogOpen) return;
-    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
-    return () => clearTimeout(timer);
+    const clear = () => setNotice(null);
+    const timer = setTimeout(clear, NOTICE_MS);
+    // 다른 화면으로 가면 떠 있던 알림을 바로 지운다(폰에서 메뉴를 가린다). 저장하고 바로 옮기는 흐름은 setNotice와 go()를
+    // 잇달아 불러, 이 효과가 돌 때 주소가 이미 새 화면이다. 그래서 그 알림은 새 화면에서도 남는다.
+    const shownOn = screenPath();
+    const onMove = () => screenPath() !== shownOn && clear();
+    addEventListener("hashchange", onMove);
+    return () => {
+      clearTimeout(timer);
+      removeEventListener("hashchange", onMove);
+    };
   }, [notice, dialogOpen, setNotice]);
   return dialogOpen ? null : notice;
 }
@@ -244,6 +258,8 @@ const PAGE_TITLE: Record<string, string> = {
 /** 모임 링크·예시 모임 안의 하위 화면(rest[0]) → 화면 이름. 없거나 모르는 값은 각 화면의 첫 화면 이름을 쓴다. */
 const SUB_PAGE_TITLE: Record<string, string> = {
   records: "기록",
+  // 모임 링크·예시의 경기 상세 주소는 d다(Viewer.tsx viewerPage).
+  d: "경기 상세",
   m: "경기 상세",
   season: "시즌 요약",
   graphs: "그래프 분석",
@@ -474,11 +490,15 @@ function LoadFailed() {
 /** 기록(스냅숏)이 있어야 그릴 수 있는 화면. */
 const NEEDS_SNAPSHOT = new Set(["records", "m", "graphs", "ranking", "champions", "p", "compare", "search", "group", "merge", "backfill", "priority", "season", "dates"]);
 
-/**
- * 로그인 전에 열면 "기록이 없어요" 대신 로그인 안내를 보여 줄 기록 화면. 제목은 PAGE_TITLE을 쓴다.
- * 경기 상세(m)는 따로 안내하고, champions는 기록이 없으면 오늘 화면을 보여 주므로 넣지 않는다.
- */
-const RECORD_PAGES = new Set(["records", "ranking", "graphs", "search", "season", "compare", "p"]);
+/** 기록이 없을 때의 다음 행동. 그래프 분석과 랭킹이 같이 쓴다. */
+const TO_PICK = (
+  <button type="button" className="primary" onClick={() => go("/pick")}>
+    이름 넣고 팀 짜기
+  </button>
+);
+
+/** 경기·시즌·사람 주소를 열었는데 이 계정에 기록이 없을 때. */
+const NO_RECORD = <p className="screen">기록이 없어요.</p>;
 
 function OperatorScreen(props: { route: string[] }) {
   const app = useAppValue();
@@ -502,8 +522,10 @@ function OperatorScreen(props: { route: string[] }) {
     if (!app.me && app.loadError) return <LoadFailed />;
     return <LoginRequired title={LOGIN_ONLY[page]!} />;
   }
-  // 계정 정보를 받은 뒤에만 이 부품을 그리므로(App의 app.ready) 로그인한 사람에게 안내가 잠깐 비치지 않는다.
-  if (page !== undefined && RECORD_PAGES.has(page) && !app.snapshot && !app.me?.accountId) {
+  // 기록 화면을 로그인 전에 열면 "기록이 없어요" 대신 로그인 안내를 보여 준다(공유받은 경기 주소도 로그인하면 그대로 열린다).
+  // champions는 기록이 없으면 오늘 화면을 보여 주므로 뺀다. 계정 정보를 받은 뒤에만 이 부품을 그리므로(App의 app.ready)
+  // 로그인한 사람에게 안내가 잠깐 비치지 않는다.
+  if (page !== undefined && NEEDS_SNAPSHOT.has(page) && page !== "champions" && !app.snapshot && !app.me?.accountId) {
     return <LoginRequired title={PAGE_TITLE[page]!} records />;
   }
   // 사이트 운영자 현황. 사이트 운영자가 아니면 없는 화면처럼 첫 화면을 보여 준다(메뉴에도 없다).
@@ -546,11 +568,7 @@ function OperatorScreen(props: { route: string[] }) {
   if (page === "mine" && id) return <Member key={id} gid={id} rest={props.route.slice(2)} />;
   if (page === "records") return <OperatorRecords />;
   if (page === "m" && id) {
-    if (!app.snapshot) {
-      // 공유받은 경기 주소를 로그인 없이 열면 "기록이 없어요"가 아니라 로그인 안내를 보여 준다(로그인하면 같은 주소가 열린다).
-      if (app.me && !app.me.accountId) return <LoginRequired title="경기 상세" />;
-      return <p className="screen">기록이 없어요.</p>;
-    }
+    if (!app.snapshot) return NO_RECORD;
     return (
       <MatchDetail
         snapshot={app.snapshot}
@@ -558,11 +576,12 @@ function OperatorScreen(props: { route: string[] }) {
         app={app}
         back={() => go("/records")}
         openMatch={(matchId) => go(`/m/${matchId}`)}
+        openPerson={(personId) => go(`/p/${personId}`)}
       />
     );
   }
   if (page === "season") {
-    if (!app.snapshot) return <p className="screen">기록이 없어요.</p>;
+    if (!app.snapshot) return NO_RECORD;
     return (
       <SeasonSummaryScreen
         snapshot={app.snapshot}
@@ -578,9 +597,7 @@ function OperatorScreen(props: { route: string[] }) {
         <div className="screen">
           <h1>그래프 분석</h1>
           <p>아직 기록이 없어요. 경기를 저장하면 개인별·라인별·진영별 승률을 여기서 봐요.</p>
-          <button type="button" className="primary" onClick={() => go("/pick")}>
-            이름 넣고 팀 짜기
-          </button>
+          {TO_PICK}
         </div>
       );
     }
@@ -592,11 +609,7 @@ function OperatorScreen(props: { route: string[] }) {
         openMatch={(matchId) => go(`/m/${matchId}`)}
         player={id ?? ""}
         choosePlayer={(personId) => go(personId ? `/graphs/${personId}` : "/graphs")}
-        emptyAction={
-          <button type="button" className="primary" onClick={() => go("/pick")}>
-            이름 넣고 팀 짜기
-          </button>
-        }
+        emptyAction={TO_PICK}
       />
     );
   }
@@ -614,11 +627,7 @@ function OperatorScreen(props: { route: string[] }) {
         snapshot={app.snapshot}
         openPerson={(personId) => go(`/p/${personId}`)}
         openChampions={() => go("/champions")}
-        emptyAction={
-          <button type="button" className="primary" onClick={() => go("/pick")}>
-            이름 넣고 팀 짜기
-          </button>
-        }
+        emptyAction={TO_PICK}
       />
     );
   }
@@ -634,7 +643,7 @@ function OperatorScreen(props: { route: string[] }) {
     );
   }
   if (page === "p" && id) {
-    if (!app.snapshot) return <p className="screen">기록이 없어요.</p>;
+    if (!app.snapshot) return NO_RECORD;
     return (
       <Person
         key={id} // 다른 사람으로 넘어가면 새로 연다. 안 그러면 펼친 목록이 다음 사람에게 이어진다(Viewer.tsx도 같다).
@@ -649,7 +658,7 @@ function OperatorScreen(props: { route: string[] }) {
     );
   }
   if (page === "compare") {
-    if (!app.snapshot) return <p className="screen">기록이 없어요.</p>;
+    if (!app.snapshot) return NO_RECORD;
     return (
       <Compare
         snapshot={app.snapshot}

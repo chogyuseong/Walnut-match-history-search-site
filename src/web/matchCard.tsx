@@ -3,12 +3,11 @@ import { hardestLaneRivals, laneRivalMeetings, type HardestLaneRivals } from "..
 import { memoOneLine } from "../shared/memo";
 import { ratingOptionsOf } from "../shared/rating";
 import { isCounted } from "../shared/stats";
-import { POSITIONS, TEAMS, type MatchView, type Snapshot, type Team } from "../shared/types";
+import { POSITIONS, type MatchView, type Snapshot, type Team } from "../shared/types";
 import { matchExpectations, UPSET_MMR_GAP, type MatchExpectation } from "../shared/upset";
 import {
   formatDate,
   formatTime,
-  knownSideOf,
   sideColorOf,
   matchTone,
   POSITION_LABEL,
@@ -17,6 +16,7 @@ import {
   standingsOf,
   teamName,
   teamRoster,
+  teamsBlueFirst,
 } from "./format";
 import { ChampionPortrait } from "./championPortrait";
 import { rise } from "./motionParts";
@@ -39,7 +39,7 @@ const UPSET_BADGE_TITLE = `팀 평균 MMR이 ${UPSET_MMR_GAP}점 이상 낮은 �
  * 경기 카드. 기록 목록·홈·개인 통계·비교가 함께 쓴다.
  * - 맨 위 줄(경기 번호·결과·시각)이 경기 상세로 가는 버튼이고, 카드의 빈 곳을 눌러도 같은 곳으로 간다.
  * - 이름은 따로 누를 수 있는 버튼이며 그 사람의 개인 통계로 간다.
- * - 두 팀은 한 줄씩(위: 팀 A, 아래: 팀 B). 포지션이 모두 있으면 라인 순서로 칸을 맞추고 위에 라인 이름을 둔다.
+ * - 두 팀은 한 줄씩(위: 블루, 아래: 레드. 저장된 팀 A가 레드여도 블루가 위다). 포지션이 모두 있으면 라인 순서로 칸을 맞추고 위에 라인 이름을 둔다.
  *   줄 머리는 "블루"/"레드". 진영을 모르는 경기도 A 블루·B 레드로 부른다(팀 이름 규칙 teamName과 같다).
  * - 색: 전체 목록은 이긴 팀의 진영, 개인 화면(focusId)은 그 사람의 승·패. 미확정·진영 미상은 색 없음.
  *   승·패는 글자로도 적어 색만으로 구분하지 않는다.
@@ -174,7 +174,7 @@ export function MatchCard(props: {
             ))}
           </div>
         )}
-        {TEAMS.map((team) => (
+        {teamsBlueFirst(match.teamASide).map((team) => (
           <TeamLine
             key={team}
             match={match}
@@ -269,7 +269,7 @@ export function MatchScoreboard(props: {
 }) {
   const { match, series } = props;
   // 팀 A가 레드인 경기만 B를 왼쪽에 둔다(블루가 늘 왼쪽). 진영 미상은 A가 왼쪽.
-  const [left, right]: [Team, Team] = knownSideOf("A", match.teamASide) === "red" ? ["B", "A"] : ["A", "B"];
+  const [left, right] = teamsBlueFirst(match.teamASide);
   const withPositions = match.roster.length > 0 && match.roster.every((r) => r.position !== null);
   const when = `${formatDate(match.playedAt, props.timeZone)} ${formatTime(match.playedAt, props.timeZone)}`;
   const side = (team: Team, end: "left" | "right") => {

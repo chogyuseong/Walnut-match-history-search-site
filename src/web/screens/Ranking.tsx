@@ -292,7 +292,7 @@ export function Ranking(props: {
       </section>
 
       {/* 순위표만 거르는 칸이라 표 바로 위에 둔다. 요약 카드 위에 있으면 검색해도 바로 아래가 그대로라 안 먹은 것처럼 보인다. */}
-      <FilterBar label="순위표 찾기" meta={`${ranking.ranked.length}명`}>
+      <FilterBar label="순위표 찾기" meta={groupHeads ? `${ranking.ranked.length}명` : `찾은 사람 ${ranking.shown.length}명`}>
         <input
           type="search"
           className="filter-search"
@@ -310,7 +310,7 @@ export function Ranking(props: {
 
       <section ref={rankJump.results} tabIndex={-1} className="search-results" aria-label="MMR 순위표">
         <h2 className="sr-only">순위표</h2>
-        {shifts && (
+        {shifts && rows.length > 0 && (
           <p className="hint mmr-shift-note">
             순위 옆 ▲▼는 {formatDate(shifts.dayDate, snapshot.group.timezone)} 모임 전 순위와 비교한 변화예요.
           </p>

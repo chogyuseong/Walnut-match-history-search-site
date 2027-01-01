@@ -35,6 +35,7 @@ import {
   STATE_LABEL,
   teamName,
   teamRoster,
+  teamsBlueFirst,
 } from "../format";
 import { laneRivalMeetings } from "../../shared/headToHead";
 import { LANE_RIVAL_BASIS, useExpectations, useLaneRivals } from "../matchCard";
@@ -137,7 +138,6 @@ function RatingChanges(props: { snapshot: Snapshot; match: MatchView; nameOf: (i
     return position ? POSITIONS.indexOf(position) : POSITIONS.length;
   };
   const sorted = changes.toSorted((a, b) => order(a.participantId) - order(b.participantId));
-  const teams: Team[] = match.teamASide === "red" ? ["B", "A"] : ["A", "B"];
   return (
     <details className="rating-changes">
       <summary>이 경기로 바뀐 MMR</summary>
@@ -160,7 +160,7 @@ function RatingChanges(props: { snapshot: Snapshot; match: MatchView; nameOf: (i
             </th>
           </tr>
         </thead>
-        {teams.map((team) => (
+        {teamsBlueFirst(match.teamASide).map((team) => (
           <tbody key={team}>
             <tr>
               <th scope="colgroup" colSpan={4}>
@@ -203,6 +203,7 @@ export function MatchDetail(props: {
   back: () => void;
   /** 같은 시리즈의 다른 판으로 간다. */
   openMatch: (id: string) => void;
+  openPerson: (id: string) => void;
 }) {
   const { snapshot, app } = props;
   const match = snapshot.matches.find((m) => m.id === props.matchId) ?? null;
@@ -336,6 +337,7 @@ export function MatchDetail(props: {
         match={match}
         nameOf={nameOf}
         tiers={playerTiersOf(snapshot)}
+        onPerson={props.openPerson}
         championName={championName}
         championPortrait={(key) => <ChampionPortrait championKey={key} size={32} />}
         badgeOf={(id) => {
@@ -655,7 +657,7 @@ export function MatchDetail(props: {
                 같은 팀의 두 사람을 고르면 포지션을 맞바꿔요. 승패는 그대로이고 라인별 기록이 다시
                 계산돼요.
               </p>
-              {(["A", "B"] as const).map((team) => (
+              {teamsBlueFirst(match.teamASide).map((team) => (
                 <ul key={team} className="list">
                   {teamRoster(match, team).map((r) => (
                     <li key={r.participantId}>

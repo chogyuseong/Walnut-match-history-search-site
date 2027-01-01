@@ -25,7 +25,6 @@ import {
 import { resolveMerged } from "../../shared/merge";
 import {
   computeRatings,
-  ratingBandOf,
   shownRating,
   signedDelta,
   type PersonRating,
@@ -43,7 +42,7 @@ import {
   rateText as tallyRateText,
   standingsOf,
 } from "../format";
-import { playerTiersOf } from "../seatTier";
+import { playerTiersOf, seatTierText } from "../seatTier";
 import { MatchCard, useExpectations } from "../matchCard";
 import { useSeriesBadges } from "../seriesPanel";
 import { BackLink, FilterBar, ScreenHead } from "../screenKit";
@@ -258,11 +257,11 @@ export function Compare(props: {
   const sameLineGames = duels.reduce((sum, d) => sum + d.games, 0);
 
   // 기대 승률은 팀 경기라 오해하기 쉬워 보여주지 않는다. 숫자와 차이만.
-  const ratingCell = (r: PersonRating | undefined) => (
+  const ratingCell = (id: string, r: PersonRating | undefined) => (
     <>
       <span className="rating-num">{shownRating(r?.rating ?? ratingOptions.start)}</span>
       <span className="cmp-sub">
-        {ratingBandOf(r?.rating ?? ratingOptions.start, ratingOptions.start)} · {r?.games ?? 0}경기
+        {seatTierText(playerTiersOf(snapshot)?.get(id))} · {r?.games ?? 0}경기
       </span>
     </>
   );
@@ -351,10 +350,10 @@ export function Compare(props: {
           </div>
         )}
         <p className="cmp-card-mmr">
-          {/* "MMR 826 · 1100 미만 · 누적": 점수와 구간 숫자가 붙어 읽히지 않게 · 로 나눈다(나란히 보기 표와 같은 꼴). */}
+          {/* "MMR 826 · 브론즈 IV · 누적": 점수와 티어가 붙어 읽히지 않게 · 로 나눈다(나란히 보기 표와 같은 꼴). */}
           <span className="cmp-card-cap">MMR</span> <span className="rating-num">{shownRating(rating)}</span>{" "}
           <span className="cmp-card-cap">
-            · {ratingBandOf(rating, ratingOptions.start)} · 누적
+            · {seatTierText(playerTiersOf(snapshot)?.get(id))} · 누적
           </span>
         </p>
       </article>
@@ -508,8 +507,8 @@ export function Compare(props: {
               <th scope="row">MMR (누적)</th>
               {pairCells(
                 leadOf(shownRating(ratingA), shownRating(ratingB)),
-                ratingCell(ratings.get(a!)),
-                ratingCell(ratings.get(b!)),
+                ratingCell(a!, ratings.get(a!)),
+                ratingCell(b!, ratings.get(b!)),
               )}
             </tr>
             <tr>

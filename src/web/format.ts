@@ -38,7 +38,10 @@ export const SIDE_LABEL: Record<Side, string> = {
   unknown: "진영 미상",
 };
 
-/** 팀은 색이 아니라 기호와 글자로 구분한다. */
+/**
+ * 저장된 팀 A·B의 기호. "팀 A"처럼 저장된 이름으로 부르는 지난 경기 입력과, A가 늘 블루인 편성판에서만 쓴다.
+ * 블루팀·레드팀으로 부르는 곳은 teamMark를 쓴다.
+ */
 export const TEAM_MARK: Record<Team, string> = { A: "●", B: "■" };
 
 /** 팀의 진영이 정해져 있으면 "blue"/"red", 모르면(진영 미정·미상) null. */
@@ -59,12 +62,22 @@ export function sideColorOf(team: Team, teamASide: Side | null | undefined): "bl
 
 /**
  * 팀 이름 규칙(모든 화면 공통): "블루팀"/"레드팀". 진영을 모르는 경기도 sideColorOf대로 부른다.
- * 좌우(A가 왼쪽·위)는 바꾸지 않는다: A가 레드인 경기는 왼쪽 팀이 "레드팀"이다.
+ * 보이는 순서와 기호도 진영을 따른다(teamsBlueFirst·teamMark). 저장된 팀 A·B는 그대로다.
  * 진영을 묻는 질문("이긴 팀은 실제로 어느 진영이었나요?")에서는 진영을 모를 때 이 이름을 붙이지 않는다.
  * 모르는 진영을 묻는데 "블루팀"이라고 부르면 답이 정해진 것처럼 읽힌다.
  */
 export function teamName(team: Team, teamASide: Side | null | undefined): string {
   return sideColorOf(team, teamASide) === "blue" ? "블루팀" : "레드팀";
+}
+
+/** 팀 이름 앞 기호. 저장된 팀과 무관하게 블루팀은 늘 ●, 레드팀은 늘 ■다. */
+export function teamMark(team: Team, teamASide: Side | null | undefined): string {
+  return sideColorOf(team, teamASide) === "blue" ? "●" : "■";
+}
+
+/** 두 팀을 보이는 순서: 블루가 왼쪽·위. 시리즈 점수(블루:레드)와 같은 순서라야 거꾸로 읽히지 않는다. */
+export function teamsBlueFirst(teamASide: Side | null | undefined): readonly [Team, Team] {
+  return sideColorOf("A", teamASide) === "blue" ? ["A", "B"] : ["B", "A"];
 }
 
 /** 팀 상자 클래스. 보이는 진영(sideColorOf) 색의 테두리(styles.css .team.side-blue/red). */
@@ -290,8 +303,8 @@ export function rateHueText(wins: number, games: number): string {
 export function matchRosterText(snapshot: Snapshot, match: MatchView, link: string | null): string {
   const nameOf = nameMap(snapshot);
   const lines = [`${snapshot.group.name} · ${match.matchNo}경기 · ${STATE_LABEL[match.state]}`];
-  for (const team of ["A", "B"] as const) {
-    lines.push("", `${TEAM_MARK[team]} ${teamName(team, match.teamASide)}`);
+  for (const team of teamsBlueFirst(match.teamASide)) {
+    lines.push("", `${teamMark(team, match.teamASide)} ${teamName(team, match.teamASide)}`);
     for (const entry of teamRoster(match, team)) {
       const position = entry.position ? POSITION_LABEL[entry.position] : "-";
       lines.push(`${position} ${nameOf(entry.participantId)}`);

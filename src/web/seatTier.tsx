@@ -83,6 +83,12 @@ export function SeatTier(props: { seat: SeatRating | undefined; marked?: boolean
   );
 }
 
+/** 색 없이 글자만 쓰는 자리(두 사람 비교의 MMR 옆)의 티어. 배치 중이거나 배치를 마친 사람이 없는 모임이면 "배치 중"이다. */
+export function seatTierText(seat: SeatRating | undefined): string {
+  const tier = seat && ratingTierOf(seat.rating, seat.placed);
+  return tier ? `${tier.short} ${ratingDivisionOf(seat.rating, seat.placed)}` : "배치 중";
+}
+
 /** 고르기 상자(option)의 글: "호두 · 골드 III". option 안에는 글자만 들어가 색을 줄 수 없다. 배치 중이면 이름만 쓴다. */
 export function nameWithTierText(name: string, seat: SeatRating | undefined): string {
   const tier = seat && ratingTierOf(seat.rating, seat.placed);

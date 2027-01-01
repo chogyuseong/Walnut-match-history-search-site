@@ -1112,6 +1112,12 @@ input[type="search"] {
 .record-search .hint {
   margin: var(--space-2) 0 0;
 }
+/* 폰에는 누를 "/" 키가 없다. */
+@media (max-width: 767px) {
+  .shortcut-note {
+    display: none;
+  }
+}
 .record-search kbd {
   font: inherit;
   padding-inline: var(--space-1);

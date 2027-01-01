@@ -177,14 +177,14 @@ describe.each([1, 2, 3, 20261115])("같은 라인 맞대결 무작위 검증(씨
     }
   });
 
-  it("가장 어려운·쉬운 상대(laneRivalSummary): 기준 경기 수 이상 중 50% 미만 최저·50% 이상 최고를 고른다", () => {
+  it("가장 어려운·쉬운 상대(laneRivalSummary): 기준 경기 수 이상 중 50% 미만 최저·50% 초과 최고를 고른다", () => {
     for (const me of playerIds) {
       const rivals = laneRivals(matches, me);
       for (const pick of laneRivalSummary(rivals)) {
         const pool = rivals.filter((r) => r.position === pick.position && r.games >= LANE_RIVAL_MIN);
         const rate = (r: Tally) => r.wins / r.games;
         const losing = pool.filter((r) => rate(r) < 0.5);
-        const winning = pool.filter((r) => rate(r) >= 0.5);
+        const winning = pool.filter((r) => rate(r) > 0.5);
         if (losing.length === 0) expect(pick.hardest).toBeNull();
         else {
           const worst = Math.min(...losing.map(rate));

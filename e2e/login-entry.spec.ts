@@ -156,6 +156,7 @@ test.describe("상단 바 로그인 (390px)", () => {
       ["season", "시즌 요약"],
       ["compare", "두 사람 비교"],
       ["p/someone", "개인 통계"],
+      ["m/someone", "경기 상세"],
     ] as const) {
       await page.goto(`/#/${path}`);
       await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();

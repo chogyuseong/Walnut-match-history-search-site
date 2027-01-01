@@ -553,8 +553,9 @@ describe("팀 이름 규칙(format.ts teamName)", () => {
       participants: people().map((p) => ({ id: p.participantId!, name: p.name, status: "active" })),
     } as unknown as Snapshot;
     const red = matchRosterText(snapshot, liveMatch(d, "red"), null);
-    expect(red.indexOf("● 레드팀")).toBeGreaterThan(-1);
-    expect(red.indexOf("■ 블루팀")).toBeGreaterThan(red.indexOf("● 레드팀"));
+    // 저장된 팀 A가 레드여도 블루팀이 먼저이고 ●는 블루다.
+    expect(red.indexOf("● 블루팀")).toBeGreaterThan(-1);
+    expect(red.indexOf("■ 레드팀")).toBeGreaterThan(red.indexOf("● 블루팀"));
     const unknown = matchRosterText(snapshot, liveMatch(d, null), null);
     expect(unknown).toContain("● 블루팀");
     expect(unknown).toContain("■ 레드팀");

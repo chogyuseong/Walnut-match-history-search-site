@@ -476,7 +476,7 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
 
       {start.needLogin && (
         <LoginDialog
-          reason="경기를 저장하려면 로그인이 필요해요. 지금 짠 편성은 그대로 있어요."
+          reason="경기를 저장하려면 로그인이 필요해요."
           onClose={() => start.setNeedLogin(false)}
           onDone={() => {
             start.setNeedLogin(false);

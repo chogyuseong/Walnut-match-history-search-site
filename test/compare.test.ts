@@ -133,6 +133,8 @@ describe("맞라인 상대(headToHead.ts laneRivals·laneRivalSummary)", () => {
     });
     // 67%·100%로 모두 이기는 상대뿐: 최저인 67%를 "가장 어려운"이라 부르지 않는다.
     expect(laneRivalSummary([r("a", 2, 1), r("b", 3, 0)])[0]).toEqual({ position: "top", hardest: null, easiest: expect.objectContaining({ opponentId: "b" }) });
+    // 정확히 반반인 상대는 쉬운 상대도 어려운 상대도 아니다.
+    expect(laneRivalSummary([r("a", 2, 2)])[0]).toEqual({ position: "top", hardest: null, easiest: null });
     expect(laneRivalSummary([r("a", 1, 2), r("b", 0, 3)])[0]).toEqual({ position: "top", hardest: expect.objectContaining({ opponentId: "b" }), easiest: null });
   });
 });

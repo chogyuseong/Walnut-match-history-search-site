@@ -759,7 +759,7 @@ export function Person(props: {
                   <PosLabel position={position} />
                   {hardest || easiest ? (
                     <span className="chips">
-                      {/* 어려운 쪽은 50% 미만, 쉬운 쪽은 50% 이상에서만 고르므로(laneRivalSummary) 하나만 있을 수 있다. */}
+                      {/* 어려운 쪽은 50% 미만, 쉬운 쪽은 50% 초과에서만 고르므로(laneRivalSummary) 하나만 있거나 둘 다 없을 수 있다. */}
                       {hardest && (
                         <span className="chip lane-chip hard">
                           가장 어려운 {nameOf(hardest.opponentId)} <SeatTier seat={tiers?.get(hardest.opponentId)} />{" "}
@@ -774,7 +774,11 @@ export function Person(props: {
                       )}
                     </span>
                   ) : (
-                    <span className="hint">{LANE_RIVAL_MIN}경기 이상 맞붙은 상대가 아직 없어요</span>
+                    <span className="hint">
+                      {laneOpponents.some((r) => r.position === position && r.games >= LANE_RIVAL_MIN)
+                        ? `${LANE_RIVAL_MIN}경기 이상 맞붙은 상대와는 승률이 반반이에요`
+                        : `${LANE_RIVAL_MIN}경기 이상 맞붙은 상대가 아직 없어요`}
+                    </span>
                   )}
                 </li>
               ))}

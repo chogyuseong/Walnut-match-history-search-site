@@ -80,6 +80,8 @@ export function Records(props: {
   openBackfill?: () => void;
   /** 시즌·연도 범위에서 시즌 요약과 시상 화면으로 간다. */
   openSeason?: (scope: Scope) => void;
+  /** "오늘" 범위일 때의 경기 목록 제목. 없으면 "오늘의 결과"(예시 모임만 바꾼다). */
+  todayTitle?: string;
   /** 운영자에게만 있다: 시리즈 만들기에 쓴다. */
   app?: AppValue | null;
 }) {
@@ -248,7 +250,7 @@ export function Records(props: {
       <section className={filtering ? "rec-matches filtered" : "rec-matches"} aria-label="경기 목록">
         <h2>
           {/* 확정·미입력·제외 경기 수는 위 기준 줄(ScopeBasis)에 있다. 여기 다시 쓰면 같은 숫자가 두 번 보인다. */}
-          {scope.kind === "today" ? "오늘의 결과" : `${scopeLabel} 경기`}
+          {scope.kind === "today" ? (props.todayTitle ?? "오늘의 결과") : `${scopeLabel} 경기`}
         </h2>
         <MatchFilterPeople filter={filter} onChange={setFilter} nameOf={nameOf} />
         {filtering && (

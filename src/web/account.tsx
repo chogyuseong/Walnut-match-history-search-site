@@ -207,7 +207,7 @@ export function AccountControl() {
 /**
  * 로그인해야 쓰는 화면에 로그인하지 않고 들어왔을 때. 로그인하면 같은 주소이므로 그 화면이 그대로 열린다
  * (카카오·Google 로그인도 누른 순간의 주소로 돌아온다).
- * records: 기록을 보는 화면(App.tsx RECORD_PAGES). 쓰던 사람이 새 기기에서 기록이 사라졌다고 오해하지 않게 로그인하면
+ * records: 기록을 보는 화면(App.tsx OperatorScreen). 쓰던 사람이 새 기기에서 기록이 사라졌다고 오해하지 않게 로그인하면
  * 보인다고 적고, 처음 온 사람은 예시 모임으로 보낸다.
  */
 export function LoginRequired(props: { title: string; records?: boolean }) {

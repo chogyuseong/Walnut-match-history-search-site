@@ -7,7 +7,7 @@ import {
   seatOf,
   type LiveData,
 } from "../../shared/liveView";
-import { TEAMS, type MatchView, type Snapshot, type Team } from "../../shared/types";
+import { type MatchView, type Snapshot, type Team } from "../../shared/types";
 import { ApiFailure, getWithEtag } from "../api";
 import { playerTiersOf, SeatTier, type PlayerTiers } from "../seatTier";
 import {
@@ -15,7 +15,8 @@ import {
   formatTime,
   POSITION_LABEL,
   resultLine,
-  TEAM_MARK,
+  teamMark,
+  teamsBlueFirst,
   teamBoxClass,
   teamName,
   teamRoster,
@@ -254,14 +255,14 @@ function LiveTeams(props: {
   const { match, data, meId, changed, onPick } = props;
   return (
     <div className="teams lane-rows">
-      {TEAMS.map((team) => (
+      {teamsBlueFirst(match.teamASide).map((team, i) => (
         <section
           key={team}
-          className={`${teamBoxClass(team, match.teamASide)} ${team === "A" ? "from-left" : "from-right"}`}
+          className={`${teamBoxClass(team, match.teamASide)} ${i === 0 ? "from-left" : "from-right"}`}
           aria-label={teamName(team, match.teamASide)}
         >
           <h3>
-            <span aria-hidden="true">{TEAM_MARK[team]}</span> {teamName(team, match.teamASide)}
+            <span aria-hidden="true">{teamMark(team, match.teamASide)}</span> {teamName(team, match.teamASide)}
           </h3>
           <ul>
             {teamRoster(match, team).map((entry) => {

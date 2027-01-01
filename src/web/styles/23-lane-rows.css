@@ -22,22 +22,29 @@
   .lane-rows > .team ul {
     grid-row: 2 / -1;
   }
-  /* 줄이 버튼인 명단(교체할 사람·내 이름 고르기): 버튼이 높아진 줄을 채워야 이름이 맞은편과 나란하다. */
+  /* 줄이 버튼인 명단(교체할 사람·내 이름 고르기·개인 통계로 가는 경기 상세): 버튼이 높아진 줄을 채워야 이름이 맞은편과 나란하다. */
   .lane-rows li:not(.row) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
+/* 누르면 개인 통계로 가는 줄(경기 상세). 읽는 명단이라 글자와 줄바꿈을 누를 수 없는 줄과 같게 둔다. */
+.lane-rows .to-person {
+  flex-wrap: nowrap;
+  font-size: var(--text-body);
+  font-weight: 400;
+}
+
 /* "어려운 상대" 배지가 있는 경기. 폰에서는 배지가 이름 아랫줄을 혼자 쓴다(옆에 두면 390px에서 이름이 눌려 사라진다).
    배지 없는 줄도 위에서부터 채워야 맞은편과 이름 높이가 같다. 이름의 기본 폭을 0으로 두는 것은 긴 이름이 아랫줄로
    내려가지 않고 말줄임되게 하려는 것이다. */
-.lane-rows:has(.row-badge) li.row {
+.lane-rows:has(.row-badge) :is(li.row, .to-person) {
   flex-wrap: wrap;
   align-content: flex-start;
   row-gap: var(--space-1);
 }
-.lane-rows:has(.row-badge) li.row > :is(.name-line, .name-stack) {
+.lane-rows:has(.row-badge) :is(li.row, .to-person) > :is(.name-line, .name-stack) {
   flex-basis: 0;
 }
 .row-badge {
@@ -57,7 +64,7 @@
 /* 초상화가 있는 명단(경기 상세)의 좁은 폰: 팀 상자 여백이 이미 있어 줄의 좌우 여백을 뺀다. 두면 360px에서 이름 칸이
    34px뿐이라 세 글자 이름도 말줄임된다. 폭 기준은 라인 아이콘을 빼는 기준(04-surfaces.css)과 같다. */
 @media (max-width: 419px) {
-  .lane-rows:has(.name-stack) li.row {
+  .lane-rows:has(.name-stack) :is(li.row, .to-person) {
     padding-inline: 0;
   }
 }

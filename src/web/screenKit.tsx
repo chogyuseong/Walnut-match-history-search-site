@@ -7,8 +7,8 @@
 import { canGoBack } from "./nav";
 import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
 import { isCounted, personRecords, ratePercent, sideTotals } from "../shared/stats";
-import { TEAMS, type MatchView, type Snapshot } from "../shared/types";
-import { TEAM_MARK, teamBoxClass, teamName, teamRoster } from "./format";
+import { type MatchView, type Snapshot } from "../shared/types";
+import { teamBoxClass, teamMark, teamName, teamRoster, teamsBlueFirst } from "./format";
 import { PosLabel } from "./roleIcon";
 import { SeatTier, type PlayerTiers } from "./seatTier";
 import { useKeyboardOpen } from "./ui";
@@ -71,6 +71,8 @@ export function MatchTeams(props: {
   highlightId?: string | null;
   /** 있으면 사람 줄이 버튼이 된다(진행 중 화면의 "다른 사람으로 교체"). 화면 읽기 이름은 "{포지션} {이름} 교체". */
   onPick?: (participantId: string) => void;
+  /** 있으면 사람 줄을 누를 때 그 사람의 개인 통계로 간다(경기 상세). onPick이 있으면 쓰지 않는다. */
+  onPerson?: (participantId: string) => void;
   /**
    * 있으면 챔피언을 기록한 사람의 이름 밑에 챔피언 이름을 적는다(경기 상세). 챔피언 목록(src/shared/champions.ts)을
    * 이 부품을 쓰는 모든 화면 조각에 싣지 않으려고 이름 바꾸기 함수를 부르는 화면에서 받는다.
@@ -93,16 +95,36 @@ export function MatchTeams(props: {
       <SeatTier seat={props.tiers?.get(id)} />
     </span>
   );
+  const seatLine = (entry: MatchView["roster"][number]) => (
+    <>
+      <PosLabel position={entry.position} />
+      {entry.champion && props.championName ? (
+        <>
+          {props.championPortrait?.(entry.champion)}
+          <span className="name-stack">
+            {nameLine(entry.participantId)}
+            <span className="champ-name">
+              <span className="sr-only">챔피언 </span>
+              {props.championName(entry.champion)}
+            </span>
+          </span>
+        </>
+      ) : (
+        nameLine(entry.participantId)
+      )}
+      {rowBadge(entry.participantId)}
+    </>
+  );
   return (
     <div className="teams lane-rows">
-      {TEAMS.map((team) => (
+      {teamsBlueFirst(props.match.teamASide).map((team, i) => (
         <section
           key={team}
-          className={`${teamBoxClass(team, props.match.teamASide)} ${team === "A" ? "from-left" : "from-right"}`}
+          className={`${teamBoxClass(team, props.match.teamASide)} ${i === 0 ? "from-left" : "from-right"}`}
           aria-label={teamName(team, props.match.teamASide)}
         >
           <h3>
-            <span aria-hidden="true">{TEAM_MARK[team]}</span> {teamName(team, props.match.teamASide)}
+            <span aria-hidden="true">{teamMark(team, props.match.teamASide)}</span> {teamName(team, props.match.teamASide)}
             {props.match.state === "confirmed" && props.match.winnerTeam &&
               (props.match.winnerTeam === team ? " · 승리" : " · 패배")}
           </h3>
@@ -116,27 +138,15 @@ export function MatchTeams(props: {
                     <span className="sr-only"> 교체</span>
                   </button>
                 </li>
+              ) : props.onPerson ? (
+                <li key={entry.participantId}>
+                  <button type="button" className="row to-person" onClick={() => props.onPerson!(entry.participantId)}>
+                    {seatLine(entry)}
+                  </button>
+                </li>
               ) : (
-                <li
-                  key={entry.participantId}
-                  className={entry.participantId === props.highlightId ? "row me" : "row"}
-                >
-                  <PosLabel position={entry.position} />
-                  {entry.champion && props.championName ? (
-                    <>
-                    {props.championPortrait?.(entry.champion)}
-                    <span className="name-stack">
-                      {nameLine(entry.participantId)}
-                      <span className="champ-name">
-                        <span className="sr-only">챔피언 </span>
-                        {props.championName(entry.champion)}
-                      </span>
-                    </span>
-                    </>
-                  ) : (
-                    nameLine(entry.participantId)
-                  )}
-                  {rowBadge(entry.participantId)}
+                <li key={entry.participantId} className={entry.participantId === props.highlightId ? "row me" : "row"}>
+                  {seatLine(entry)}
                 </li>
               ),
             )}

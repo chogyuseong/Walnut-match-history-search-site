@@ -1,8 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { championName, championUsage, searchChampions } from "../shared/champions";
-import { TEAMS, type MatchView } from "../shared/types";
+import { type MatchView } from "../shared/types";
 import { ChampionPortrait } from "./championPortrait";
-import { POSITION_LABEL, TEAM_MARK, teamName, teamRoster } from "./format";
+import { POSITION_LABEL, teamMark, teamName, teamRoster, teamsBlueFirst } from "./format";
 import { PosLabel } from "./roleIcon";
 import { scrollBehavior } from "./ui";
 
@@ -21,7 +21,9 @@ export function ChampionFields(props: {
   onChange: (next: Record<string, string>) => void;
 }) {
   const { match, nameOf, value } = props;
-  const order = TEAMS.flatMap((team) => teamRoster(match, team));
+  const teams = teamsBlueFirst(match.teamASide);
+  // 고르면 다음 칸으로 넘어가는 순서. 보이는 순서와 같아야 한다.
+  const order = teams.flatMap((team) => teamRoster(match, team));
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
   const usageById = useMemo(
     () => new Map(match.roster.map((r) => [r.participantId, championUsage(props.history, r.participantId)])),
@@ -38,10 +40,10 @@ export function ChampionFields(props: {
   return (
     <div className="champ-fields">
       <p className="hint">이름 일부·초성(ㅇㄹ → 아리)·영어로 찾아요. 비워 둔 사람은 기록하지 않아요.</p>
-      {TEAMS.map((team) => (
+      {teams.map((team) => (
         <fieldset key={team} className="champ-team">
           <legend>
-            <span aria-hidden="true">{TEAM_MARK[team]}</span> {teamName(team, match.teamASide)}
+            <span aria-hidden="true">{teamMark(team, match.teamASide)}</span> {teamName(team, match.teamASide)}
           </legend>
           {teamRoster(match, team).map((entry) => {
             const index = order.indexOf(entry);

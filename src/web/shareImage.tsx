@@ -6,8 +6,8 @@ import type { SessionSummary } from "../shared/sessionSummary";
 import { ratingDivisionOf, ratingTierOf } from "../shared/rating";
 import { isCounted, ratePercent, safeTimeZone } from "../shared/stats";
 import type { TitleGrade } from "../shared/titles";
-import { sideOfTeam, TEAMS, type MatchView, type Snapshot, type Team } from "../shared/types";
-import { formatDate, formatRange, formatTime, nameMap, POSITION_LABEL, teamName, teamRoster, winnerText } from "./format";
+import { sideOfTeam, type MatchView, type Snapshot, type Team } from "../shared/types";
+import { formatDate, formatRange, formatTime, nameMap, POSITION_LABEL, teamName, teamRoster, teamsBlueFirst, winnerText } from "./format";
 import { TIER_EMBLEM_PARTS, TITLE_EMBLEMS } from "./rankBadges";
 import { Dialog } from "./ui";
 
@@ -341,7 +341,7 @@ function drawTeamsImage(
 
   const boxW = (WIDTH - PAD * 2 - TEAM_GAP) / 2;
   const top = PAD + 150;
-  TEAMS.forEach((team, i) => {
+  teamsBlueFirst(content.match.teamASide).forEach((team, i) => {
     drawTeamBox(ctx, p, content.match, team, content.nameOf, PAD + i * (boxW + TEAM_GAP), top, boxW, rowH, marks);
   });
   drawFooter(ctx, p, height, content.group, content.date);

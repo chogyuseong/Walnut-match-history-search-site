@@ -278,7 +278,7 @@ export function Search(props: {
           </span>
         </label>
         {props.openMatch && !comparing && (
-          <p className="hint">초성(ㄱㅅ)으로도 찾고, 날짜(11/7)나 메모 글자를 넣으면 경기도 찾아요. 단축키: <kbd>/</kbd></p>
+          <p className="hint">초성(ㄱㅅ)으로도 찾고, 날짜(11/7)나 메모 글자를 넣으면 경기도 찾아요.<span className="shortcut-note"> 단축키: <kbd>/</kbd></span></p>
         )}
       </form>
 

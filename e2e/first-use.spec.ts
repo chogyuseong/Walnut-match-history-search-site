@@ -121,8 +121,9 @@ test.describe("첫 이용 흐름 (390px)", () => {
     await expect(drawLine).not.toHaveText(firstDraw);
     await expect(page.getByText(/같은 조건이라 결과를 유지했어요/)).toHaveCount(0);
 
-    // 이 팀으로 시작: 여기서 처음 로그인한다.
+    // 이 팀으로 시작: 여기서 처음 로그인한다. 편성이 남는다는 안내는 로그인 창에 한 번만 있다.
     await page.getByRole("button", { name: "이 팀으로 시작" }).click();
+    await expect(page.getByRole("dialog", { name: "로그인" }).getByText(/편성은.*그대로 있어요/)).toHaveCount(1);
     await login(page, user);
     await expect(page.getByRole("heading", { name: "1경기 진행 중" })).toBeVisible();
 

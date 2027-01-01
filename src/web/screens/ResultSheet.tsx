@@ -2,7 +2,6 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import {
   presetWinnerSide,
   teamASideFromWinner,
-  TEAMS,
   type MatchView,
   type Side,
   type Team,
@@ -10,7 +9,7 @@ import {
 import { normalizeMemo } from "../../shared/memo";
 import { ApiFailure, mutate, newRequestId } from "../api";
 import { MemoField, memoTooLong } from "../memoField";
-import { formatTime, knownSideOf, sideColorOf, TEAM_MARK, teamBoxClass, teamName, teamRoster, winnerText } from "../format";
+import { formatTime, knownSideOf, sideColorOf, teamBoxClass, teamMark, teamName, teamRoster, teamsBlueFirst, winnerText } from "../format";
 import { ChampionFields } from "../lazyScreens";
 import { clearResultDraft, loadResultDraft, saveResultDraft, type LoadedResultDraft } from "../resultDraft";
 import { Dialog, ErrorNote } from "../ui";
@@ -289,7 +288,7 @@ export function ResultSheet(props: {
       <Dialog title={title} onClose={props.onClose}>
         {leftoverNote}
         <div className="result-pick" role="group" aria-label="어느 팀이 이겼나요?">
-          {TEAMS.map((team) => (
+          {teamsBlueFirst(match.teamASide).map((team) => (
             <button
               key={team}
               type="button"
@@ -302,7 +301,7 @@ export function ResultSheet(props: {
               }}
             >
               <strong className="result-pick-title">
-                <span aria-hidden="true">{TEAM_MARK[team]}</span> {teamName(team, match.teamASide)} 승
+                <span aria-hidden="true">{teamMark(team, match.teamASide)}</span> {teamName(team, match.teamASide)} 승
                 {winner === team && <span className="tag">선택</span>}
               </strong>
               <span className="hint result-pick-names">
@@ -323,7 +322,7 @@ export function ResultSheet(props: {
             </p>
             {flipped && (
               <p className="hint">
-                {flipLead} 저장하면 {TEAM_MARK.A} 쪽이 {teamName("A", teamASide)}, {TEAM_MARK.B} 쪽이{" "}
+                {flipLead} 저장하면 {teamMark("A", match.teamASide)} 쪽이 {teamName("A", teamASide)}, {teamMark("B", match.teamASide)} 쪽이{" "}
                 {teamName("B", teamASide)}이 돼요.
               </p>
             )}
@@ -371,7 +370,7 @@ export function ResultSheet(props: {
       )}
       <fieldset>
         <legend>1/3 · 어느 팀이 이겼나요?</legend>
-        {TEAMS.map((team) => (
+        {teamsBlueFirst(match.teamASide).map((team) => (
           <label key={team} className={winner === team ? "choice chosen" : "choice"}>
             <input
               type="radio"
@@ -385,7 +384,7 @@ export function ResultSheet(props: {
             />
             <span>
               <strong>
-                <span aria-hidden="true">{TEAM_MARK[team]}</span> {teamName(team, match.teamASide)}
+                <span aria-hidden="true">{teamMark(team, match.teamASide)}</span> {teamName(team, match.teamASide)}
                 {presetWinnerSide(team, match.teamASide) !== null ? " 승" : ""}
               </strong>
               <br />
@@ -421,7 +420,7 @@ export function ResultSheet(props: {
           </p>
           {flipped && (
             <p className="hint">
-              {flipLead} 저장하면 {TEAM_MARK.A} 쪽이 {teamName("A", teamASide)}, {TEAM_MARK.B} 쪽이{" "}
+              {flipLead} 저장하면 {teamMark("A", match.teamASide)} 쪽이 {teamName("A", teamASide)}, {teamMark("B", match.teamASide)} 쪽이{" "}
               {teamName("B", teamASide)}이 돼요.
             </p>
           )}

@@ -51,7 +51,7 @@ for (const [width, height] of [[360, 780], [390, 844], [768, 1024], [1440, 900]]
     await shot(page, `records-${width}`);
 
     await page.goto(`/#/m/${matches[0].id}`);
-    await expectTiers(page.locator(".lane-rows li.row"), 10, ranked, "경기 상세");
+    await expectTiers(page.locator(".lane-rows .row"), 10, ranked, "경기 상세");
     await shot(page, `detail-${width}`);
 
     await page.goto(`/#/p/${participants.find((p: { name: string }) => p.name === "움직01").id}`);

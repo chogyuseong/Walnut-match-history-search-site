@@ -211,3 +211,14 @@ test("올랜덤 + 서포터 공평하게 → 시작 → 결과 → 다음 준비
   await expect(dialog).toHaveCount(0);
   await expect(page.getByText(/서폿 \d회/)).toHaveCount(0);
 });
+
+test("편성을 바꾼 알림은 다른 화면으로 가면 사라진다", async ({ page }) => {
+  await openPrep(page, "e2e-notice");
+  const toast = page.locator(".toast");
+  await page.getByRole("region", { name: "섞기", exact: true }).getByRole("button", { name: "진영 바꾸기" }).click();
+  await expect(toast).toContainText("맞바꿨어요");
+  await page.getByRole("navigation", { name: "주 메뉴" }).getByRole("button", { name: "기록" }).click();
+  await expect(page.getByRole("heading", { name: "기록", level: 1 })).toBeVisible();
+  // 알림은 그냥 둬도 4초 뒤 사라지므로 그보다 훨씬 짧게 기다린다.
+  await expect(toast).toHaveCount(0, { timeout: 1000 });
+});

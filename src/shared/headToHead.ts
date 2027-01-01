@@ -206,10 +206,11 @@ export function laneRivalSummary(rivals: readonly LaneRival[], min = LANE_RIVAL_
     if (inLine.length === 0) return [];
     const eligible = inLine.filter((r) => r.games >= min);
     const rate = (r: LaneRival) => r.wins / r.games;
-    // "어려운" 상대는 내가 지는 쪽(50% 미만)에서만, "쉬운" 상대는 이기는 쪽(50% 이상)에서만 고른다.
+    // "어려운" 상대는 내가 지는 쪽(50% 미만)에서만, "쉬운" 상대는 이기는 쪽(50% 초과)에서만 고른다.
+    // 정확히 반반인 상대는 어느 쪽도 아니다.
     // 그냥 최저·최고로 고르면 67% 이기는 상대가 "가장 어려운"으로 나온다.
     const hardest = [...eligible].filter((r) => rate(r) < 0.5).sort((a, b) => rate(a) - rate(b) || b.games - a.games)[0] ?? null;
-    const easiest = [...eligible].filter((r) => rate(r) >= 0.5).sort((a, b) => rate(b) - rate(a) || b.games - a.games)[0] ?? null;
+    const easiest = [...eligible].filter((r) => rate(r) > 0.5).sort((a, b) => rate(b) - rate(a) || b.games - a.games)[0] ?? null;
     return [{ position, hardest, easiest }];
   });
 }
