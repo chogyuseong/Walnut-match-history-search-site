@@ -327,9 +327,9 @@ test("두 사람 비교: 개인 통계·검색에서 들어가고 조회 링크�
 test("홈 요약과 결과 이미지(PNG)", async ({ page }, testInfo) => {
   await seed(page);
   await page.goto("/#/");
-  // 운영 흐름은 위에 그대로, 아래에 랭킹 상위·요즘 흐름.
+  // 운영 흐름은 위에 그대로, 아래에 승률 상위·요즘 흐름.
   await expect(page.getByRole("heading", { name: "오늘의 결과 · 11경기 확정" })).toBeVisible();
-  const top = page.getByRole("region", { name: "랭킹 상위" }).getByRole("listitem");
+  const top = page.getByRole("region", { name: "승률 상위" }).getByRole("listitem");
   await expect(top).toHaveCount(5);
   await expect(top.first()).toContainText("선수02");
   const flow = page.getByRole("region", { name: "요즘 흐름" });

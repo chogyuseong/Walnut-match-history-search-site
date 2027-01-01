@@ -207,14 +207,22 @@ export function AccountControl() {
 /**
  * 로그인해야 쓰는 화면에 로그인하지 않고 들어왔을 때. 로그인하면 같은 주소이므로 그 화면이 그대로 열린다
  * (카카오·Google 로그인도 누른 순간의 주소로 돌아온다).
+ * records: 기록을 보는 화면(App.tsx RECORD_PAGES). 쓰던 사람이 새 기기에서 기록이 사라졌다고 오해하지 않게 로그인하면
+ * 보인다고 적고, 처음 온 사람은 예시 모임으로 보낸다.
  */
-export function LoginRequired(props: { title: string }) {
+export function LoginRequired(props: { title: string; records?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="screen">
       <h1>{props.title}</h1>
-      <p className="note">이 화면은 로그인이 필요해요. 로그인하면 이 화면이 바로 열려요.</p>
-      <p className="hint">팀 짜기와 팀 매칭 복사는 로그인 없이 돼요.</p>
+      {props.records ? (
+        <p className="note">로그인하면 모임 기록이 보여요.</p>
+      ) : (
+        <>
+          <p className="note">이 화면은 로그인이 필요해요. 로그인하면 이 화면이 바로 열려요.</p>
+          <p className="hint">팀 짜기와 팀 매칭 복사는 로그인 없이 돼요.</p>
+        </>
+      )}
       <div className="button-row">
         <button
           type="button"
@@ -225,9 +233,15 @@ export function LoginRequired(props: { title: string }) {
         >
           로그인하고 계속
         </button>
-        <button type="button" className="secondary" onClick={() => go("/")}>
-          오늘로 가기
-        </button>
+        {props.records ? (
+          <button type="button" className="secondary" onClick={() => go("/demo")}>
+            예시 모임 보기
+          </button>
+        ) : (
+          <button type="button" className="secondary" onClick={() => go("/")}>
+            오늘로 가기
+          </button>
+        )}
       </div>
       {open && (
         <Suspense fallback={null}>

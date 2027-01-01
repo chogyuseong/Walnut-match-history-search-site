@@ -83,7 +83,7 @@ test.describe("처음 온 방문자 (390px)", () => {
     await noHorizontalOverflow(page, "예시 그래프 근거 경기");
     await fairRemark.locator(".evidence-rows button").first().click();
     await expect(page).toHaveURL(/#\/demo\/d\/[^/]+$/);
-    await expect(page.getByRole("heading", { name: /^\d+경기$/, level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^\d+경기 · (블루|레드)팀 승$/, level: 1 })).toBeVisible();
 
     // 시즌 요약
     await page.goto("/#/demo/season/demo-season1");
@@ -149,12 +149,22 @@ test("1440px: 소개와 예시 모임이 넘치지 않는다", async ({ page }) 
   await noHorizontalOverflow(page, "예시 기록 1440");
 });
 
-test("예시 요약의 '랭킹 전체'는 전체 범위로 열리고, 없는 사람·경기는 제목과 돌아갈 버튼을 보인다", async ({ page }) => {
+test("경기 상세는 첫 화면에서 이긴 팀을 글자로 알려 준다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#/demo/d/demo-m0110");
+  await expect(page.getByRole("heading", { name: "110경기 · 블루팀 승", level: 1 })).toBeInViewport();
+  await expect(page.getByRole("region", { name: "블루팀" }).getByRole("heading")).toContainText("승리");
+  await expect(page.getByRole("region", { name: "레드팀" }).getByRole("heading")).toContainText("패배");
+  await expect(page.getByText("승리 팀: 블루팀")).toBeVisible();
+  await noHorizontalOverflow(page, "예시 경기 상세 390");
+});
+
+test("예시 요약의 '승률 순위 전체'는 전체 범위로 열리고, 없는 사람·경기는 제목과 돌아갈 버튼을 보인다", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/#/demo");
   const topFive = page.locator(".dash-rank-list .rank-person");
   const firstOnSummary = await topFive.first().textContent();
-  await page.getByRole("button", { name: "랭킹 전체" }).click();
+  await page.getByRole("button", { name: "승률 순위 전체" }).click();
   // 예시 모임에는 "오늘" 경기가 있어 범위를 적지 않으면 오늘로 열렸다(2026-11-26 QA-10).
   await expect(page).toHaveURL(/#\/demo\/records\?scope=all/);
   await expect(page.locator(".scope-basis")).toContainText("전체 누적");

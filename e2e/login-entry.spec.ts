@@ -145,6 +145,43 @@ test.describe("상단 바 로그인 (390px)", () => {
     await expect(page.getByLabel("구글 시트 주소")).toBeVisible();
     await expect(page.getByText("이 화면은 로그인이 필요해요.")).toHaveCount(0);
   });
+
+  test("로그인 전 기록 화면들은 '기록이 없어요'가 아니라 로그인 안내와 예시 모임을 보여 준다", async ({ page }) => {
+    const notice = page.getByText("로그인하면 모임 기록이 보여요.");
+    for (const [path, title] of [
+      ["records", "기록"],
+      ["ranking", "MMR 랭킹"],
+      ["graphs", "그래프 분석"],
+      ["search", "전적 검색"],
+      ["season", "시즌 요약"],
+      ["compare", "두 사람 비교"],
+      ["p/someone", "개인 통계"],
+    ] as const) {
+      await page.goto(`/#/${path}`);
+      await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+      await expect(notice).toBeVisible();
+      await expect(page.getByText(/기록이 없어요|확정 경기가 쌓이면/)).toHaveCount(0);
+      await noHorizontalOverflow(page);
+    }
+    await page.getByRole("button", { name: "예시 모임 보기" }).click();
+    await expect(page).toHaveURL(/#\/demo$/);
+
+    // 로그인했는데 정말 기록이 없으면 원래 문구다. 계정 정보를 받는 동안에도 로그인 안내가 비치지 않는다.
+    await page.goto("/#/records");
+    await page.getByRole("button", { name: "로그인하고 계속" }).click();
+    await fakeLogin(page, uniqueUser());
+    await expect(page.getByText("아직 기록이 없어요.")).toBeVisible();
+    await expect(notice).toHaveCount(0);
+    await page.route("**/api/me", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await route.continue();
+    });
+    await page.reload();
+    await expect(page.getByText("불러오는 중…").first()).toBeVisible();
+    await expect(notice).toHaveCount(0);
+    await expect(page.getByText("아직 기록이 없어요.")).toBeVisible();
+    await expect(notice).toHaveCount(0);
+  });
 });
 
 test.describe("상단 바 배치", () => {

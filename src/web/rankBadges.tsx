@@ -208,7 +208,7 @@ export function StandingNote(props: {
   standing: ShownStanding | undefined;
   placementGames: number;
   compact?: boolean;
-  /** 목록 머리에 "누적 기준"을 이미 한 번 적었으면 줄마다 되풀이하지 않는다(요약 화면 랭킹 상위). */
+  /** 목록 머리에 "누적 기준"을 이미 한 번 적었으면 줄마다 되풀이하지 않는다(요약 화면 승률 상위). */
   basisInHeading?: boolean;
 }) {
   const s = props.standing ?? { games: 0, wins: 0, losses: 0, done: false, title: null, grade: null };

@@ -49,7 +49,7 @@ for (const [width, height] of [[360, 780], [390, 844], [768, 1024], [1440, 900]]
     const guest: Page = await context.newPage();
     const nav = guest.getByRole("navigation", { name: "조회 메뉴" });
     const mine = guest.getByRole("region", { name: "내 자리" });
-    const top = guest.getByRole("region", { name: "랭킹 상위" });
+    const top = guest.getByRole("region", { name: "승률 상위" });
     const look = async (state: string) => {
       await expect(nav.getByRole("button")).toHaveText(["현재 경기", "요약", "검색", "기록", "랭킹", "챔피언"]);
       await expect(nav.getByRole("button", { name: "현재 경기" })).toHaveAttribute("aria-current", "page");

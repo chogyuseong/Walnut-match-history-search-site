@@ -34,7 +34,7 @@ function DashboardEmpty() {
       <h2>기록이 쌓이면 여기에</h2>
       <ul className="dash-empty-list">
         <li>최근 경기 5개 — 양 팀 명단과 이긴 팀</li>
-        <li>랭킹 상위 5명 — 배치를 마친 사람 먼저</li>
+        <li>승률 상위 5명 — 배치를 마친 사람 먼저</li>
         <li>요즘 흐름 — 3연승 이상 이어가는 사람, 최근 10경기 승률</li>
       </ul>
       <p className="hint">경기 결과를 저장하면 바로 채워져요.</p>
@@ -48,18 +48,18 @@ const TOP_PEOPLE = 5;
 /** 이전 경기 표의 초상화 폭(px). 경기 카드와 같은 크기다. */
 const TABLE_PORTRAIT_SIZE = 24;
 /**
- * "기록 전체 보기"·"랭킹 전체"가 여는 기록 화면의 범위. 이 요약은 전체 누적이라 범위를 꼭 적는다.
+ * "기록 전체 보기"·"승률 순위 전체"가 여는 기록 화면의 범위. 이 요약은 전체 누적이라 범위를 꼭 적는다.
  * 빼면 기록 화면은 오늘 경기가 있는 날 "오늘"로 열려 위 목록과 다른 사람·순서가 나온다(recordsView.tsx readRecordsView).
  */
 const ALL_RECORDS_QUERY = "?scope=all";
 
 /**
- * 홈 아래쪽 요약: 최근 경기 5개, 랭킹 상위 5명(전체 누적), 요즘 흐름(연승 중·최근 10경기 승률).
+ * 홈 아래쪽 요약: 최근 경기 5개, 승률 상위 5명(전체 누적), 요즘 흐름(연승 중·최근 10경기 승률).
  * 운영자 홈과 모임 링크의 요약 화면이 같이 쓴다. 확정 경기가 없으면 안내 한 줄만 낸다.
  * 요약 탭(headline)에서는 가장 최근 확정 경기를 전광판(MatchScoreboard)으로 크게 올리고 나머지를 "이전 경기"로 둔다.
  * 운영자 홈은 위에 오늘의 결과가 따로 있어 전광판을 두지 않는다.
  * PC(1200px 이상)는 2단: 왼쪽 넓은 단(.dash-main)에 전광판과 이전 경기 표(한 경기 한 줄), 오른쪽 좁은 단(.dash-grid)에
- * 랭킹 상위·요즘 흐름. 좁은 화면은 한 단으로 쌓고 이전 경기는 경기 카드 모양이다(표의 다섯 명 칸이 들어갈 폭이 없다).
+ * 승률 상위·요즘 흐름. 좁은 화면은 한 단으로 쌓고 이전 경기는 경기 카드 모양이다(표의 다섯 명 칸이 들어갈 폭이 없다).
  */
 export function Dashboard(props: {
   snapshot: Snapshot;
@@ -168,11 +168,12 @@ export function Dashboard(props: {
       </div>
 
       <div className="dash-grid">
-        <section aria-label="랭킹 상위">
+        {/* MMR 랭킹 화면의 1위와 다를 수 있어 제목에 승률 순서라고 밝힌다. */}
+        <section aria-label="승률 상위">
           <div className="section-head">
-            <h2>랭킹 상위 {top.length}명 (전체)</h2>
+            <h2>승률 상위 {top.length}명 (전체)</h2>
             <button type="button" className="link" onClick={() => props.openRanking(ALL_RECORDS_QUERY)}>
-              랭킹 전체
+              승률 순위 전체
             </button>
           </div>
           <p className="sub-head">칭호와 배치는 누적 기준</p>

@@ -130,7 +130,7 @@ export function MyCard(props: {
 
 const TOP_SHOWN = 3;
 
-/** 경기가 없을 때 명단 아래에 두는 순위 맛보기. 순서는 요약 화면의 "랭킹 상위 5명"과 같다(누적 승률). */
+/** 경기가 없을 때 명단 아래에 두는 순위 맛보기. 순서는 요약 화면의 "승률 상위 5명"과 같다(누적 승률). */
 export function TopPlayers(props: { snapshot: Snapshot; base: string }) {
   const { snapshot, base } = props;
   const top = useMemo(
@@ -140,9 +140,9 @@ export function TopPlayers(props: { snapshot: Snapshot; base: string }) {
   if (top.length === 0) return null;
   const tiers = playerTiersOf(snapshot);
   return (
-    <section aria-label="랭킹 상위">
+    <section aria-label="승률 상위">
       <div className="section-head">
-        <h2>랭킹 상위 {top.length}명 (전체)</h2>
+        <h2>승률 상위 {top.length}명 (전체)</h2>
         <button type="button" className="link" onClick={() => go(`${base}/home`)}>
           요약 보기
         </button>

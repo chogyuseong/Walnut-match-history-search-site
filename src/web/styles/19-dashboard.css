@@ -1,4 +1,4 @@
-/* 요약(Dashboard.tsx)의 전광판, 랭킹 상위·요즘 흐름, 위쪽 지표 띠. 첫 화면 용량 예산을 지키려고 styles.css가 아니라 Dashboard.tsx가
+/* 요약(Dashboard.tsx)의 전광판, 승률 상위·요즘 흐름, 위쪽 지표 띠. 첫 화면 용량 예산을 지키려고 styles.css가 아니라 Dashboard.tsx가
    가져온다. 배치(두 단, 순서)는 12-records-dashboard-champions.css에 있다. */
 /* 요약의 목록: 구역마다 패널 하나이고, 안의 줄은 상자 없이 손을 올렸을 때만 면이 깔린다.
    줄을 패널 안쪽 여백(--space-3)만큼만 들여서 문양이 제목과 거의 같은 왼쪽 선에 선다. */

@@ -474,6 +474,12 @@ function LoadFailed() {
 /** 기록(스냅숏)이 있어야 그릴 수 있는 화면. */
 const NEEDS_SNAPSHOT = new Set(["records", "m", "graphs", "ranking", "champions", "p", "compare", "search", "group", "merge", "backfill", "priority", "season", "dates"]);
 
+/**
+ * 로그인 전에 열면 "기록이 없어요" 대신 로그인 안내를 보여 줄 기록 화면. 제목은 PAGE_TITLE을 쓴다.
+ * 경기 상세(m)는 따로 안내하고, champions는 기록이 없으면 오늘 화면을 보여 주므로 넣지 않는다.
+ */
+const RECORD_PAGES = new Set(["records", "ranking", "graphs", "search", "season", "compare", "p"]);
+
 function OperatorScreen(props: { route: string[] }) {
   const app = useAppValue();
   const [page, id] = props.route;
@@ -495,6 +501,10 @@ function OperatorScreen(props: { route: string[] }) {
   if (page !== undefined && page in LOGIN_ONLY && !app.me?.accountId) {
     if (!app.me && app.loadError) return <LoadFailed />;
     return <LoginRequired title={LOGIN_ONLY[page]!} />;
+  }
+  // 계정 정보를 받은 뒤에만 이 부품을 그리므로(App의 app.ready) 로그인한 사람에게 안내가 잠깐 비치지 않는다.
+  if (page !== undefined && RECORD_PAGES.has(page) && !app.snapshot && !app.me?.accountId) {
+    return <LoginRequired title={PAGE_TITLE[page]!} records />;
   }
   // 사이트 운영자 현황. 사이트 운영자가 아니면 없는 화면처럼 첫 화면을 보여 준다(메뉴에도 없다).
   if (page === "admin" && app.me?.siteAdmin) return <SiteAdmin />;

@@ -245,7 +245,7 @@ export function Records(props: {
       {/* 위 기준 줄과 같은 범위로 센다. 전체 snapshot을 넘기면 '오늘'을 골라도 누적 승률·참가자가 나왔다. */}
       <KpiStrip snapshot={scopedSnapshot} hideGames />
 
-      <section className="rec-matches" aria-label="경기 목록">
+      <section className={filtering ? "rec-matches filtered" : "rec-matches"} aria-label="경기 목록">
         <h2>
           {/* 확정·미입력·제외 경기 수는 위 기준 줄(ScopeBasis)에 있다. 여기 다시 쓰면 같은 숫자가 두 번 보인다. */}
           {scope.kind === "today" ? "오늘의 결과" : `${scopeLabel} 경기`}

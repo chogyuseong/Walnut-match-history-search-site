@@ -30,6 +30,7 @@ import {
   knownSideOf,
   nameMap,
   POSITION_LABEL,
+  resultLine,
   SIDE_LABEL,
   STATE_LABEL,
   teamName,
@@ -318,8 +319,11 @@ export function MatchDetail(props: {
     <div className="screen">
       <header className="screen-head">
         <BackLink label="← 기록" fallback={props.back} />
-        <h1>{match.matchNo}경기</h1>
-        <span className="badge">{STATE_LABEL[match.state]}</span>
+        {/* 확정된 경기는 이긴 팀이 가장 먼저 궁금한 것이라 상태 배지 대신 제목에 적는다(Member.tsx·Viewer.tsx 제목과 같은 꼴). */}
+        <h1>
+          {match.matchNo}경기{match.state === "confirmed" && ` · ${resultLine(match)}`}
+        </h1>
+        {match.state !== "confirmed" && <span className="badge">{STATE_LABEL[match.state]}</span>}
       </header>
 
       <p className="hint">
