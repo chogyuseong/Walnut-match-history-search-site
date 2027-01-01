@@ -6,7 +6,7 @@ import { formatDate, formatRange, formatTime } from "../../format";
 import { Help } from "../../screenKit";
 import { Dialog, ErrorNote } from "../../ui";
 import { go } from "../../useApp";
-import type { ImportBatchView } from "../../../shared/types";
+import type { ImportBatchView, SeasonView } from "../../../shared/types";
 import type { GroupKit } from "./kit";
 
 /** 지난 경기 한 건·표·구글 시트·기존 사이트에서 기록을 넣는 화면으로 가는 버튼들. 두 구역을 이어서 돌려준다. */
@@ -207,12 +207,17 @@ export function ImportBatchesSection({ kit }: { kit: GroupKit }) {
 
 const EMPTY_SEASON = { name: "", startsOn: "", endsOn: "" };
 
-/** 시즌 목록·지우기·만들기. 시즌은 기록을 날짜로 나눠 보는 필터일 뿐이라 지워도 경기는 그대로다. */
+/**
+ * 시즌 목록·지우기·만들기. 시즌은 기록을 날짜로 나눠 보는 필터일 뿐이라 지워도 경기는 그대로다.
+ * 지우기에는 되돌리기가 없고 모두의 화면에서 그 시즌이 사라져 확인 창을 거친다.
+ */
 export function SeasonsSection({ kit }: { kit: GroupKit }) {
   const { snapshot, gid, busy } = kit;
   const [seasonForm, setSeasonForm] = useState(EMPTY_SEASON);
   // 시즌 만들기 요청 ID: 같은 내용을 다시 보내면(응답을 못 받은 뒤 재시도) 같은 값을 쓴다. 성공하면 비운다.
   const seasonRequest = useRef<{ id: string; key: string } | null>(null);
+  // 지우기를 확인받는 시즌.
+  const [deleting, setDeleting] = useState<SeasonView | null>(null);
   return (
     <section aria-label="시즌">
       <h2>시즌</h2>
@@ -233,13 +238,10 @@ export function SeasonsSection({ kit }: { kit: GroupKit }) {
                 type="button"
                 className="link"
                 disabled={busy}
-                onClick={() =>
-                  void kit.run(
-                    () => mutate(`/api/groups/${gid}/seasons/${s.id}`, { requestId: newRequestId() }, "DELETE"),
-                    `'${s.name}' 시즌을 지웠어요. 경기 기록은 그대로예요.`,
-                    "seasons",
-                  )
-                }
+                onClick={() => {
+                  kit.clearError();
+                  setDeleting(s);
+                }}
               >
                 지우기
               </button>
@@ -299,7 +301,40 @@ export function SeasonsSection({ kit }: { kit: GroupKit }) {
           시즌 만들기
         </button>
       </form>
-      {kit.placeError("seasons")}
+      {!deleting && kit.placeError("seasons")}
+      {deleting && (
+        <Dialog title="시즌 지우기" onClose={() => setDeleting(null)}>
+          <p>
+            '{deleting.name}' 시즌을 지워요. 경기 기록은 그대로지만 이 시즌의 순위와 시상은 볼 수 없어요. 되돌리려면 이름과
+            날짜를 다시 넣어 만들어야 해요.
+          </p>
+          <p className="hint">{formatRange(deleting.startsOn, deleting.endsOn, snapshot.group.timezone)}</p>
+          <ErrorNote error={kit.error} />
+          <div className="button-row">
+            <button
+              type="button"
+              className="danger"
+              disabled={busy}
+              onClick={() => {
+                void kit
+                  .run(
+                    () => mutate(`/api/groups/${gid}/seasons/${deleting.id}`, { requestId: newRequestId() }, "DELETE"),
+                    `'${deleting.name}' 시즌을 지웠어요. 경기 기록은 그대로예요.`,
+                    "seasons",
+                  )
+                  .then((ok) => {
+                    if (ok) setDeleting(null);
+                  });
+              }}
+            >
+              시즌 지우기
+            </button>
+            <button type="button" className="secondary" disabled={busy} onClick={() => setDeleting(null)}>
+              취소
+            </button>
+          </div>
+        </Dialog>
+      )}
     </section>
   );
 }

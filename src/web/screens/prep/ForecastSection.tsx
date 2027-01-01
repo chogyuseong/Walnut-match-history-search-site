@@ -22,7 +22,7 @@ import { priorityLabel } from "../../../shared/priority";
 import { shownRating } from "../../../shared/rating";
 import { ratePercent } from "../../../shared/stats";
 import type { Team } from "../../../shared/types";
-import { BALANCED_MMR_GAP, CALIBRATION_PRIOR_GAMES, UPSET_MMR_GAP } from "../../../shared/upset";
+import { BALANCED_MMR_GAP, CALIBRATION_PRIOR_GAMES, SIDE_EDGE_MIN_GAMES, UPSET_MMR_GAP } from "../../../shared/upset";
 import { POSITION_LABEL } from "../../format";
 import { Help, InfoTip } from "../../screenKit";
 import { rise } from "../../motionParts";
@@ -90,7 +90,8 @@ export function ForecastSection(props: {
               </span>
               <span className="tip-desc">
                 팀을 티어로 맞춰 짜는 모임은 MMR 차만으로 낸 확률이 실제보다 한쪽으로 쏠려서, 이 모임 지난 경기의 예상과
-                실제 결과를 견줘 쏠림을 줄이고 블루·레드 진영 차이를 더해 보정해요. 지난 경기가 쌓일수록 더 보정해요.
+                실제 결과를 견줘 쏠림을 줄이고 블루·레드 진영 차이를 더해 보정해요. 지난 경기가 쌓일수록 더 보정하고, 진영 차이는 진영을 아는
+                경기가 {SIDE_EDGE_MIN_GAMES}경기 쌓인 뒤부터 넣어요.
               </span>
             </span>
             <span className="tip-group">
@@ -141,10 +142,10 @@ export function ForecastSection(props: {
         {/* 실제 경기가 가상 경기(upset.ts CALIBRATION_PRIOR_GAMES)보다 적으면 보정이 절반도 안 들어간다. */}
         {forecast.calibration.games < CALIBRATION_PRIOR_GAMES && "(기록이 적어 조금만 보정)"}
         {/* 가져온 기록은 진영을 몰라 진영 차이에는 쓰이지 않는다. 전체 경기 수만 적으면 그만큼 믿을 만한 값으로 읽힌다. */}
-        {forecast.calibration.sideGames < forecast.calibration.games &&
-          (forecast.calibration.sideGames === 0
-            ? " · 진영을 아는 경기가 없어 진영 차이는 넣지 않음"
-            : ` · 진영 차이는 진영을 아는 ${forecast.calibration.sideGames}경기로만 계산`)}
+        {forecast.calibration.sideGames < SIDE_EDGE_MIN_GAMES
+          ? ` · 진영 차이는 아직 넣지 않음(진영을 아는 경기 ${forecast.calibration.sideGames}/${SIDE_EDGE_MIN_GAMES})`
+          : forecast.calibration.sideGames < forecast.calibration.games &&
+            ` · 진영 차이는 진영을 아는 ${forecast.calibration.sideGames}경기로만 계산`}
       </p>
       {props.splitRanks && splitRanksTell(props.splitRanks) && <p className="hint">{splitRanksText(props.splitRanks)}</p>}
 

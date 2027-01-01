@@ -2,7 +2,7 @@
 // 주소 이름 표는 아래 "보기 조건 ↔ 주소" 주석에 있다. 이미 공유된 링크가 있으니 이름을 바꾸지 않는다.
 import { useMemo } from "react";
 import type { MatchFilter, RankingSort, WinnerSideFilter } from "../../shared/insights";
-import { matchesInScope, type Scope } from "../../shared/stats";
+import { latestDay, type Scope } from "../../shared/stats";
 import { POSITIONS, type MatchView, type Position, type Snapshot } from "../../shared/types";
 import { POSITION_LABEL } from "../format";
 import { PersonCombobox } from "../personCombobox";
@@ -198,7 +198,7 @@ function pickOne<T extends string>(value: string | null, allowed: readonly (T | 
 
 /**
  * 주소 조건 → 보기 조건. 손으로 고친 주소나 지워진 사람·시즌이 있어도 화면이 깨지지 않게 모르는 값은 기본값으로 둔다.
- * 범위가 주소에 없으면 예전처럼 최근 세션에 경기가 있을 때만 "오늘", 아니면 전체로 연다.
+ * 범위가 주소에 없으면 오늘 모임에 경기가 있을 때만 "오늘", 아니면 전체로 연다(지난 모임 몇 경기보다 누적 기록을 찾을 때가 많다).
  * 주의:
  * - 합치기로 사라진 사람 ID는 participants에 없어서 조건에서 빠진다(남은 사람으로 바꿔 주지는 않는다).
  * - 라인·승패는 기준인 사람이 있을 때만 뜻이 있어(MatchFilter 주석) 사람이 없으면 버린다.
@@ -210,7 +210,7 @@ export function readRecordsView(snapshot: Snapshot): RecordsView {
   const people = [...new Set((params.get("who") ?? "").split(",").filter((id) => known.has(id)))];
   const scope =
     scopeFromParam(params.get("scope"), snapshot) ??
-    (matchesInScope(snapshot, { kind: "today" }).length > 0 ? { kind: "today" } : { kind: "all" });
+    (latestDay(snapshot)?.isToday ? { kind: "today" } : { kind: "all" });
   const shown = Number(params.get("n"));
   return {
     scope,

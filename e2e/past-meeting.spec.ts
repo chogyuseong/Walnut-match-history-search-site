@@ -71,7 +71,7 @@ for (const width of [375, 1366]) {
     await page.goto("/#/");
     await expect(now.getByRole("heading")).toHaveText("오늘 2경기 확정");
     await expect(now.getByRole("button", { name: "2경기에서 이어 다음 경기 준비" })).toHaveClass(/primary/);
-    await page.goto("/#/records?scope=today");
+    await page.goto("/#/records");
     await expect(page.locator(".scope-basis")).toContainText("오늘 · 확정 2경기");
     await expect(page.getByRole("heading", { name: "오늘의 결과" })).toBeVisible();
 
@@ -98,7 +98,12 @@ for (const width of [375, 1366]) {
     await expect(page.getByRole("dialog", { name: "지난 모임 결과 이미지" }).getByRole("img")).toBeVisible({ timeout: 20_000 });
     await page.keyboard.press("Escape");
 
+    // 범위를 적지 않고 열면 지난 모임이 아니라 전체 기록이다.
+    await page.goto("/#/records");
+    await expect(page.locator(".scope-basis")).toContainText("전체 누적 · 확정 2경기");
+
     await page.goto("/#/records?scope=today");
+    await page.reload();
     const scope = page.getByRole("group", { name: "범위" }).getByRole("button", { name: /^지난 모임/ });
     await expect(scope).toHaveAttribute("aria-pressed", "true");
     await expect(scope).toHaveText(`지난 모임 · ${date}`);

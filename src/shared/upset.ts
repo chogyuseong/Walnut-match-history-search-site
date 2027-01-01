@@ -27,8 +27,10 @@ import type { MatchView, Side, Team } from "./types";
  *   - b(blueEdge): 블루 진영 몫(로짓 단위). s는 팀 A가 블루면 +1, 레드면 −1, 진영을 모르면 0.
  * 맞춤은 모임 전체 기록으로 한 번 하고 모든 경기에 같은 a·b를 쓴다. 그래서 지난 경기의 표시 %에는 그 뒤 경기로 배운 a·b가
  * 섞인다(미래 정보). 경기 상세에 "지금 기록으로 다시 계산한 값"이라고 적는 까닭이다. 판정은 a·b를 쓰지 않으므로 이 영향이 없다.
- * 경기 수 문턱은 없다: 가상 경기 벌점이 a를 1, b를 0 쪽으로 당겨서 기록이 적으면 저절로 조금만 보정되고 쌓일수록 실제 쪽으로
+ * a에는 경기 수 문턱이 없다: 가상 경기 벌점이 a를 1, b를 0 쪽으로 당겨서 기록이 적으면 저절로 조금만 보정되고 쌓일수록 실제 쪽으로
  * 옮겨 간다. 예전처럼 50경기에서 갑자기 켜면 그 한 경기로 모든 %가 한꺼번에 바뀌었다.
+ * b에는 문턱이 있다(SIDE_EDGE_MIN_GAMES). 가져온 기록은 진영을 몰라 경기가 수백 판이어도 진영을 아는 것은 몇 판뿐일 수 있고,
+ * 그 몇 판의 운이 모든 편성의 %에 들어간다. 문턱을 넘는 경기에서 %가 조금 움직이는 것은 받아들였다.
  */
 
 /**
@@ -58,6 +60,8 @@ export const FAIRNESS_OK = 0.4;
  * 키우면 경기가 적은 모임의 a·b가 덜 움직이고(원래 예상에 가깝게), 줄이면 몇 판의 운에도 크게 흔들린다.
  */
 export const CALIBRATION_PRIOR_GAMES = 30;
+/** 진영을 아는 경기가 이만큼 쌓여야 블루 진영 몫(b)을 넣는다. 그 전에는 0이다. 낮추면 몇 판의 운이 모든 예상에 섞인다. */
+export const SIDE_EDGE_MIN_GAMES = 30;
 /** 반반 경기 한 판이 주는 정보 p(1 − p)(p = 0.5). 가상 경기 n판의 벌점 무게 = n × 이 값. */
 const INFO_PER_EVEN_GAME = 0.25;
 /** 뉴턴법 반복 상한과 멈추는 걸음 크기(로짓 단위). 벌점이 있어 대개 다섯 번 안에 멈춘다. */
@@ -72,7 +76,7 @@ export interface ExpectationCalibration {
   blueEdge: number;
   /** 맞춤 재료로 쓴 판정 가능 경기 수. 0이면 a = 1, b = 0(원래 예상 그대로)이다. */
   games: number;
-  /** 그중 진영을 아는 경기 수. blueEdge는 이 경기들로만 정해진다. */
+  /** 그중 진영을 아는 경기 수. blueEdge는 이 경기들로만 정해지고, SIDE_EDGE_MIN_GAMES보다 적으면 0이다. */
   sideGames: number;
 }
 
@@ -97,7 +101,9 @@ const blueSign = (side: Side | null) => (side === "blue" ? 1 : side === "red" ? 
 export function fitExpectationCalibration(samples: readonly CalibrationSample[]): ExpectationCalibration {
   if (samples.length === 0) return UNCALIBRATED;
   const logits = samples.map((s) => logit(s.expectedA));
-  const sides = samples.map((s) => blueSign(s.teamASide));
+  const sideGames = samples.filter((s) => blueSign(s.teamASide) !== 0).length;
+  // 문턱 전에는 모든 경기를 진영 미상으로 보고 푼다. 그러면 b는 0에 머물고 a만 맞춰진다.
+  const sides = samples.map((s) => (sideGames < SIDE_EDGE_MIN_GAMES ? 0 : blueSign(s.teamASide)));
   const aWon = samples.map((s) => (s.winnerTeam === "A" ? 1 : 0));
   const prior = CALIBRATION_PRIOR_GAMES * INFO_PER_EVEN_GAME;
   // 예상이 모두 정확히 50%면 배율은 결과에 아무 영향이 없어 v가 0이 된다. 그때는 무게 1로 a를 1에 묶어 둔다.
@@ -129,7 +135,7 @@ export function fitExpectationCalibration(samples: readonly CalibrationSample[])
     blueEdge += stepB;
     if (Math.max(Math.abs(stepA), Math.abs(stepB)) < CALIBRATION_TOLERANCE) break;
   }
-  return { scale, blueEdge, games: samples.length, sideGames: sides.filter((s) => s !== 0).length };
+  return { scale, blueEdge, games: samples.length, sideGames };
 }
 
 /** 원래 예상(팀 A 승)을 보정한 값. a = 1, b = 0이면 로짓을 오가며 생기는 소수 오차 없이 원래 값을 그대로 돌려준다. */

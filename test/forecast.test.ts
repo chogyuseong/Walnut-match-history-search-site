@@ -13,6 +13,7 @@ import { POSITIONS, type MatchView, type Side, type Team } from "../src/shared/t
 import {
   calibrateExpectation,
   fitExpectationCalibration,
+  SIDE_EDGE_MIN_GAMES,
   UNCALIBRATED,
   type CalibrationSample,
   type ExpectationCalibration,
@@ -199,6 +200,19 @@ describe("예상 보정(upset.ts fitExpectationCalibration)", () => {
     const known = { expectedA: 0.5, teamASide: "blue", winnerTeam: "A" } as const;
     const c = fitExpectationCalibration([known, known, { ...known, teamASide: "unknown" }, { ...known, teamASide: null }]);
     expect(c).toMatchObject({ games: 4, sideGames: 2 });
+  });
+
+  it("진영을 아는 경기가 30경기가 되기 전에는 진영 몫을 넣지 않고, 배율은 그대로 맞춘다", () => {
+    // 가져온 기록(진영 미상) 200판에 블루가 늘 이긴 판을 더한다.
+    const imported = samples(200, Math.log(4), () => 0.5).map((s) => ({ ...s, teamASide: "unknown" as const }));
+    const blueWon = { expectedA: 0.5, teamASide: "blue", winnerTeam: "A" } as const;
+    const withKnown = (n: number) => fitExpectationCalibration([...imported, ...Array.from({ length: n }, () => blueWon)]);
+
+    const before = withKnown(SIDE_EDGE_MIN_GAMES - 1);
+    expect(before).toMatchObject({ blueEdge: 0, sideGames: SIDE_EDGE_MIN_GAMES - 1 });
+    expect(shown(0.5, "blue", before)).toBe(0.5);
+    expect(before.scale).toBeLessThan(0.6);
+    expect(withKnown(SIDE_EDGE_MIN_GAMES).blueEdge).toBeGreaterThan(0.3);
   });
 
   it("블루가 60% 이기는 기록이면 진영 몫 b가 드러난다", () => {

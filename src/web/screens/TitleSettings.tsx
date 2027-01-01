@@ -27,7 +27,7 @@ function toRows(bands: readonly TitleBand[]): Row[] {
 /**
  * 모임 탭의 칭호 설정. 저장하면 설정 전체를 새 설정 버전으로 남긴다(수정하지 않고 새 행).
  * 가장 낮은 구간은 항상 0%부터라 배치 완료자는 모두 칭호를 하나 받는다.
- * "칭호 쓰지 않기"는 빈 목록으로 저장하며 기본값으로 되돌아가지 않는다.
+ * "칭호 쓰지 않기"는 빈 목록으로 저장하며 기본값으로 되돌아가지 않는다. 모두의 칭호가 한 번에 사라져 확인 창을 거친다.
  */
 export function TitleSettings(props: {
   settings: Settings;
@@ -41,6 +41,7 @@ export function TitleSettings(props: {
   const bands = titleBandsOf(settings);
   const [rows, setRows] = useState<Row[] | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [turningOff, setTurningOff] = useState(false);
 
   function parsedRows(current: Row[]) {
     return parseTitleBands(
@@ -56,6 +57,7 @@ export function TitleSettings(props: {
     if (await props.onSave({ ...settings, titleBands: next }, done)) {
       setRows(null);
       setMessage(null);
+      setTurningOff(false);
     }
   }
 
@@ -96,12 +98,37 @@ export function TitleSettings(props: {
             type="button"
             className="link"
             disabled={props.busy}
-            onClick={() => void save([], "칭호를 쓰지 않기로 했어요.")}
+            onClick={() => setTurningOff(true)}
           >
             칭호 쓰지 않기
           </button>
         )}
       </div>
+
+      {turningOff && (
+        <Dialog title="칭호 쓰지 않기" onClose={() => setTurningOff(false)}>
+          <p>
+            모든 사람의 칭호가 모든 화면에서 사라져요.{" "}
+            {settings.titleBands === undefined
+              ? "'칭호 바꾸기'에서 저장하면 다시 쓸 수 있어요."
+              : "직접 정한 이름과 구간도 지워져서, 다시 쓰려면 '칭호 바꾸기'에서 새로 적어야 해요."}
+          </p>
+          <ErrorNote error={props.error} />
+          <div className="button-row">
+            <button
+              type="button"
+              className="danger"
+              disabled={props.busy}
+              onClick={() => void save([], "칭호를 쓰지 않기로 했어요.")}
+            >
+              칭호 쓰지 않기
+            </button>
+            <button type="button" className="secondary" disabled={props.busy} onClick={() => setTurningOff(false)}>
+              취소
+            </button>
+          </div>
+        </Dialog>
+      )}
 
       {rows && (
         <Dialog title="칭호 바꾸기" onClose={() => setRows(null)}>

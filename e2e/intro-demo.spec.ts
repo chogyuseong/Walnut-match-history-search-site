@@ -62,10 +62,13 @@ test.describe("처음 온 방문자 (390px)", () => {
     await expect(page.getByRole("region", { name: "경기 목록" })).toBeVisible();
     await noHorizontalOverflow(page, "예시 기록");
 
-    // 개인 통계: 랭킹 1위를 누른다.
+    // 예시 모임의 마지막 모임은 지난 날짜라 기록은 전체로 열린다. 지난 모임을 고르고 랭킹 1위를 누른다.
+    await expect(page.locator(".scope-basis")).toContainText("전체 누적");
+    await page.getByRole("group", { name: "범위" }).getByRole("button", { name: /^지난 모임/ }).click();
+    await expect(page.locator(".scope-basis")).toContainText("지난 모임");
     const firstName = (await ranking.getByRole("listitem").first().innerText()).trim().split(/\s+/)[1]!;
     await ranking.getByRole("listitem").first().getByRole("button").first().click();
-    // 기록 화면의 범위(예시 모임은 오늘 경기가 있어 "오늘")를 개인 통계로 넘긴다(2026-11-18).
+    // 기록 화면에서 고른 범위를 개인 통계로 넘긴다(2026-11-18).
     await expect(page).toHaveURL(/#\/demo\/p\/demo-p\d\d\?scope=today$/);
     await expect(page.getByRole("heading", { name: firstName, level: 1 })).toBeVisible();
     await noHorizontalOverflow(page, "예시 개인 통계");

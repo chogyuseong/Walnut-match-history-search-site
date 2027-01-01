@@ -16,6 +16,9 @@ export default defineConfig({
   build: {
     outDir: "../../dist/web",
     emptyOutDir: true,
+    // 지원하는 가장 오래된 브라우저. Vite 기본값과 같지만, 적어 두지 않으면 Vite를 올릴 때 조용히 높아진다.
+    // 문법만 맞춰 준다. 새 메서드는 바꿔 주지 않으므로 tsconfig.web.json의 lib(ES2022)와 eslint.config.js가 막는다.
+    target: ["chrome111", "edge111", "firefox114", "safari16.4", "ios16.4"],
     // 소스맵(.map)은 만들되 JS에 //# sourceMappingURL 주석을 넣지 않는다(브라우저가 찾지 않음). 오류 기록의 스택을
     // 원래 코드 위치로 되돌릴 때 dist/web/assets/*.map을 손으로 쓴다. 배포에는 올라가지 않는다(public/.assetsignore).
     sourcemap: "hidden",
