@@ -6,6 +6,7 @@ export const THEMES: readonly { value: Theme; label: string }[] = [
   { value: "light", label: "라이트" },
 ];
 
+/** 이름이나 값을 바꾸면 사용 안내 화면의 public/guide-theme.js도 함께 바꾼다. */
 const THEME_KEY = "naejeon.theme";
 const DEFAULT_THEME: Theme = "dark";
 /** 없앤 바이올렛 테마의 저장값(violet, 그 전 이름 deeplol). 남아 있으면 다크로 고쳐 쓴다.

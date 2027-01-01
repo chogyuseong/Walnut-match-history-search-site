@@ -49,6 +49,11 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
+    // 빌드를 거치지 않고 그대로 내보내는 정적 화면의 스크립트(guide-theme.js).
+    files: ["public/**/*.js"],
+    languageOptions: { globals: globals.browser },
+  },
+  {
     rules: {
       // 기존 코드가 응답 JSON 등에 any를 의도적으로 쓴다. 새로 늘지 않게 경고로만 본다.
       "@typescript-eslint/no-explicit-any": "warn",

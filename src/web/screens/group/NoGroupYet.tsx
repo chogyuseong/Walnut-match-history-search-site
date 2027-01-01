@@ -1,4 +1,4 @@
-import { CreateGroupButton } from "../../account";
+import { CreateGroupButton } from "../../createGroupButton";
 import { MembershipList } from "../../groupSwitcher";
 import { LocalAccountSettings } from "../../localAccountSettings";
 import { go, useAppValue } from "../../useApp";

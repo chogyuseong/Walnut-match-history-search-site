@@ -2,7 +2,8 @@
  * 사용 안내(/guide, public/guide.html) 전용 모양. 앱 styles.css는 빌드 때 이름에 해시가 붙어 정적 글에서 가리킬 수 없어
  * 따로 둔다. 값은 맨 위 CLAUDE.md 규칙(간격 4px 척도, 반경 12·20px, 강조색 골드 하나, 그라데이션·그림자 없음, 글자 크기
  * 단계)과 5절 색 표를 그대로 옮겼다. 앱 테마 색을 바꾸면 여기도 맞춘다.
- * 앱은 테마를 기기에 저장해 고르지만 이 글은 스크립트가 없어서 기기 설정(prefers-color-scheme)을 따른다. 기본은 앱과 같은 다크.
+ * 여기에는 다크 색만 있다. 라이트 색은 guide-light.css이고, 사이트에서 고른 테마를 따르되 고른 적이 없으면 기기 설정을
+ * 따른다(guide-theme.js).
  */
 :root {
   --bg: #131416;
@@ -18,23 +19,6 @@
   --primary-hover: #d9a23a;
   --primary-text: #131416;
   color-scheme: dark;
-}
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #f7f7f5;
-    --panel: #ffffff;
-    --button: #e8e8e3;
-    --button-hover: #dcdcd6;
-    --text: #17181a;
-    --text-secondary: #53555a;
-    --line: #e2e2dd;
-    --control-line: #72736f;
-    --accent: #8f6414;
-    --primary-bg: #9a6c12;
-    --primary-hover: #855c0e;
-    --primary-text: #ffffff;
-    color-scheme: light;
-  }
 }
 
 * {

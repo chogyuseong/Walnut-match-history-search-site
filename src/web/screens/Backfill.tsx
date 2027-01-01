@@ -14,7 +14,7 @@ import { mutate, newRequestId } from "../api";
 import { formatDate, formatTime, POSITION_LABEL, TEAM_MARK, winnerText } from "../format";
 import { ErrorNote } from "../ui";
 import { go, useAppValue } from "../useApp";
-import { CreateGroupButton } from "../account";
+import { CreateGroupButton } from "../createGroupButton";
 
 /** 모임 시간대의 지금 날짜·시각. 폼의 처음 값으로 쓴다. */
 function nowInZone(timeZone: string): { date: string; time: string } {

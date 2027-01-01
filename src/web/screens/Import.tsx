@@ -17,7 +17,7 @@ import { handOffPaste } from "../sheetHandoff";
 import { ImportAgainPicker } from "../importAgain";
 import { ErrorNote } from "../ui";
 import { go, useAppValue } from "../useApp";
-import { CreateGroupButton } from "../account";
+import { CreateGroupButton } from "../createGroupButton";
 import { prepareImport, sendImport, type ImportPlan } from "../importSave";
 
 /**

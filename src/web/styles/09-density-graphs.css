@@ -10,6 +10,8 @@
   .match-cards .mc-name:not(:disabled):hover,
   .match-cards .mc-name:not(:disabled):active {
     font-size: var(--text-body);
+    /* 본문 크기의 다섯 글자 이름(69px)이 74px 칸에 들어가게 좌우 여백을 뺀다. 이름은 가운데 정렬이라 옆 칸과 붙지 않는다. */
+    padding-inline: 0;
   }
   .match-cards .mc-roles {
     font-size: var(--text-label);

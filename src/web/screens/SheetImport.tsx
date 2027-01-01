@@ -20,7 +20,7 @@ import { ApiFailure, call } from "../api";
 import { takePastedText } from "../sheetHandoff";
 import { ImportProgress, prepareImport, sendImport, splitNameLinks, type ImportPlan } from "../importSave";
 import { go, useAppValue } from "../useApp";
-import { CreateGroupButton } from "../account";
+import { CreateGroupButton } from "../createGroupButton";
 import { ConfirmStep } from "./sheetImport/ConfirmStep";
 import { MappingStep } from "./sheetImport/MappingStep";
 import { parseRowList, rememberMapping, storedMapping, type Loaded } from "./sheetImport/mappingMemory";

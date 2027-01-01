@@ -69,3 +69,24 @@ test("앱 바닥글에서 사용 안내로 간다", async ({ page }) => {
   await expect(page).toHaveURL(/\/guide$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("내전 기록 사이트 사용 안내");
 });
+
+test("사용 안내와 없는 주소 화면은 사이트에서 고른 테마를 따르고, 고른 적이 없으면 기기 설정을 따른다", async ({ browser }) => {
+  const DARK = "rgb(19, 20, 22)";
+  const LIGHT = "rgb(247, 247, 245)";
+  const cases = [
+    { saved: "light", device: "dark", background: LIGHT },
+    { saved: "dark", device: "light", background: DARK },
+    { saved: null, device: "light", background: LIGHT },
+    { saved: null, device: "dark", background: DARK },
+  ] as const;
+  for (const { saved, device, background } of cases) {
+    const context = await browser.newContext({ colorScheme: device });
+    if (saved) await context.addInitScript((theme) => localStorage.setItem("naejeon.theme", theme), saved);
+    const page = await context.newPage();
+    for (const path of ["/guide", "/nope-page"]) {
+      await page.goto(path);
+      await expect(page.locator("body"), `${path} 고른 값 ${saved} 기기 ${device}`).toHaveCSS("background-color", background);
+    }
+    await context.close();
+  }
+});

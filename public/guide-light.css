@@ -1,0 +1,19 @@
+/*
+ * 사용 안내·없는 주소 화면의 라이트 색(CLAUDE.md 5절 표). 이름은 guide.css의 다크 값과 같다.
+ * 언제 적용할지는 이 파일을 부르는 <link>의 media가 정한다: 평소 기기 설정, 사이트에서 테마를 골랐으면 그 값(guide-theme.js).
+ */
+:root {
+  --bg: #f7f7f5;
+  --panel: #ffffff;
+  --button: #e8e8e3;
+  --button-hover: #dcdcd6;
+  --text: #17181a;
+  --text-secondary: #53555a;
+  --line: #e2e2dd;
+  --control-line: #72736f;
+  --accent: #8f6414;
+  --primary-bg: #9a6c12;
+  --primary-hover: #855c0e;
+  --primary-text: #ffffff;
+  color-scheme: light;
+}

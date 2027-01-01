@@ -22,7 +22,7 @@ import {
   type SheetImportPayload,
 } from "../../shared/sheetImportPlan";
 import { looksLikeSheetUrl } from "../../shared/sheetUrl";
-import { CreateGroupButton } from "../account";
+import { CreateGroupButton } from "../createGroupButton";
 import { call } from "../api";
 import { takeLegacyUrl } from "../sheetHandoff";
 import { ImportAgainPicker } from "../importAgain";

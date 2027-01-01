@@ -86,3 +86,15 @@ test("예시 모임의 '오늘' 범위는 지난 날짜라 제목이 '마지막 
   await expect(page.getByRole("heading", { name: "마지막 모임 결과" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "오늘의 결과" })).toHaveCount(0);
 });
+
+for (const width of [768, 1199, 1200, 1440]) {
+  test(`${width}px 기록: 다섯 글자 이름이 경기 카드에서 잘리지 않는다`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/#/demo/records?scope=all");
+    await expect(page.locator(".mc-name-text", { hasText: "빨간우체통" }).first()).toBeVisible();
+    const cut = await page
+      .locator(".mc-name-text")
+      .evaluateAll((names) => names.filter((name) => name.scrollWidth > name.clientWidth).map((name) => name.textContent));
+    expect(cut).toEqual([]);
+  });
+}
