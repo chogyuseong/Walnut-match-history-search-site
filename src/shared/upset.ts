@@ -72,9 +72,11 @@ export interface ExpectationCalibration {
   blueEdge: number;
   /** 맞춤 재료로 쓴 판정 가능 경기 수. 0이면 a = 1, b = 0(원래 예상 그대로)이다. */
   games: number;
+  /** 그중 진영을 아는 경기 수. blueEdge는 이 경기들로만 정해진다. */
+  sideGames: number;
 }
 
-export const UNCALIBRATED: ExpectationCalibration = { scale: 1, blueEdge: 0, games: 0 };
+export const UNCALIBRATED: ExpectationCalibration = { scale: 1, blueEdge: 0, games: 0, sideGames: 0 };
 
 /** 맞춤 재료 한 판: 경기 직전 원래 예상(팀 A 승), 팀 A 진영, 실제 승리 팀. */
 export interface CalibrationSample {
@@ -127,7 +129,7 @@ export function fitExpectationCalibration(samples: readonly CalibrationSample[])
     blueEdge += stepB;
     if (Math.max(Math.abs(stepA), Math.abs(stepB)) < CALIBRATION_TOLERANCE) break;
   }
-  return { scale, blueEdge, games: samples.length };
+  return { scale, blueEdge, games: samples.length, sideGames: sides.filter((s) => s !== 0).length };
 }
 
 /** 원래 예상(팀 A 승)을 보정한 값. a = 1, b = 0이면 로짓을 오가며 생기는 소수 오차 없이 원래 값을 그대로 돌려준다. */

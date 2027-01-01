@@ -365,7 +365,7 @@ export function ResultSheet(props: {
       {leftoverNote}
       {props.mode === "correct" && (
         <p className="note">
-          승리 팀을 바꾸면 10명의 승패가 서로 바뀌어요. 진영을 다시 확인해 주세요.
+          지금 기록: {match.winnerTeam ? winnerText(match.winnerTeam, match.teamASide) : "결과 없음"}. 승리 팀을 바꾸면 10명의 승패가 서로 바뀌어요. 진영을 다시 확인해 주세요.
         </p>
       )}
       <fieldset>

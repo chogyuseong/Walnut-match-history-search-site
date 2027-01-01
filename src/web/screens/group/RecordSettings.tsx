@@ -4,7 +4,9 @@ import { useRef, useState } from "react";
 import { ApiFailure, mutate, newRequestId } from "../../api";
 import { formatDate, formatRange, formatTime } from "../../format";
 import { Help } from "../../screenKit";
+import { Dialog, ErrorNote } from "../../ui";
 import { go } from "../../useApp";
+import type { ImportBatchView } from "../../../shared/types";
 import type { GroupKit } from "./kit";
 
 /** 지난 경기 한 건·표·구글 시트·기존 사이트에서 기록을 넣는 화면으로 가는 버튼들. 두 구역을 이어서 돌려준다. */
@@ -47,7 +49,8 @@ export function RecordEntrySections() {
 }
 
 /**
- * 날짜 점검으로 가는 버튼과, 한 번에 가져온 묶음마다 '모두 전적 제외'·'모두 복구'.
+ * 날짜 점검으로 가는 버튼과, 한 번에 가져온 묶음마다 '모두 전적 제외'·'모두 복구'(가져온 기록 구역, 묶음이 있을 때만).
+ * 전적 제외는 되돌릴 수 있지만 수백 경기가 한 번에 모두의 승률·MMR에서 빠져 확인 창을 거친다. 복구는 바로 한다.
  * 복구하려는 경기가 이미 기록에 있는 경기와 겹치면 서버가 RESTORE_DUPLICATE로 거절한다. 그때 겹치지 않는
  * 경기만 복구할지 그 묶음 바로 아래에서 묻는다.
  */
@@ -56,109 +59,149 @@ export function ImportBatchesSection({ kit }: { kit: GroupKit }) {
   const [restoreOverlap, setRestoreOverlap] = useState<{ batchId: string; overlapping: number; restorable: number } | null>(
     null,
   );
+  // 전적 제외를 확인받는 묶음.
+  const [excluding, setExcluding] = useState<ImportBatchView | null>(null);
   const batches = snapshot.importBatches ?? [];
   const tz = snapshot.group.timezone;
+
+  function excludeOrRestore(batch: ImportBatchView, exclude: boolean) {
+    setRestoreOverlap(null);
+    return kit.run(
+      async () => {
+        try {
+          await mutate(`/api/groups/${gid}/imports/${batch.id}`, { requestId: newRequestId(), exclude });
+        } catch (e) {
+          if (e instanceof ApiFailure && e.code === "RESTORE_DUPLICATE") {
+            setRestoreOverlap({
+              batchId: batch.id,
+              overlapping: Array.isArray(e.details?.overlaps) ? e.details.overlaps.length : 0,
+              restorable: Number(e.details?.restorable ?? 0),
+            });
+          }
+          throw e;
+        }
+      },
+      exclude
+        ? "이때 넣은 경기를 모두 전적 제외했어요. 같은 자리에서 복구할 수 있어요."
+        : `${batch.count}경기를 복구했어요.`,
+      "imports",
+    );
+  }
+
   return (
-    <section aria-label="날짜 점검">
-      <h2>날짜 점검</h2>
-      <p className="hint">
-        가져온 기록의 연도가 밀렸거나 같은 시각에 겹친 경기를 찾아요. 연도가 통째로 틀린 묶음은 한 번에 옮길 수 있어요.
-      </p>
-      <button type="button" className="secondary" onClick={() => go("/dates")}>
-        날짜 점검
-      </button>
+    <>
+      <section aria-label="날짜 점검">
+        <h2>날짜 점검</h2>
+        <p className="hint">
+          가져온 기록의 연도가 밀렸거나 같은 시각에 겹친 경기를 찾아요. 연도가 통째로 틀린 묶음은 한 번에 옮길 수 있어요.
+        </p>
+        <button type="button" className="secondary" onClick={() => go("/dates")}>
+          날짜 점검
+        </button>
+      </section>
       {batches.length > 0 && (
-        <ul className="list">
-          {batches.map((b) => {
-            const allExcluded = b.excluded === b.count;
-            return (
-              <li key={b.id} className="list-row static">
-                <span>
-                  {formatDate(b.importedAt, tz)} {formatTime(b.importedAt, tz)} · {b.count}경기
-                  {b.kind === "sheet" ? ` · 구글 시트${b.label ? `(${b.label})` : ""}` : b.kind === "legacy" ? " · 기존 사이트" : ""}
-                  {b.excluded > 0 && (
-                    <>
-                      <br />
-                      <span className="hint">전적 제외 {b.excluded}경기</span>
-                    </>
+        <section aria-label="가져온 기록">
+          <h2>가져온 기록</h2>
+          <p className="hint">한 번에 넣은 경기 묶음이에요. 묶음을 통째로 전적에서 빼거나 다시 넣을 수 있어요.</p>
+          <ul className="list">
+            {batches.map((b) => {
+              const allExcluded = b.excluded === b.count;
+              return (
+                <li key={b.id} className="list-row static">
+                  <span>
+                    {formatDate(b.importedAt, tz)} {formatTime(b.importedAt, tz)} · {b.count}경기
+                    {b.kind === "sheet" ? ` · 구글 시트${b.label ? `(${b.label})` : ""}` : b.kind === "legacy" ? " · 기존 사이트" : ""}
+                    {b.excluded > 0 && (
+                      <>
+                        <br />
+                        <span className="hint">전적 제외 {b.excluded}경기</span>
+                      </>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    className={allExcluded ? "secondary" : "danger"}
+                    disabled={busy}
+                    onClick={() => {
+                      if (allExcluded) void excludeOrRestore(b, false);
+                      else {
+                        kit.clearError();
+                        setExcluding(b);
+                      }
+                    }}
+                  >
+                    {allExcluded ? "모두 복구" : "모두 전적 제외"}
+                  </button>
+                  {restoreOverlap?.batchId === b.id && (
+                    <div className="note warn" role="status">
+                      <p>
+                        겹치는 {restoreOverlap.overlapping}경기는 그대로 두고{" "}
+                        {restoreOverlap.restorable > 0
+                          ? `나머지 ${restoreOverlap.restorable}경기만 복구할 수 있어요.`
+                          : "복구할 경기가 남지 않아요."}
+                      </p>
+                      {restoreOverlap.restorable > 0 && (
+                        <button
+                          type="button"
+                          className="secondary"
+                          disabled={busy}
+                          onClick={() => {
+                            const count = restoreOverlap.restorable;
+                            void kit
+                              .run(
+                                () =>
+                                  mutate(`/api/groups/${gid}/imports/${b.id}`, {
+                                    requestId: newRequestId(),
+                                    exclude: false,
+                                    skipOverlapping: true,
+                                  }),
+                                `겹치지 않는 ${count}경기를 복구했어요.`,
+                                "imports",
+                              )
+                              .then((ok) => {
+                                if (ok) setRestoreOverlap(null);
+                              });
+                          }}
+                        >
+                          겹치지 않는 {restoreOverlap.restorable}경기만 복구
+                        </button>
+                      )}
+                    </div>
                   )}
-                </span>
+                </li>
+              );
+            })}
+          </ul>
+          {!excluding && kit.placeError("imports")}
+          {/* 창도 구역 안에 둔다. 구역 사이에 끼면 다음 구역 위의 구분선이 사라진다. */}
+          {excluding && (
+            <Dialog title="모두 전적 제외" onClose={() => setExcluding(null)}>
+              <p>
+                {excluding.count - excluding.excluded}경기가 모두의 승률, MMR, 칭호에서 빠져요. 나중에 이 자리에서 복구할 수 있어요.
+              </p>
+              <ErrorNote error={kit.error} />
+              <div className="button-row">
                 <button
                   type="button"
-                  className={allExcluded ? "secondary" : "danger"}
+                  className="danger"
                   disabled={busy}
                   onClick={() => {
-                    setRestoreOverlap(null);
-                    void kit.run(
-                      async () => {
-                        try {
-                          await mutate(`/api/groups/${gid}/imports/${b.id}`, {
-                            requestId: newRequestId(),
-                            exclude: !allExcluded,
-                          });
-                        } catch (e) {
-                          if (e instanceof ApiFailure && e.code === "RESTORE_DUPLICATE") {
-                            setRestoreOverlap({
-                              batchId: b.id,
-                              overlapping: Array.isArray(e.details?.overlaps) ? e.details.overlaps.length : 0,
-                              restorable: Number(e.details?.restorable ?? 0),
-                            });
-                          }
-                          throw e;
-                        }
-                      },
-                      allExcluded
-                        ? `${b.count}경기를 복구했어요.`
-                        : `이때 넣은 경기를 모두 전적 제외했어요. 같은 자리에서 복구할 수 있어요.`,
-                      "imports",
-                    );
+                    void excludeOrRestore(excluding, true).then((ok) => {
+                      if (ok) setExcluding(null);
+                    });
                   }}
                 >
-                  {allExcluded ? "모두 복구" : "모두 전적 제외"}
+                  {excluding.count - excluding.excluded}경기 전적 제외
                 </button>
-                {restoreOverlap?.batchId === b.id && (
-                  <div className="note warn" role="status">
-                    <p>
-                      겹치는 {restoreOverlap.overlapping}경기는 그대로 두고{" "}
-                      {restoreOverlap.restorable > 0
-                        ? `나머지 ${restoreOverlap.restorable}경기만 복구할 수 있어요.`
-                        : "복구할 경기가 남지 않아요."}
-                    </p>
-                    {restoreOverlap.restorable > 0 && (
-                      <button
-                        type="button"
-                        className="secondary"
-                        disabled={busy}
-                        onClick={() => {
-                          const count = restoreOverlap.restorable;
-                          void kit
-                            .run(
-                              () =>
-                                mutate(`/api/groups/${gid}/imports/${b.id}`, {
-                                  requestId: newRequestId(),
-                                  exclude: false,
-                                  skipOverlapping: true,
-                                }),
-                              `겹치지 않는 ${count}경기를 복구했어요.`,
-                              "imports",
-                            )
-                            .then((ok) => {
-                              if (ok) setRestoreOverlap(null);
-                            });
-                        }}
-                      >
-                        겹치지 않는 {restoreOverlap.restorable}경기만 복구
-                      </button>
-                    )}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                <button type="button" className="secondary" disabled={busy} onClick={() => setExcluding(null)}>
+                  취소
+                </button>
+              </div>
+            </Dialog>
+          )}
+        </section>
       )}
-      {kit.placeError("imports")}
-    </section>
+    </>
   );
 }
 

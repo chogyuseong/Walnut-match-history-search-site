@@ -140,6 +140,11 @@ export function ForecastSection(props: {
         {` · 이 모임 ${forecast.calibration.games}경기로 보정`}
         {/* 실제 경기가 가상 경기(upset.ts CALIBRATION_PRIOR_GAMES)보다 적으면 보정이 절반도 안 들어간다. */}
         {forecast.calibration.games < CALIBRATION_PRIOR_GAMES && "(기록이 적어 조금만 보정)"}
+        {/* 가져온 기록은 진영을 몰라 진영 차이에는 쓰이지 않는다. 전체 경기 수만 적으면 그만큼 믿을 만한 값으로 읽힌다. */}
+        {forecast.calibration.sideGames < forecast.calibration.games &&
+          (forecast.calibration.sideGames === 0
+            ? " · 진영을 아는 경기가 없어 진영 차이는 넣지 않음"
+            : ` · 진영 차이는 진영을 아는 ${forecast.calibration.sideGames}경기로만 계산`)}
       </p>
       {props.splitRanks && splitRanksTell(props.splitRanks) && <p className="hint">{splitRanksText(props.splitRanks)}</p>}
 

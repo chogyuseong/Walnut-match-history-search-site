@@ -120,7 +120,7 @@ const RACE_H = 260;
 const RACE_LEFT = 30;
 /** 오른쪽 여백: 끝 이름표("12 느린시계") 자리. 좁은 화면은 이름을 줄일 수 없어 여백을 덜 준다. */
 const RACE_RIGHT = 96;
-const RACE_RIGHT_NARROW = 68;
+const RACE_RIGHT_NARROW = 88;
 /** 이 폭(px)보다 좁으면 좁은 오른쪽 여백을 쓴다. */
 const RACE_NARROW_BELOW = 420;
 const RACE_TOP = 10;
@@ -424,6 +424,8 @@ const CELL_GAP = 3;
 const STEP = CELL + CELL_GAP;
 /** 요일 글자("월") 자리. */
 const CAL_LEFT = 22;
+/** 마지막 달 글자가 끝 칸보다 길게 나가는 만큼("12월"). */
+const CAL_RIGHT = 16;
 /** 월 글자("5월") 자리. */
 const CAL_TOP = 16;
 /** 월 글자 바닥선. */
@@ -440,7 +442,13 @@ const CAL_MONTH_MIN_COLS = 3;
 export function ActivityCalendarView(props: { calendar: ActivityCalendar; who: string }) {
   const { calendar } = props;
   const weeks = calendar.weeks;
-  const W = CAL_LEFT + weeks.length * STEP;
+  const W = CAL_LEFT + weeks.length * STEP + CAL_RIGHT;
+  // 좁은 화면에서는 몇 달 전이 먼저 보여 요즘 활동이 없는 것처럼 읽힌다. 최근(오른쪽 끝)부터 보여 준다.
+  const scroller = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = scroller.current;
+    if (box) box.scrollLeft = box.scrollWidth;
+  }, [W]);
   const H = CAL_TOP + 7 * STEP;
   // 월 이름: 그달 1일이 든 주에 쓴다. 첫 주는 1일이 없어도 범위가 시작하는 달을 쓴다.
   const months: { col: number; text: string }[] = [];
@@ -458,7 +466,7 @@ export function ActivityCalendarView(props: { calendar: ActivityCalendar; who: s
     months.shift();
   }
   return (
-    <div className="cal-scroll">
+    <div className="cal-scroll" ref={scroller}>
       <svg
         className="cal"
         width={W}

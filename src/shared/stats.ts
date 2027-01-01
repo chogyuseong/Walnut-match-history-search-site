@@ -92,6 +92,45 @@ export function todayMatches(snapshot: Snapshot): MatchView[] {
     .sort((a, b) => a.matchNo - b.matchNo);
 }
 
+/** 같은 밤으로 보는 간격. 시작 확인 창이 "새 내전으로 볼까요"를 묻는 기준(usePrepStart SESSION_GAP_MS)과 같다. */
+export const NIGHT_GAP_MS = 12 * 60 * 60 * 1000;
+
+export interface LatestDay {
+  /** 그 모임을 "오늘"이라고 불러도 되는지. */
+  isToday: boolean;
+  /** 그 모임이 시작한 날: "12월 12일", 올해가 아니면 "2026년 12월 12일". */
+  date: string;
+}
+
+/**
+ * "오늘" 범위(todayMatches)가 가리키는 모임이 정말 오늘 것인지와 그 날짜. 범위가 고르는 경기는 그대로 두고 부르는 이름만 정한다.
+ * 오늘로 보는 경우: 열린 세션의 마지막 활동이 12시간 안(자정을 넘긴 밤)이거나, 마지막 경기 날짜가 모임 시간대로 오늘.
+ * 세션이 열려 있기만 해서는 안 된다: "오늘 내전 마치기"를 누르지 않으면 몇 주씩 열려 있다.
+ * 기기 시계를 쓴다. 받은 자료의 serverTime은 바뀐 것이 없으면 예전 값 그대로라 밤새 켜 둔 화면에서 틀린다.
+ * 그 모임에 경기가 없으면 null.
+ */
+export function latestDay(snapshot: Snapshot, nowMs: number = Date.now()): LatestDay | null {
+  const played = todayMatches(snapshot)
+    .map((m) => m.playedAt)
+    .sort();
+  if (played.length === 0) return null;
+  const zone = snapshot.group.timezone;
+  const today = localDate(new Date(nowMs).toISOString(), zone);
+  const session = snapshot.session;
+  const stillOn = !!session && nowMs - Date.parse(session.lastActivityAt) < NIGHT_GAP_MS;
+  const [year, month, day] = localDate(played[0]!, zone).split("-").map(Number);
+  return {
+    isToday: stillOn || localDate(played.at(-1)!, zone) >= today,
+    date: `${year === Number(today.slice(0, 4)) ? "" : `${year}년 `}${month}월 ${day}일`,
+  };
+}
+
+/** "오늘" 범위의 경기 목록 제목. 기록 화면과 오늘 화면이 같이 쓴다. */
+export function todayResultsTitle(snapshot: Snapshot, nowMs?: number): string {
+  const day = latestDay(snapshot, nowMs);
+  return !day || day.isToday ? "오늘의 결과" : `지난 모임 · ${day.date} 결과`;
+}
+
 /** 모임 시간대가 없거나 이 기기가 모르는 값일 때 쓰는 시간대. */
 export const DEFAULT_TIME_ZONE = "Asia/Seoul";
 const zoneChecks = new Map<string, boolean>();
@@ -226,9 +265,12 @@ export function matchYears(snapshot: Snapshot): number[] {
   return [...years].sort((a, b) => b - a);
 }
 
-/** 범위 이름. 화면 제목과 안내 문구에 쓴다. */
-export function scopeLabel(snapshot: Snapshot, scope: Scope): string {
-  if (scope.kind === "today") return "오늘";
+/** 범위 이름. 화면 제목과 안내 문구에 쓴다. 마지막 모임이 지난 날이면 "지난 모임 · 12월 12일"이다(latestDay). */
+export function scopeLabel(snapshot: Snapshot, scope: Scope, nowMs?: number): string {
+  if (scope.kind === "today") {
+    const day = latestDay(snapshot, nowMs);
+    return !day || day.isToday ? "오늘" : `지난 모임 · ${day.date}`;
+  }
   if (scope.kind === "all") return "전체";
   if (scope.kind === "year") return `${scope.year}년`;
   return snapshot.seasons.find((s) => s.id === scope.seasonId)?.name ?? "시즌";

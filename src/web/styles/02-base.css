@@ -744,6 +744,10 @@ button.row.picked:active {
 .list-row.static {
   cursor: default;
 }
+/* 창 안에서 한 사람을 고르는 줄(참가자 교체). 창 바탕과 같은 면이면 그냥 글로 보여 보조 버튼 면을 깐다. */
+.list-row.pick-row {
+  background: var(--ih-button);
+}
 /* 줄 전체를 누를 수 있는 목록의 안쪽 버튼. 바깥 줄(.list-row.static)이 위아래 여백을 버리고 이 버튼이 갖는다.
    글자가 두 줄이 되어도 테두리에 닿지 않는다. */
 .row-main {
@@ -834,6 +838,12 @@ button.row.picked:active {
   position: relative;
   z-index: 1;
   flex: 1;
+}
+/* "지난 모임 · 12월 12일"의 날짜(routeScope.tsx ScopeName). 좁은 화면에서는 기준 줄에만 적는다. */
+@media (max-width: 1199px) {
+  .scope-date {
+    display: none;
+  }
 }
 /* 고른 칸: 메뉴의 고른 칸과 같은 옅은 바탕 + 강조 글자(5절). 바탕은 메뉴처럼 ::before가 그린다(04-surfaces.css). 테두리는 투명하게 두어 고대비 모드에서만 보인다.
    호버 선택자의 :not(:disabled)는 지우지 않는다. 뒤쪽 button:not([class]):not(:disabled):hover와

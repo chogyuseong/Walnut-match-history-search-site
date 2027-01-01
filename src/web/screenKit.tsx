@@ -17,6 +17,9 @@ import { rise } from "./motionParts";
 import "./styles/17-motion.css";
 import "./styles/23-lane-rows.css";
 
+/** 진영을 아는 경기가 이보다 적으면 진영 승률에 "자료 적음"을 붙인다. 모임 전체 값이라 한 사람 승률(SMALL_SAMPLE)보다 높게 둔다. */
+const SIDE_FEW_GAMES = 10;
+
 /**
  * 누적 경기 수, 진영별 승률, 참가자 수를 한 줄로 보여준다. 확정된 경기가 없으면 그리지 않는다.
  * 진영 승률은 "54% ▬▬▬ 46%"처럼 두 숫자 사이에 블루·레드 비율 막대를 둔다(2026-11-10 요약 화면 시안의 상단 띠).
@@ -49,6 +52,13 @@ export function KpiStrip(props: { snapshot: Snapshot; hideGames?: boolean }) {
           </span>
           <span className="sr-only"> : </span>
           <strong className="red">{100 - blueRate}%</strong>
+        </span>
+      )}
+      {/* 바로 위 기준 줄의 확정 경기 수로 센 값처럼 읽히지 않게, 진영을 모르는 경기가 섞였으면 실제로 센 수를 적는다. */}
+      {sides.known > 0 && (sides.known < games || sides.known < SIDE_FEW_GAMES) && (
+        <span>
+          {sides.known < games && `진영을 아는 ${sides.known}경기 기준 `}
+          {sides.known < SIDE_FEW_GAMES && <span className="tag">자료 적음</span>}
         </span>
       )}
       <span>

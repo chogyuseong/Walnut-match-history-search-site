@@ -195,11 +195,18 @@ describe("예상 보정(upset.ts fitExpectationCalibration)", () => {
     expect(Math.abs(c.blueEdge)).toBeLessThan(0.1);
   });
 
+  it("진영을 아는 경기 수를 따로 센다", () => {
+    const known = { expectedA: 0.5, teamASide: "blue", winnerTeam: "A" } as const;
+    const c = fitExpectationCalibration([known, known, { ...known, teamASide: "unknown" }, { ...known, teamASide: null }]);
+    expect(c).toMatchObject({ games: 4, sideGames: 2 });
+  });
+
   it("블루가 60% 이기는 기록이면 진영 몫 b가 드러난다", () => {
     const c = fitExpectationCalibration(samples(4000, Math.log(7 / 3), (_, side) => (side === "blue" ? 0.6 : 0.4)));
     // logit(0.6) ≈ 0.405
     expect(c.blueEdge).toBeGreaterThan(0.3);
     expect(c.blueEdge).toBeLessThan(0.5);
+    expect(c.sideGames).toBe(4000);
     expect(shown(0.5, "blue", c)).toBeCloseTo(0.6, 1);
     expect(shown(0.5, "red", c)).toBeCloseTo(0.4, 1);
     // 진영을 모르는 경기에는 진영 몫을 더하지 않는다.
@@ -228,7 +235,7 @@ describe("예상 보정(upset.ts fitExpectationCalibration)", () => {
   });
 
   it("준비 화면 %도 보정값을 거친다(진영 몫은 블루 쪽으로 들어간다)", () => {
-    const halved: ExpectationCalibration = { scale: 0.5, blueEdge: 0, games: 100 };
+    const halved: ExpectationCalibration = { scale: 0.5, blueEdge: 0, games: 100, sideGames: 100 };
     const r = { ...flat(1000), 0: 1300, 1: 1300 }; // 블루 평균 +120점, 보정 전 약 66%
     const raw = teamExpectation(draftOf(), ratingsOf(r), UNCALIBRATED);
     const calibrated = teamExpectation(draftOf(), ratingsOf(r), halved);
@@ -236,7 +243,7 @@ describe("예상 보정(upset.ts fitExpectationCalibration)", () => {
     expect(calibrated.expectedA).toBeCloseTo(calibrateExpectation(raw.expectedA, "blue", halved), 12);
     expect(forecastBluePercent(calibrated)).toBe(59);
     // 두 팀 MMR이 같아도 진영 몫이 있으면 블루가 앞선다.
-    const blueSide: ExpectationCalibration = { scale: 1, blueEdge: Math.log(0.6 / 0.4), games: 100 };
+    const blueSide: ExpectationCalibration = { scale: 1, blueEdge: Math.log(0.6 / 0.4), games: 100, sideGames: 100 };
     expect(forecastBluePercent(teamExpectation(draftOf(), ratingsOf(flat(1100)), blueSide))).toBe(60);
   });
 });

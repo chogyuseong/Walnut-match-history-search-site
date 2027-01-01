@@ -57,6 +57,8 @@ export interface RankRace {
   maxRank: number;
   /** 범위 안 유효 경기 수. */
   games: number;
+  /** 마지막 시점이 지금 MMR로 매긴 순위인지. 범위가 모임의 마지막 유효 경기까지 닿을 때만 true. */
+  endsNow: boolean;
 }
 
 /**
@@ -64,6 +66,8 @@ export interface RankRace {
  * 범위가 일부여도 MMR·배치가 누적으로 맞는다.
  * MMR을 다시 계산하지 않고 ratings.history의 after를 countedChronological 순서대로 따라간다.
  * 이 순서를 바꾸면 rating.ts의 계산 순서와 어긋난다.
+ * 마지막 시점이 모임의 마지막 경기면 그 점만 지금 MMR(person.rating)로 매긴다. 배치 경기가 쌓이면 시작값을 다시 맞추는
+ * 재평가가 마지막 경기 뒤에도 들어가 after와 지금 값이 다를 수 있고, 그러면 같은 화면의 카드(ratingRank)와 순위가 어긋난다.
  */
 export function rankRace(
   allMatches: readonly MatchView[],
@@ -100,6 +104,9 @@ export function rankRace(
     }
   });
 
+  const lastMatch = timeline.at(-1);
+  const endsNow = lastMatch !== undefined && closes.has(lastMatch.id);
+
   const rating = new Map<string, number>();
   const played = new Map<string, number>();
   const labels: string[] = [];
@@ -113,6 +120,7 @@ export function rankRace(
     const label = closes.get(m.id);
     if (label === undefined) continue;
     labels.push(label);
+    if (endsNow && m === lastMatch) for (const id of people) rating.set(id, ratings.get(id)!.rating);
     const placed = [...people]
       .filter((id) => (played.get(id) ?? 0) >= placementGames)
       .sort((a, b) => rating.get(b)! - rating.get(a)! || a.localeCompare(b));
@@ -130,7 +138,7 @@ export function rankRace(
     (a, b) =>
       (a.finalRank ?? Infinity) - (b.finalRank ?? Infinity) || a.participantId.localeCompare(b.participantId),
   );
-  return { unit, labels, series, maxRank, games };
+  return { unit, labels, series, maxRank, games, endsNow };
 }
 
 /** 순위 변동을 그릴 수 있는지: 범위 안 경기 RACE_MIN_GAMES 이상, 마지막에 배치 마친 사람 2명 이상. */

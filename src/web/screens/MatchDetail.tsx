@@ -137,7 +137,7 @@ function RatingChanges(props: { snapshot: Snapshot; match: MatchView; nameOf: (i
     const position = positionOf.get(id);
     return position ? POSITIONS.indexOf(position) : POSITIONS.length;
   };
-  const sorted = changes.toSorted((a, b) => order(a.participantId) - order(b.participantId));
+  const sorted = [...changes].sort((a, b) => order(a.participantId) - order(b.participantId));
   return (
     <details className="rating-changes">
       <summary>이 경기로 바뀐 MMR</summary>
@@ -713,9 +713,9 @@ export function MatchDetail(props: {
             <>
               <p className="note">기록에서 뺄 사람을 고르세요.</p>
               <ul className="list">
-                {match.roster.map((r) => (
+                {teamsBlueFirst(match.teamASide).flatMap((team) => teamRoster(match, team)).map((r) => (
                   <li key={r.participantId}>
-                    <button type="button" className="list-row" onClick={() => setOutId(r.participantId)}>
+                    <button type="button" className="list-row pick-row" onClick={() => setOutId(r.participantId)}>
                       {teamName(r.team, match.teamASide)} · {r.position ? POSITION_LABEL[r.position] : "-"} ·{" "}
                       {nameOf(r.participantId)}
                     </button>
@@ -737,7 +737,7 @@ export function MatchDetail(props: {
                     <li key={p.id}>
                       <button
                         type="button"
-                        className="list-row"
+                        className="list-row pick-row"
                         disabled={busy}
                         onClick={() =>
                           void send("correct", {

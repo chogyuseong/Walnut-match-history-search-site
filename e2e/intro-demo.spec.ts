@@ -184,7 +184,7 @@ test("예시 요약의 '승률 순위 전체'는 전체 범위로 열리고, 없
 test("기록 화면이 열린 채 조건 붙은 주소로 바뀌면 그 조건을 따르고, 메뉴 '기록'은 보던 조건을 지킨다", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/#/demo/records?scope=today");
-  await expect(page.locator(".scope-basis")).toContainText("오늘");
+  await expect(page.locator(".scope-basis")).toContainText("지난 모임");
   // 같은 탭 주소창에 공유 링크를 붙여 넣은 경우. 고치기 전에는 주소가 ?scope=today로 되돌아갔다(2026-11-27 QA-13).
   await page.evaluate(() => {
     location.hash = "#/demo/records?scope=all&who=demo-p02";

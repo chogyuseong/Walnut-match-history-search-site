@@ -40,6 +40,20 @@ export default tseslint.config(
     },
   },
   {
+    // 2023년에 생긴 배열 메서드는 Chrome 110·Safari 16 전 브라우저에 없어 화면이 통째로 멈춘다(2026-11-29 실제 오류).
+    // [...목록].sort()처럼 복사한 뒤 바꾼다. 공용 코드도 화면에서 돈다.
+    files: ["src/web/**/*.{ts,tsx}", "src/shared/**/*.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.property.name=/^(toSorted|toReversed|toSpliced|findLast|findLastIndex)$/]",
+          message: "오래된 브라우저에 없는 배열 메서드예요. 복사한 뒤 sort·reverse·splice를 쓰거나 뒤에서부터 도는 반복문을 쓰세요.",
+        },
+      ],
+    },
+  },
+  {
     // 서버(Workers)·공용 로직·테스트·도구 스크립트.
     files: ["src/server/**/*.ts", "src/shared/**/*.ts", "test/**/*.ts", "e2e/**/*.ts", "*.config.ts"],
     languageOptions: { globals: { ...globals.worker, ...globals.node } },

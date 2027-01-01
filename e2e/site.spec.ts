@@ -431,7 +431,7 @@ test("참가자 고르기: 넓은 화면은 여러 열, 정렬, 10명 골라 팀
   // 자주 나온 순: 11경기인 선수02가 먼저, 누적 경기 수와 최근 참가가 보인다.
   await all.getByRole("button", { name: "자주 나온 순" }).click();
   await expect(items.first()).toContainText("선수02");
-  await expect(items.first()).toContainText("11경기 · 이번 세션 참가");
+  await expect(items.first()).toContainText("11경기 · 이번 내전 참가");
   await all.getByRole("button", { name: "이름 순" }).click();
   await expect(items.first()).toContainText("선수01");
   await expect(items.first()).toContainText("10경기");

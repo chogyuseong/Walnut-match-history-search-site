@@ -10,7 +10,7 @@ import { participation } from "../../shared/insights";
 import { lastMatchPeople, lastSessionPeople } from "../../shared/lastPick";
 import { remapPeople } from "../../shared/merge";
 import { diversityFor, recommendTeams } from "../../shared/recommend";
-import { latestSessionId } from "../../shared/stats";
+import { latestDay, latestSessionId } from "../../shared/stats";
 import { formatDate } from "../format";
 import "../styles/28-pick-roster.css";
 import { StickyAction } from "../screenKit";
@@ -99,8 +99,8 @@ export function Pick() {
   // 자주 나온 순: 누적 경기 수 → 최근에 나온 순 → 이름. 이름 순: 가나다.
   const ordered = useMemo(() => {
     const byName = (a: DraftPerson, b: DraftPerson) => a.name.localeCompare(b.name, "ko");
-    if (order === "name") return known.toSorted(byName);
-    return known.toSorted((a, b) => {
+    if (order === "name") return [...known].sort(byName);
+    return [...known].sort((a, b) => {
       const sa = seen.get(a.participantId!);
       const sb = seen.get(b.participantId!);
       const games = (sb?.games ?? 0) - (sa?.games ?? 0);
@@ -114,8 +114,8 @@ export function Pick() {
     () => (app.snapshot ? lastMatchPeople(app.snapshot.matches, app.snapshot.participants) : null),
     [app.snapshot],
   );
-  // 지난 내전(지난 경기가 속한 세션) 참가자 전체(2026-11-07). 지난 경기가 있으면 늘 보여 준다
-  // (지난 경기 명단과 같을 때 숨기면, 다른 기기의 저장으로 갱신될 때 버튼이 새로 생겨 입력 칸이 밀린다).
+  // 지난 내전(지난 경기가 속한 세션) 참가자 전체(2026-11-07). 지난 경기가 있으면 늘 보여 준다.
+  // 명단이 지난 경기와 같으면 이 버튼 대신 "지난 참가자 불러오기"를 뺀다(아래 bothButtons).
   const sessionPick = useMemo(
     () => (app.snapshot ? lastSessionPeople(app.snapshot.matches, app.snapshot.participants, MAX_PICK) : null),
     [app.snapshot],
@@ -287,12 +287,18 @@ export function Pick() {
     if (!s || s.lastPlayedAt === "") return "아직 경기 없음";
     const inLatest = lastSession !== null && s.lastSessionId === lastSession;
     const when = inLatest
-      ? app.snapshot?.session?.id === lastSession
-        ? "이번 세션 참가"
-        : "지난 세션 참가"
+      ? app.snapshot?.session?.id === lastSession && latestDay(app.snapshot)?.isToday
+        ? "이번 내전 참가"
+        : "지난 모임 참가"
       : `마지막 ${formatDate(s.lastPlayedAt, tz)}`;
     return `${s.games}경기 · ${when}`;
   };
+  // 마지막 경기 열 명이 그날 나온 사람 전부면 두 버튼이 같은 일을 하므로 "지난 내전 참가자 그대로"만 남긴다.
+  const sessionKeys = new Set(sessionPick?.people.map((p) => p.key));
+  const samePeople = last !== null && sessionKeys.size === last.people.length && last.people.every((p) => sessionKeys.has(p.key));
+  // 버튼이 하나인지 둘인지는 화면을 열 때 정한다. 다른 기기가 경기를 저장할 때마다 바뀌면 이름을 적던 칸이 밀린다.
+  const [bothButtons, setBothButtons] = useState<boolean | null>(null);
+  if (bothButtons === null && last !== null) setBothButtons(!samePeople);
   const missing = Math.max(0, TEAM_SIZE_TOTAL - selected.length);
   const extra = Math.max(0, selected.length - TEAM_SIZE_TOTAL);
   const countText = extra > 0 ? `10/10 +${extra}` : `${selected.length}/10`;
@@ -320,7 +326,7 @@ export function Pick() {
         </p>
       )}
 
-      {last && (
+      {last && bothButtons && (
         <button
           type="button"
           className="secondary wide"
@@ -335,7 +341,7 @@ export function Pick() {
             );
           }}
         >
-          지난 참가자 불러오기 · {formatDate(last.match.playedAt, app.snapshot?.group.timezone)}{" "}
+          지난 참가자 불러오기 · {formatDate(last.match.playedAt, app.snapshot?.group.timezone)} 마지막 경기{" "}
           {last.people.length}명
         </button>
       )}
@@ -362,6 +368,7 @@ export function Pick() {
           }}
         >
           지난 내전 참가자 그대로 · {formatDate(sessionPick.match.playedAt, app.snapshot?.group.timezone)}{" "}
+          {samePeople ? "" : "그날 나온 "}
           {sessionPick.people.length}명
         </button>
       )}

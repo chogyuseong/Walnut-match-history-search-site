@@ -455,7 +455,7 @@ function ChampionBoard(props: {
   reveal: (key: string) => void;
 }) {
   const groups = new Map<string, string[]>();
-  for (const key of props.keys.toSorted((a, b) => championName(a).localeCompare(championName(b), "ko"))) {
+  for (const key of [...props.keys].sort((a, b) => championName(a).localeCompare(championName(b), "ko"))) {
     const initial = championInitial(championName(key)) ?? "#";
     groups.set(initial, [...(groups.get(initial) ?? []), key]);
   }

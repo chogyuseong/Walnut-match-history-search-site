@@ -81,9 +81,9 @@ test("전적 검색: 단축키 안내는 넓은 화면에만, 초성·날짜 안
   }
 });
 
-test("예시 모임의 '오늘' 범위는 지난 날짜라 제목이 '마지막 모임 결과'다", async ({ page }) => {
+test("예시 모임의 '오늘' 범위는 지난 날짜라 제목이 '지난 모임'과 날짜다", async ({ page }) => {
   await page.goto("/#/demo/records?scope=today");
-  await expect(page.getByRole("heading", { name: "마지막 모임 결과" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^지난 모임 · (2026년 )?10월 30일 결과/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "오늘의 결과" })).toHaveCount(0);
 });
 

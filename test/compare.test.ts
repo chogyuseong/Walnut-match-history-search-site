@@ -168,6 +168,9 @@ describe("두 사람 비교 보조 계산(insights.ts)", () => {
     expect(rateLeadOf({ games: 4, wins: 3 }, { games: 10, wins: 5 })).toBe("a");
     expect(rateLeadOf({ games: 4, wins: 2 }, { games: 10, wins: 5 })).toBeNull(); // 50% = 50%
     expect(rateLeadOf({ games: 3, wins: 1 }, { games: 2, wins: 1 })).toBe("b");
+    // 53.4%와 52.6%는 화면에 둘 다 53%라 앞선 쪽이 없다.
+    expect(rateLeadOf({ games: 1000, wins: 534 }, { games: 1000, wins: 526 })).toBeNull();
+    expect(rateLeadOf({ games: 1000, wins: 535 }, { games: 1000, wins: 534 })).toBe("a"); // 54% : 53%
     expect(rateLeadOf({ games: 0, wins: 0 }, { games: 2, wins: 1 })).toBeNull();
   });
 

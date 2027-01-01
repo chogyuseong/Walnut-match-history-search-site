@@ -2,8 +2,22 @@
 // 기록·개인 통계·두 사람 비교·그래프·랭킹·검색이 쓴다.
 import { useEffect, useState } from "react";
 import { noteReplacedHash } from "./nav";
-import { isCounted, matchesInScope, matchYears, scopeLabel, type Scope } from "../shared/stats";
+import { isCounted, latestDay, matchesInScope, matchYears, scopeLabel, type Scope } from "../shared/stats";
 import type { MatchView, Snapshot } from "../shared/types";
+
+/**
+ * 제목과 칸에 쓰는 범위 이름. scopeLabel과 같은 말이지만 지난 모임의 날짜는 1200px부터만 보인다(.scope-date).
+ * 좁은 화면에서 날짜까지 쓰면 제목이 줄마다 꺾여 첫 순위가 하단 메뉴 뒤로 밀린다. 날짜는 기준 줄(ScopeBasis)이 늘 말한다.
+ */
+export function ScopeName({ snapshot, scope }: { snapshot: Snapshot; scope: Scope }) {
+  const day = scope.kind === "today" ? latestDay(snapshot) : null;
+  if (!day || day.isToday) return scopeLabel(snapshot, scope);
+  return (
+    <>
+      지난 모임<span className="scope-date"> · {day.date}</span>
+    </>
+  );
+}
 
 /**
  * 범위 고르기: 오늘 · 시즌 · 연도 · 전체. 범위가 있는 모든 화면이 FilterBar 안에 넣어 같은 모양으로 쓴다.
@@ -23,7 +37,7 @@ export function ScopePicker(props: {
         aria-pressed={scope.kind === "today"}
         onClick={() => onChange({ kind: "today" })}
       >
-        오늘
+        <ScopeName snapshot={snapshot} scope={{ kind: "today" }} />
       </button>
       {snapshot.seasons.length > 0 && (
         <select

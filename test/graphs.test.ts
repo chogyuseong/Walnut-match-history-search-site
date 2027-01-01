@@ -113,6 +113,26 @@ describe("rankRace", () => {
     expect(race.labels).toEqual(["2026-10-01", "2026-10-02", "2026-10-03", "2026-10-04", "2026-10-05", "2026-10-06", "2026-10-07"]);
   });
 
+  it("모임의 마지막 경기까지 닿는 범위는 마지막 점만 지금 MMR 순위(카드와 같음)다", () => {
+    const matches = range(14, (i) => match(i, { winner: i % 3 === 0 ? "B" : "A" }));
+    const table = computeRatings(matches);
+    const before = rankRace(matches, table, matches, TZ);
+    // 재평가로 마지막 경기 뒤에 값이 바뀐 사람: 꼴찌가 지금 MMR로는 1위다.
+    const last = before.series.at(-1)!;
+    table.set(last.participantId, { ...table.get(last.participantId)!, rating: 3000 });
+
+    const race = rankRace(matches, table, matches, TZ);
+    expect(race.endsNow).toBe(true);
+    for (const s of race.series) expect(s.finalRank).toBe(ratingRank(table, s.participantId)!.rank);
+    expect(race.series[0]!.participantId).toBe(last.participantId);
+    // 앞 시점은 그대로다.
+    expect(race.series[0]!.ranks.slice(0, -1)).toEqual(last.ranks.slice(0, -1));
+
+    const middle = rankRace(matches, table, matches.slice(0, 12), TZ);
+    expect(middle.endsNow).toBe(false);
+    expect(middle.series.find((s) => s.participantId === last.participantId)!.finalRank).not.toBe(1);
+  });
+
   it("결과 대기 경기는 시점이 아니다", () => {
     const matches = [...range(10, (i) => match(i)), match(11, { state: "awaiting_result" })];
     const race = rankRace(matches, computeRatings(matches), matches, TZ);

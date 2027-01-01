@@ -17,6 +17,13 @@ function targetsIn(screen: HTMLElement, jumps: readonly JumpTarget[]) {
   return jumps.map((jump) => screen.querySelector<HTMLElement>(`section[aria-label="${jump.section}"]`));
 }
 
+/** 위 끝이 기준선을 지난 마지막 구역의 순번. 없으면 -1. findLastIndex는 오래된 브라우저에 없어 뒤에서부터 직접 센다. */
+function lastIndexAbove(tops: readonly number[], line: number): number {
+  let at = tops.length - 1;
+  while (at >= 0 && tops[at]! > line) at--;
+  return at;
+}
+
 export function SectionJump(props: { name: string; screen: RefObject<HTMLElement | null>; jumps: readonly JumpTarget[] }) {
   const { screen, jumps } = props;
   /** 지금 보는 구역의 순번. 화면 머리가 아직 보이면 null이고 줄을 그리지 않는다. */
@@ -35,7 +42,7 @@ export function SectionJump(props: { name: string; screen: RefObject<HTMLElement
       const atEnd = page.scrollTop + innerHeight >= page.scrollHeight - 2;
       const line = atEnd ? innerHeight : innerHeight * READING_LINE;
       const tops = targetsIn(screen.current, jumps).map((section) => section?.getBoundingClientRect().top ?? Infinity);
-      setReading(Math.max(0, tops.findLastIndex((top) => top <= line)));
+      setReading(Math.max(0, lastIndexAbove(tops, line)));
     };
     const onScroll = () => {
       frame ||= requestAnimationFrame(read);

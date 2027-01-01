@@ -509,6 +509,9 @@ export function Graphs(props: {
                 마지막 상위 {RACE_COLORED}명은 색, 나머지는 회색{playerId !== "" ? ` · ${nameOf(playerId)} 님은 굵게` : ""}. 선을
                 누르면 그 사람만 진하게 봐요.
               </p>
+              {race.endsNow && (
+                <p className="hint">마지막 점은 지금 MMR 순위예요{scope.kind === "all" ? "" : "(이 범위에 나온 사람끼리)"}.</p>
+              )}
             </>
           ) : (
             <p className="hint">
@@ -569,7 +572,7 @@ export function Graphs(props: {
         <section className="chart-card full" aria-label="활동">
           <h2>활동</h2>
           {scope.kind === "today" ? (
-            <p className="hint">오늘 범위에서는 달력을 그리지 않아요. 범위를 전체·시즌·연도로 바꿔 보세요.</p>
+            <p className="hint">하루뿐인 범위({scopeLabel})에서는 달력을 그리지 않아요. 범위를 전체·시즌·연도로 바꿔 보세요.</p>
           ) : calendar === null ? (
             <p className="hint">이 범위의 기간을 찾을 수 없어요.</p>
           ) : (

@@ -2,6 +2,7 @@ import {
   byPlayedAt,
   isCounted,
   personRecordsByLine,
+  ratePercent,
   roundRatio,
   searchByName,
   SMALL_SAMPLE,
@@ -489,12 +490,12 @@ export function leadOf(a: number, b: number): CompareLead {
 }
 
 /**
- * 승률이 높은 쪽. 한쪽이라도 경기가 없으면 견줄 수 없어 null, 승률이 같으면 null.
- * 승률 비교는 곱셈으로(소수 오차 없이). 표본이 적은지는 화면이 "자료 적음"으로 따로 알린다.
+ * 승률이 높은 쪽. 한쪽이라도 경기가 없으면 견줄 수 없어 null.
+ * 화면에 보이는 정수 %로 견준다: 53.4%와 52.6%는 둘 다 53%로 보여 한쪽에만 ▲가 붙으면 까닭을 알 수 없다. 표본이 적은지는 화면이 "자료 적음"으로 따로 알린다.
  */
 export function rateLeadOf(a: Tally, b: Tally): CompareLead {
   if (a.games === 0 || b.games === 0) return null;
-  return leadOf(a.wins * b.games, b.wins * a.games);
+  return leadOf(ratePercent(a.wins, a.games), ratePercent(b.wins, b.games));
 }
 
 /**

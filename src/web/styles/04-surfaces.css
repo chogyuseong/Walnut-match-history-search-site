@@ -329,6 +329,10 @@ table {
   font-size: var(--text-label);
   color: var(--ih-text-secondary);
 }
+/* 표식이 줄 처음에 오기도 해서 바깥 여백 대신 칸 간격만 쓴다. */
+.kpi .tag {
+  margin-left: 0;
+}
 /* 요약 지표 상자 바로 아래 설명은 상자에 붙지 않게(사이트 현황의 자동 백업). */
 .kpi + .hint {
   margin-top: var(--space-2);

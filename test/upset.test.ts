@@ -302,7 +302,7 @@ describe("편성 공정성", () => {
     const gaps: [string, number, Team][] = [["a", 20, "B"], ["b", -80, "A"], ["c", 130, "A"], ["d", -40, "B"]];
     const asSeenWith = (scale: number) =>
       gaps.map(([id, gap, winner]) => {
-        const shown = calibrateExpectation(expectedScore(gap, 0), "blue", { scale, blueEdge: 0, games: 300 });
+        const shown = calibrateExpectation(expectedScore(gap, 0), "blue", { scale, blueEdge: 0, games: 300, sideGames: 300 });
         return fake(id, gap, winner, true, shown);
       });
     const scoped = gaps.map(([id], i) => ({ ...match(i + 1), id }));

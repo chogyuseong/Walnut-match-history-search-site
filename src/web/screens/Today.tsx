@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { sessionSummary, sessionSummaryText } from "../../shared/sessionSummary";
-import { isCounted, personRecords, searchByName, todayMatches, placementGamesOf } from "../../shared/stats";
+import { isCounted, latestDay, personRecords, placementGamesOf, searchByName, todayMatches, todayResultsTitle } from "../../shared/stats";
 import { mutate, newRequestId } from "../api";
 import { NameWithTier, playerTiersOf, SeatMark } from "../seatTier";
 import { useChampionNames } from "../championNames";
@@ -54,15 +54,19 @@ export function Today() {
     .filter((m) => m.state === "awaiting_result")
     .sort((a, b) => b.matchNo - a.matchNo);
   const today = useMemo(() => (snapshot ? todayMatches(snapshot) : []), [snapshot]);
+  // 마지막 모임이 지난 날이면 그 모임의 날짜. 오늘 모임이거나 경기가 없으면 null이다.
+  const day = snapshot ? latestDay(snapshot) : null;
+  const pastDate = day && !day.isToday ? day.date : null;
   const championName = useChampionNames(today);
   const todayIds = useMemo(() => new Set(today.map((m) => m.id)), [today]);
   const confirmedToday = today.filter((m) => m.state === "confirmed");
-  // 오늘 마지막으로 끝낸 경기(결과 확정·결과 미입력). 있으면 주 버튼이 "다음 경기 준비"다.
+  // 그 모임에서 마지막으로 끝낸 경기(결과 확정·결과 미입력). 오늘 모임이면 주 버튼이 "다음 경기 준비"이고,
+  // 지난 모임이면 온 사람이 달라졌을 테니 "참가자 고르기"가 주 버튼이 되고 이 버튼은 날짜를 붙여 보조로 내린다.
   // 밤 중간에 다음 판을 짤 때는 처음부터 고르기보다 같은 10명(+오늘 명단의 쉬는 사람)에서 잇는 일이 훨씬 많다.
   const nextFrom =
     today
       .filter((m) => m.source === "live" && (m.state === "confirmed" || m.state === "awaiting_result"))
-      .toSorted((a, b) => b.matchNo - a.matchNo)[0] ?? null;
+      .sort((a, b) => b.matchNo - a.matchNo)[0] ?? null;
   const hasAnyMatch = (snapshot?.matches.length ?? 0) > 0;
   // 결과를 저장한 경기(통계에 드는 경기)가 하나라도 있는지. 없으면 전적 검색·요약 대신 "지금 할 일" 안내 하나만 둔다
   // (CLAUDE.md 8절: 빈 통계 패널 여러 개를 보여 주지 않는다). 그래프·기록 화면의 빈 안내와 같은 모양(.empty-state)이다.
@@ -92,7 +96,7 @@ export function Today() {
       } as { requestId: string });
       closeRequest.current = null;
       await app.refreshAfterOwnChange();
-      app.setNotice("오늘 내전을 마쳤어요.");
+      app.setNotice(`${pastDate ?? "오늘"} 내전을 마쳤어요.`);
     } catch (e) {
       closeRequest.current = null;
       setError(e);
@@ -178,8 +182,11 @@ export function Today() {
                 </div>
               ) : (
                 <div className="now-status">
-                  {confirmedToday.length === 0 ? (
-                    <h2>오늘은 아직 경기가 없어요</h2>
+                  {confirmedToday.length === 0 || pastDate ? (
+                    <>
+                      <h2>오늘은 아직 경기가 없어요</h2>
+                      {pastDate && <p className="hint">마지막 모임은 {pastDate}이에요.</p>}
+                    </>
                   ) : (
                     <h2>
                       오늘 <span className="now-figure">{confirmedToday.length}</span>경기 확정
@@ -221,18 +228,23 @@ export function Today() {
                   <>
                     {/* 오늘 끝낸 경기가 있으면 그 경기에서 잇는 것이 주 버튼, 처음부터 고르기는 보조다.
                         prepareNext는 운영자 화면 묶음(Match.tsx)에 있어 누를 때 불러온다(첫 화면 묶음을 키우지 않게). */}
-                    {nextFrom && (
+                    {nextFrom && !pastDate && (
                       <button type="button" className="primary wide" onClick={() => prepareFrom(nextFrom)}>
                         {nextFrom.matchNo}경기에서 이어 다음 경기 준비
                       </button>
                     )}
                     <button
                       type="button"
-                      className={nextFrom ? "secondary wide" : "primary wide"}
+                      className={nextFrom && !pastDate ? "secondary wide" : "primary wide"}
                       onClick={() => go("/pick")}
                     >
                       참가자 고르기
                     </button>
+                    {nextFrom && pastDate && (
+                      <button type="button" className="secondary wide" onClick={() => prepareFrom(nextFrom)}>
+                        {pastDate} {nextFrom.matchNo}경기에서 이어 준비
+                      </button>
+                    )}
                   </>
                 )}
               </div>
@@ -275,13 +287,15 @@ export function Today() {
       )}
 
       {today.length > 0 && (
-        <section aria-label="오늘의 결과">
+        <section aria-label={todayResultsTitle(snapshot!)}>
           <div className="section-head">
-            <h2>오늘의 결과 · {confirmedToday.length}경기 확정</h2>
+            <h2>
+              {todayResultsTitle(snapshot!)} · {confirmedToday.length}경기 확정
+            </h2>
             {confirmedToday.length > 0 && (
               <div className="button-row">
                 <button type="button" className="secondary" onClick={() => setSummaryOpen(true)}>
-                  오늘 요약 공유
+                  {pastDate ? "지난 모임" : "오늘"} 요약 공유
                 </button>
                 <button type="button" className="secondary" onClick={() => setImageOpen(true)}>
                   결과 이미지
@@ -290,7 +304,7 @@ export function Today() {
             )}
           </div>
           <ul className="list match-cards">
-            {today.toReversed().map((m, i) => (
+            {[...today].reverse().map((m, i) => (
               <MatchCard
                 key={m.id}
                 order={i}
@@ -298,6 +312,7 @@ export function Today() {
                 nameOf={nameOf}
                 tiers={playerTiersOf(snapshot)}
                 timeZone={snapshot?.group.timezone ?? "Asia/Seoul"}
+                showDate={pastDate !== null}
                 onOpen={() => go(`/m/${m.id}`)}
                 seriesBadge={seriesBadge(m.id)}
                 upset={expectation.get(m.id)?.upset}
@@ -312,7 +327,7 @@ export function Today() {
       {snapshot?.session && !current && (
         <p>
           <button type="button" className="link" disabled={busy} onClick={() => void closeSession()}>
-            오늘 내전 마치기
+            {pastDate ?? "오늘"} 내전 마치기
           </button>
         </p>
       )}
@@ -364,13 +379,14 @@ export function Today() {
           snapshot={snapshot}
           today={today}
           nameOf={nameOf}
+          dayName={pastDate ? "지난 모임" : "오늘"}
           onClose={() => setSummaryOpen(false)}
         />
       )}
       {imageOpen && snapshot && confirmedToday.length > 0 && (
         <ShareImageDialog
-          title="오늘의 결과 이미지"
-          fileName={`오늘의결과-${fileDate(confirmedToday[0]!.playedAt, snapshot.group.timezone)}.png`}
+          title={pastDate ? "지난 모임 결과 이미지" : "오늘의 결과 이미지"}
+          fileName={`${pastDate ? "지난모임결과" : "오늘의결과"}-${fileDate(confirmedToday[0]!.playedAt, snapshot.group.timezone)}.png`}
           make={() => drawDayImage(snapshot, today)}
           onClose={() => setImageOpen(false)}
         />
@@ -441,9 +457,11 @@ function SessionSummaryDialog(props: {
   snapshot: Snapshot;
   today: readonly MatchView[];
   nameOf: (id: string) => string;
+  /** 창과 이미지 제목의 앞말: "오늘" 또는 "지난 모임". */
+  dayName: string;
   onClose: () => void;
 }) {
-  const { snapshot, today, nameOf } = props;
+  const { snapshot, today, nameOf, dayName } = props;
   const [imageOpen, setImageOpen] = useState(false);
   const summary = useMemo(() => sessionSummary(today, snapshot.matches, nameOf), [today, snapshot, nameOf]);
   const tz = snapshot.group.timezone;
@@ -453,15 +471,15 @@ function SessionSummaryDialog(props: {
   if (imageOpen) {
     return (
       <ShareImageDialog
-        title="오늘 요약 이미지"
-        fileName={`오늘요약-${first ? fileDate(first.playedAt, tz) : "내전"}.png`}
+        title={`${dayName} 요약 이미지`}
+        fileName={`${dayName.replace(" ", "")}요약-${first ? fileDate(first.playedAt, tz) : "내전"}.png`}
         make={() => drawSessionSummaryImage(snapshot, summary, dateLabel)}
         onClose={props.onClose}
       />
     );
   }
   return (
-    <Dialog title="오늘 요약 공유" onClose={props.onClose}>
+    <Dialog title={`${dayName} 요약 공유`} onClose={props.onClose}>
       <p className="hint">확정 경기만 세어요. 티어 같은 비공개 정보는 넣지 않았어요.</p>
       <pre className="summary-text" aria-label="붙여 넣을 글">
         {text}

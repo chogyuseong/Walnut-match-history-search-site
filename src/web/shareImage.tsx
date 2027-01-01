@@ -4,7 +4,7 @@ import { dayRecords } from "../shared/insights";
 import { awardTitle, awardWinnersText, type SeasonSummary } from "../shared/seasonAwards";
 import type { SessionSummary } from "../shared/sessionSummary";
 import { ratingDivisionOf, ratingTierOf } from "../shared/rating";
-import { isCounted, ratePercent, safeTimeZone } from "../shared/stats";
+import { isCounted, latestDay, ratePercent, safeTimeZone } from "../shared/stats";
 import type { TitleGrade } from "../shared/titles";
 import { sideOfTeam, type MatchView, type Snapshot, type Team } from "../shared/types";
 import { formatDate, formatRange, formatTime, nameMap, POSITION_LABEL, teamName, teamRoster, teamsBlueFirst, winnerText } from "./format";
@@ -477,10 +477,12 @@ export function drawDayImage(snapshot: Snapshot, matches: readonly MatchView[]):
 
     setFont(ctx, p, 600, 56);
     ctx.fillStyle = p.text;
-    ctx.fillText("오늘의 결과", PAD, PAD + 34);
+    const meeting = latestDay(snapshot);
+    const past = meeting?.isToday === false;
+    ctx.fillText(past ? "지난 모임 결과" : "오늘의 결과", PAD, PAD + 34);
     setFont(ctx, p, 600, 30);
     ctx.fillStyle = p.muted;
-    ctx.fillText(`확정 ${confirmed.length}경기 · 참가 ${people.length}명`, PAD, PAD + 98);
+    ctx.fillText(`${past ? `${meeting.date} · ` : ""}확정 ${confirmed.length}경기 · 참가 ${people.length}명`, PAD, PAD + 98);
 
     let y = PAD + 150;
     setFont(ctx, p, 600, 32);
@@ -618,7 +620,7 @@ export function drawSessionSummaryImage(
 
     setFont(ctx, p, 600, 56);
     ctx.fillStyle = p.text;
-    ctx.fillText("오늘 요약", PAD, PAD + 34);
+    ctx.fillText(latestDay(snapshot)?.isToday === false ? "지난 모임 요약" : "오늘 요약", PAD, PAD + 34);
     setFont(ctx, p, 600, 30);
     ctx.fillStyle = p.muted;
     ctx.fillText(

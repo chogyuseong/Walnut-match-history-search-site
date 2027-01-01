@@ -3,6 +3,7 @@ import { mergeResolver, remapPeople } from "./merge";
 import { nameKey } from "./names";
 import { TEAM_SIZE_TOTAL, withBench } from "./prepTools";
 import type { TeamConstraint } from "./recommend";
+import { NIGHT_GAP_MS } from "./stats";
 import type { MatchView, Position, Snapshot, Team } from "./types";
 
 /**
@@ -25,9 +26,6 @@ export interface NightPool {
    */
   left?: string[];
 }
-
-/** 같은 밤으로 보는 간격. 시작 확인 창이 "새 내전으로 볼까요"를 묻는 기준(usePrepStart SESSION_GAP_MS)과 같다. */
-export const NIGHT_GAP_MS = 12 * 60 * 60 * 1000;
 
 /**
  * 이 명단을 오늘 것으로 볼지. 다른 모임·닫힌 세션·다른 세션이면 아니다.

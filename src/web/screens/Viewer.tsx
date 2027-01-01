@@ -248,8 +248,6 @@ export function viewerPage(
           openGraphs={() => go(`${base}/graphs`)}
           openRanking={() => go(`${base}/ranking`)}
           openSeason={(scope) => go(`${base}/season/${seasonRoutePart(scope)}`)}
-          // 예시 모임의 "오늘"은 만들어 둔 마지막 모임 날(demo.ts LAST_DAY)이라 오늘이라고 부르면 틀린 말이 된다.
-          todayTitle={base === "/demo" ? "마지막 모임 결과" : undefined}
         />
       ),
     };

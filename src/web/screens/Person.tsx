@@ -247,7 +247,7 @@ export function Person(props: {
   const orderPairs = (pairs: PairTally[]) =>
     pairOrder === "games"
       ? pairs
-      : pairs.toSorted((a, b) => b.wins / b.games - a.wins / a.games || b.games - a.games);
+      : [...pairs].sort((a, b) => b.wins / b.games - a.wins / a.games || b.games - a.games);
 
   const sortPairs = (order: "games" | "rate") => {
     rememberSynergy();
