@@ -265,6 +265,11 @@
   width: 100%;
   font-size: var(--text-section);
 }
+/* "자료 적음"은 막대 아래 왼쪽. 글 뒤에 붙는 배지의 왼쪽 여백을 뺀다. */
+.season-sides > .tag {
+  align-self: flex-start;
+  margin-left: 0;
+}
 .side-values {
   white-space: nowrap;
 }

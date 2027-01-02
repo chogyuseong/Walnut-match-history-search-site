@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildDemoSnapshot } from "../src/shared/demo";
-import { latestDay, NIGHT_GAP_MS, scopeLabel, todayMatches, todayResultsTitle } from "../src/shared/stats";
+import { latestDay, NIGHT_GAP_MS, scopeEnded, scopeLabel, todayMatches, todayResultsTitle } from "../src/shared/stats";
 import type { Snapshot } from "../src/shared/types";
 
 // "오늘" 범위가 가리키는 모임을 언제 오늘이라고 부르는지(stats.ts latestDay). 시계를 넘겨 고정한다. 모임 시간대는 서울.
@@ -57,5 +57,26 @@ describe("latestDay", () => {
     expect(todayMatches(snapshot)).toHaveLength(2);
     expect(latestDay({ ...snapshot, session: null, matches: [] }, at("2026-12-31T13:15"))).toBeNull();
     expect(todayResultsTitle({ ...snapshot, session: null, matches: [] })).toBe("오늘의 결과");
+  });
+});
+
+describe("scopeEnded", () => {
+  const now = at("2027-01-02T15:00");
+  const snapshot = {
+    ...meeting(["2026-12-12T20:00"]),
+    seasons: [
+      { id: "old", name: "지난 시즌", startsOn: "2026-10-01", endsOn: "2027-01-01" },
+      { id: "now", name: "이번 시즌", startsOn: "2026-10-01", endsOn: "2027-01-02" },
+    ],
+  } as Snapshot;
+
+  it("지난 모임·끝난 시즌·지난 해는 끝났고, 전체와 진행 중인 범위는 아니다", () => {
+    expect(scopeEnded(snapshot, { kind: "today" }, now)).toBe(true);
+    expect(scopeEnded(snapshot, { kind: "season", seasonId: "old" }, now)).toBe(true);
+    expect(scopeEnded(snapshot, { kind: "year", year: 2026 }, now)).toBe(true);
+    expect(scopeEnded(snapshot, { kind: "all" }, now)).toBe(false);
+    expect(scopeEnded(snapshot, { kind: "season", seasonId: "now" }, now)).toBe(false);
+    expect(scopeEnded(snapshot, { kind: "year", year: 2027 }, now)).toBe(false);
+    expect(scopeEnded(meeting(["2027-01-02T14:00"]), { kind: "today" }, now)).toBe(false);
   });
 });

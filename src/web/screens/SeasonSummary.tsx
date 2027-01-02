@@ -10,7 +10,7 @@ import { matchYears, ratePercent, type Scope } from "../../shared/stats";
 import type { Snapshot } from "../../shared/types";
 import { formatDate, formatRange, nameMap, POSITION_LABEL } from "../format";
 import { drawSeasonImage, ShareImageDialog } from "../shareImage";
-import { BackLink, Help, ScreenHead } from "../screenKit";
+import { BackLink, Help, ScreenHead, SideFewTag } from "../screenKit";
 import { DUO_SHAPE, RIVAL_SHAPE } from "../rankBadges";
 import { RoleIcon } from "../roleIcon";
 import { CopyButton } from "../ui";
@@ -207,6 +207,7 @@ export function SeasonSummaryScreen(props: {
                     <span className="side-blue" style={{ flexGrow: blue }} />
                     <span className="side-red" style={{ flexGrow: 100 - blue }} />
                   </span>
+                  <SideFewTag games={summary.sides.known} />
                 </dd>
               ) : (
                 <dd className="season-stat season-sides">

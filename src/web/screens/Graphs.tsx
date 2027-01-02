@@ -3,22 +3,22 @@
 // 모임 링크(Viewer.tsx)가 같이 쓴다. 부품은 graphBars·graphProfile·graphCommentary·graphFairness·graphFigures에 있다.
 import { RANKING_GROUP_LABEL, RANKING_VETERAN_GAMES, rankingGroup, sortRankingBy } from "../../shared/insights";
 import { useMemo, useState, type ReactNode } from "react";
-import { isCounted, localDate, matchesInScope, personRecordsByLine, placementGamesOf, scopeLabel as scopeLabelOf, playerLineMatrix, ratePercent, sideTotals, SMALL_SAMPLE, type PersonRecord } from "../../shared/stats";
+import { isCounted, localDate, matchesInScope, personRecordsByLine, placementGamesOf, scopeEnded, scopeLabel as scopeLabelOf, playerLineMatrix, ratePercent, sideTotals, SMALL_SAMPLE, type PersonRecord } from "../../shared/stats";
 import { POSITIONS, type Position, type Snapshot } from "../../shared/types";
 import { nameMap, percentText, POSITION_LABEL, standingsOf } from "../format";
-import { BackLink, FilterBar, InfoTip, ScreenHead, useMediaQuery } from "../screenKit";
+import { BackLink, FilterBar, InfoTip, ScreenHead, SideFewTag, useMediaQuery } from "../screenKit";
 import { ScopeBasis, ScopePicker, scopeSuffix, useRouteScope } from "../routeScope";
 import { useExpectations } from "../matchCard";
 import { fairnessReport } from "../../shared/upset";
 import { attendanceReport } from "../../shared/attendance";
 import { computeRatings, ratingOptionsOf } from "../../shared/rating";
-import { groupCommentary } from "../../shared/groupCommentary";
+import { fairnessShortageText, groupCommentary } from "../../shared/groupCommentary";
+import { diversityEnabled } from "../../shared/recommend";
 import {
   activityCalendar,
   calendarRange,
   CALENDAR_WEEKS,
   dailyCounts,
-  groupLineTotals,
   lineShape,
   raceDrawable,
   RACE_MIN_GAMES,
@@ -121,13 +121,15 @@ export function Graphs(props: {
     () => storyCards({ scoped, expectations, attendance, ratings, nameOf, picked: playerId || null }),
     [scoped, expectations, attendance, ratings, nameOf, playerId],
   );
+  const ended = scopeEnded(snapshot, scope);
+  const diversityOn = diversityEnabled(snapshot.group.settings);
   // 분석 코멘트(모임 전체)는 고른 사람이 없을 때만 보인다. 순위 변동 계산이 들어 있어 그때만 구한다.
   const groupNotes = useMemo(
     () =>
       playerId === ""
-        ? groupCommentary({ allMatches: snapshot.matches, scoped, nameOf, ratings, expectations, timeZone, placementGames })
+        ? groupCommentary({ allMatches: snapshot.matches, scoped, nameOf, ratings, expectations, timeZone, placementGames, ended, diversityOn })
         : null,
-    [playerId, snapshot, scoped, nameOf, ratings, expectations, timeZone, placementGames],
+    [playerId, snapshot, scoped, nameOf, ratings, expectations, timeZone, placementGames, ended, diversityOn],
   );
   const race = useMemo(
     () => (view === "race" ? rankRace(snapshot.matches, ratings, scoped, timeZone, placementGames) : null),
@@ -194,7 +196,7 @@ export function Graphs(props: {
     .sort((a, b) => a.name.localeCompare(b.name, "ko"));
   const shapeEntries: ShapeEntry[] =
     playerId === ""
-      ? [{ key: "all", label: "모임 전체", axes: lineShape(groupLineTotals(matrix), "games"), slot: 1 }]
+      ? []
       : [
           { key: playerId, label: nameOf(playerId), axes: lineShape(matrix.get(playerId) ?? {}, shapeMode), slot: 1 },
           ...(compareId !== "" && compareId !== playerId
@@ -317,6 +319,7 @@ export function Graphs(props: {
                   <span className="side-blue" style={{ flexGrow: sides.blueWins }} />
                   <span className="side-red" style={{ flexGrow: sides.redWins }} />
                 </span>
+                <SideFewTag games={sides.known} />
               </dd>
             ) : (
               <dd className="season-stat season-sides">
@@ -361,7 +364,10 @@ export function Graphs(props: {
       {!wide && <StoryStrip cards={stories} picked={playerId} onPick={choosePlayer} />}
 
       {/* ─ 섞기 공정성: 늘 모임 전체(고른 사람과 무관) ─ */}
-      <FairnessSection fairness={fairness} />
+      <FairnessSection
+        fairness={fairness}
+        shortage={fairnessShortageText({ allMatches: snapshot.matches, scoped, expectations, ended })}
+      />
 
       {/* ─ 보기 전환: 아래 보기 하나만 전체 폭으로. 고른 사람은 각 보기에서 강조만 한다 ─ */}
       <div className="segmented graph-views" role="group" aria-label="분석 보기">
@@ -521,15 +527,12 @@ export function Graphs(props: {
         </section>
       )}
 
-      {/* ─ 보기: 라인 모양. 고른 사람이 없으면 모임 전체 경기 수 분포만(승률은 늘 50%라 뜻이 없다) ─ */}
+      {/* ─ 보기: 라인 모양. 고른 사람이 없으면 그리지 않는다(경기마다 다섯 라인이 두 명씩이라 늘 정오각형이다) ─ */}
       {view === "shape" && (
         <section className="chart-card full" aria-label="라인 모양">
           <h2>라인 모양</h2>
           {playerId === "" ? (
-            <p className="hint">
-              범위: {scopeLabel} · 모임 전체의 라인별 경기 수(가장 많은 라인이 끝). 모임 전체 승률은 늘 50%라 그리지 않아요.
-              위 &lsquo;플레이어&rsquo;에서 한 사람을 고르면 그 사람의 모양을 봐요.
-            </p>
+            <p className="hint">위 &lsquo;플레이어&rsquo;에서 한 사람을 고르면 그 사람의 라인별 모양을 보여 줘요.</p>
           ) : (
             <>
               <div className="shape-tools">
@@ -561,9 +564,9 @@ export function Graphs(props: {
                   ? `끝이 100%, 눈금은 33·67%. ${SMALL_SAMPLE}경기 미만 라인은 흐리게 안쪽으로 당겨요`
                   : "사람마다 가장 많이 뛴 라인이 끝"}
               </p>
+              <LineShapeChart entries={shapeEntries} mode={shapeMode} />
             </>
           )}
-          <LineShapeChart entries={shapeEntries} mode={playerId === "" ? "games" : shapeMode} />
         </section>
       )}
 

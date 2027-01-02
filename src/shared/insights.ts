@@ -95,8 +95,10 @@ export function recentResults(form: PersonForm | undefined, count = FORM_LENGTH)
   return form.results.slice(-count).reverse();
 }
 
-/** 연속 기록을 글로. "3연승 중" · "2연패 중" · "" */
+/** 연속 기록을 글로. "3연승 중" · "2연패 중" · "". 한 번은 연속이 아니라서 "직전 경기 승리"·"직전 경기 패배"라고 쓴다. */
 export function streakText(streak: number): string {
+  if (streak === 1) return "직전 경기 승리";
+  if (streak === -1) return "직전 경기 패배";
   if (streak > 0) return `${streak}연승 중`;
   if (streak < 0) return `${-streak}연패 중`;
   return "";

@@ -14,7 +14,7 @@ export function CommentaryCard(props: { notes: Commentary; snapshot: Snapshot; o
     <section className="commentary" aria-label="분석 코멘트">
       <h2>분석 코멘트</h2>
       {remarks.length === 0 ? (
-        <p className="commentary-empty">경기가 쌓이면 코멘트가 생겨요.</p>
+        <p className="commentary-empty">이 범위에는 쓸 만한 코멘트가 없어요.</p>
       ) : (
         <>
           {summary && <p className="commentary-summary">{summary}</p>}

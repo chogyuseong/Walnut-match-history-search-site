@@ -149,7 +149,12 @@ export function Today() {
       {!introOnly &&
         (nothingYet ? (
           <section className="empty-state" aria-label="지금 할 일">
-            <p>아직 경기가 없어요. 경기 결과를 저장하면 오늘의 결과, 전적 검색, 최근 경기와 랭킹이 여기에 쌓여요.</p>
+            {/* 로그인 전에는 기록이 없는지 알 수 없어 "아직 경기가 없어요"라고 하지 않는다. */}
+            <p>
+              {app.me?.accountId
+                ? "아직 경기가 없어요. 경기 결과를 저장하면 오늘의 결과, 전적 검색, 최근 경기와 랭킹이 여기에 쌓여요."
+                : "로그인하면 모임 기록이 보여요. 팀 짜기는 로그인 없이 바로 할 수 있어요."}
+            </p>
             <button type="button" className="primary wide" onClick={() => go("/pick")}>
               이름 넣고 팀 짜기
             </button>

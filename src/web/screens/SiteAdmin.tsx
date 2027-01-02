@@ -166,7 +166,7 @@ export function SiteAdmin() {
           <section aria-label="최근 활동">
             <h2>최근 활동</h2>
             <div className="table-scroll">
-              <table className="privacy-table">
+              <table className="privacy-table count-table">
                 <thead>
                   <tr>
                     <th>기간</th>
@@ -221,7 +221,7 @@ export function SiteAdmin() {
               <>
               <p className="hint">한 사람(계정·IP)이 한 번의 제한 시간(보통 1분) 안에 몇 번 걸려도 1로 세요.</p>
               <div className="table-scroll">
-                <table className="privacy-table">
+                <table className="privacy-table count-table">
                   <thead>
                     <tr>
                       <th>종류</th>

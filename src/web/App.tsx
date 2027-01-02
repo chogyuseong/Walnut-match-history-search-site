@@ -291,6 +291,7 @@ function pageTitle(route: string[], loggedIn: boolean, siteAdmin: boolean): stri
   if (page === "v" && route[1]) name = SUB_PAGE_TITLE[route[2] ?? ""] ?? "조회";
   else if (page === "join" && route[1]) name = route[2] === "privacy" ? "개인정보 처리방침" : "참가 신청";
   else if (page === "demo") name = SUB_PAGE_TITLE[sub ?? ""] ?? "예시 모임";
+  else if (page === "priority" && sub === "avoid") name = "기피 라인";
   else if (page === "admin" && !siteAdmin) name = PAGE_TITLE[""]!;
   else name = isKnownPage(page) ? PAGE_TITLE[page]! : "없는 주소";
   return `${name} · ${SITE_NAME}`;
@@ -676,12 +677,17 @@ function OperatorScreen(props: { route: string[] }) {
   return <NotFound />;
 }
 
+/** 메뉴의 "오늘"에 드는 주소. 여기에도 다른 탭에도 없는 화면(처리방침, 사이트 현황, 없는 주소 등)에서는 어느 탭도 켜지 않는다. */
+const TODAY_PAGES = new Set(["", "pick", "prep", "match", "login-return"]);
+
 /**
  * 주 메뉴: 오늘 · 검색 · 기록 · 랭킹 · 챔피언 · 분석 · 모임. 모임 탭은 로그인한 운영자에게만 보인다.
  * 좁은 화면(하단 탭)은 6칸이 한계라 "챔피언"을 숨기고(.nav-wide-only) 랭킹 화면 머리의 링크로 간다.
  */
 function Tabs(props: { current: string }) {
   const app = useAppValue();
+  // 사이트 운영자가 아닌 사람의 #/admin은 오늘 화면을 보여 주므로(존재를 숨김) 메뉴도 "오늘"이 켜져야 한다.
+  const showsToday = TODAY_PAGES.has(props.current) || (props.current === "admin" && !app.me?.siteAdmin);
   const tab =
     props.current === "records" ||
     props.current === "m" ||
@@ -705,8 +711,10 @@ function Tabs(props: { current: string }) {
           ? "group"
           : props.current === "search"
             ? "search"
-            : "today";
-  const item = (name: typeof tab, path: string, label: string, icon: LineIconName, wideOnly = false) => (
+            : showsToday
+              ? "today"
+              : null;
+  const item = (name: NonNullable<typeof tab>, path: string, label: string, icon: LineIconName, wideOnly = false) => (
     <button
       type="button"
       className={wideOnly ? "nav-wide-only" : undefined}

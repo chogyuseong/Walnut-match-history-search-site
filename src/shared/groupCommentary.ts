@@ -54,6 +54,29 @@ export interface GroupCommentaryInput {
   timeZone: string;
   /** placementGamesOf(모임 설정). 없으면 기본값. */
   placementGames?: number;
+  /** 끝난 범위라 경기가 더 늘지 않는지(stats.ts scopeEnded). */
+  ended: boolean;
+  /** 팀 추천의 최근 조합 피하기가 켜져 있는지(recommend.ts diversityEnabled). 켜져 있으면 켜라고 권하지 않는다. */
+  diversityOn: boolean;
+}
+
+/**
+ * 판정할 수 있는 경기가 모자라 섞기 공정성을 내지 않을 때의 안내. 코칭과 "섞기 공정성" 구역(graphFairness.tsx)이 같이 쓴다.
+ * 할 수 있는 일만 권한다: 결과가 빈 경기가 있을 때만 입력을, 끝난 범위에서는 전체 범위를(전체에서는 나올 때만) 알린다.
+ */
+export function fairnessShortageText(
+  input: Pick<GroupCommentaryInput, "allMatches" | "scoped" | "expectations" | "ended">,
+): string {
+  const { games } = fairnessReport(input.expectations, input.scoped);
+  const missing = input.scoped.filter((m) => m.state === "awaiting_result").length;
+  if (missing > 0) {
+    return `결과를 넣지 않은 경기가 ${missing}개 있어요. 판정할 수 있는 경기가 ${FAIRNESS_MIN_GAMES}개가 되면 섞기 분석을 시작해요(지금 ${games}개).`;
+  }
+  if (input.ended) {
+    const allReady = fairnessReport(input.expectations, input.allMatches).games >= FAIRNESS_MIN_GAMES;
+    return `이 범위는 판정할 수 있는 경기가 ${games}개라 섞기 판단을 하지 않아요(${FAIRNESS_MIN_GAMES}개부터).${allReady ? " 범위를 전체로 바꾸면 나와요." : ""}`;
+  }
+  return `판정할 수 있는 경기가 ${FAIRNESS_MIN_GAMES}개가 되면 섞기 분석을 시작해요(지금 ${games}개).`;
 }
 
 /** 편성 균형 문장의 근거: fairnessReport가 센 판정 경기(예상이 reliable)를 팀 평균 MMR 차가 큰 것부터. */
@@ -211,7 +234,7 @@ export function groupCommentary(input: GroupCommentaryInput): Commentary {
   if (pair && pair.share >= PAIR_SHARE) {
     const names = [nameOf(pair.a), nameOf(pair.b)].sort((x, y) => x.localeCompare(y, "ko"));
     remarks.push({
-      text: `${names[0]}·${withJosa(names[1]!, "이", "가")} 자주 같은 팀이에요(함께 나온 ${pair.both}경기 중 ${pair.n}회, ${ratePercent(pair.n, pair.both)}%). 모임 설정 "팀 추천"의 최근 조합 피하기를 켜 두면 더 섞여요.`,
+      text: `${names[0]}·${withJosa(names[1]!, "이", "가")} 자주 같은 팀이에요(함께 나온 ${pair.both}경기 중 ${pair.n}회, ${ratePercent(pair.n, pair.both)}%).${input.diversityOn ? "" : ' 모임 설정 "팀 추천"의 최근 조합 피하기를 켜 두면 더 섞여요.'}`,
       tone: "warn",
       basis: "함께 나온 경기 중 같은 팀 비율(무작위면 약 44%)",
     });
@@ -293,7 +316,7 @@ export function groupCommentary(input: GroupCommentaryInput): Commentary {
   const fixes = [sideSkew ? "진영" : "", fairReady && verdict === "poor" ? "편성" : ""].filter(Boolean);
   let summary: string;
   if (fixes.length > 0) summary = `${fixes.join("·")} 치우침 · 살펴볼 만해요`;
-  else if (!fairReady) summary = "경기가 더 쌓이면 섞기 판단이 가능해요";
+  else if (!fairReady) summary = input.ended ? "섞기 판단을 하기에는 경기가 적어요" : "경기가 더 쌓이면 섞기 판단이 가능해요";
   else {
     const balancedShare = `균형 경기 ${ratePercent(fairness.balanced, fairness.games)}%`;
     summary = predict === null ? balancedShare : `${balancedShare} · 예상 우세 팀 승률 ${predict}%`;
@@ -309,7 +332,7 @@ export function groupCommentary(input: GroupCommentaryInput): Commentary {
     if (!fairReady) {
       return [
         {
-          text: `결과를 빠짐없이 입력해 주세요. 판정할 수 있는 경기가 ${FAIRNESS_MIN_GAMES}개가 되면 섞기 분석을 시작해요(지금 ${fairness.games}개).`,
+          text: fairnessShortageText(input),
           tone: "neutral",
           basis: "판정 가능한 경기 수",
         },

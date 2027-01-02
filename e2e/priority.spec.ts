@@ -74,7 +74,7 @@ test("티어 배정(1~5티어) → 팀·라인 모두 섞기 여러 번: 1티어
   await expect(section("5티어").getByRole("listitem")).toHaveCount(3);
   // 미지정 칸: 이번 편성 1명 + 편성 밖 1명.
   await expect(section("미지정").getByRole("listitem")).toHaveCount(2);
-  // 사람마다 버튼 6개(1·2·3·4·5·미정)가 한 줄에 놓이고, 터치 대상 44px 이상, 390px 가로 넘침 없음.
+  // 사람마다 버튼 6개(1·2·3·4·5·미지정)가 한 줄에 놓이고, 터치 대상 44px 이상, 390px 가로 넘침 없음.
   for (const label of ["1티어", "5티어"]) {
     const group = section(label).getByRole("group").first();
     const buttons = await group.getByRole("button").all();

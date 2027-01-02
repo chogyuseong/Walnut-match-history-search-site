@@ -381,9 +381,20 @@ export function topBy<T>(items: Iterable<T>, value: (t: T) => number, name: (t: 
   return best;
 }
 
+/** 값이 가장 큰 항목 모두(공동). 고른 사람이 든 항목(mine)이 앞, 그다음 이름순. */
+function topTied<T>(items: readonly T[], value: (t: T) => number, name: (t: T) => string, mine: (t: T) => boolean): T[] {
+  const most = Math.max(...items.map(value));
+  return items
+    .filter((t) => value(t) === most)
+    .sort((a, b) => Number(mine(b)) - Number(mine(a)) || name(a).localeCompare(name(b), "ko"));
+}
+
+/** 공동이면 첫 이름 뒤에 붙이는 말: " 외 9명". 혼자면 빈 글. */
+const othersText = (tied: readonly unknown[], unit: "명" | "쌍") => (tied.length > 1 ? ` 외 ${tied.length - 1}${unit}` : "");
+
 /**
  * 이번 범위 이야기: 데이터가 있는 후보 중 최대 STORY_MAX개. 순서는 연승 → 이변 → 뭉친 플레이어 → 출전 → MMR 상승,
- * 고른 플레이어가 나온 문장은 맨 앞으로. 범위 안 유효 경기가 STORY_MIN_GAMES 미만이면 빈 목록.
+ * 고른 플레이어가 나온 문장은 맨 앞으로. 공동이면 "이름 외 n명"이고 people에는 공동인 사람을 모두 담는다. 범위 안 유효 경기가 STORY_MIN_GAMES 미만이면 빈 목록.
  */
 export function storyCards(input: StoryInput): StoryCard[] {
   const { scoped, nameOf, picked } = input;
@@ -392,9 +403,15 @@ export function storyCards(input: StoryInput): StoryCard[] {
   const cards: StoryCard[] = [];
 
   const forms = personForms(counted);
-  const streak = topBy(forms, ([, f]) => f.longestWinStreak, ([id]) => nameOf(id));
+  const streaks = topTied([...forms], ([, f]) => f.longestWinStreak, ([id]) => nameOf(id), ([id]) => id === picked);
+  const streak = streaks[0];
   if (streak && streak[1].longestWinStreak >= 2) {
-    cards.push({ kind: "streak", label: "최장 연승", text: `${nameOf(streak[0])} ${streak[1].longestWinStreak}연승`, people: [streak[0]] });
+    cards.push({
+      kind: "streak",
+      label: "최장 연승",
+      text: `${nameOf(streak[0])}${othersText(streaks, "명")} ${streak[1].longestWinStreak}연승`,
+      people: streaks.map(([id]) => id),
+    });
   }
 
   // 최대 이변 = 이긴 팀의 팀 평균 MMR이 가장 많이 낮았던 이변 경기. 보정한 %가 아니라 점수로 골라야 모임끼리 같은 뜻이다(upset.ts).
@@ -421,15 +438,35 @@ export function storyCards(input: StoryInput): StoryCard[] {
 
   const pairs = teammatePairs(counted);
   const pairName = (p: { a: string; b: string }) => [nameOf(p.a), nameOf(p.b)].sort((x, y) => x.localeCompare(y, "ko")).join("·");
-  const pair = topBy(pairs, (p) => p.n, pairName);
+  const closest = topTied(pairs, (p) => p.n, pairName, (p) => p.a === picked || p.b === picked);
+  const pair = closest[0];
   if (pair && pair.n >= 2) {
     const ids = [pair.a, pair.b].sort((x, y) => Number(y === picked) - Number(x === picked) || nameOf(x).localeCompare(nameOf(y), "ko"));
-    cards.push({ kind: "pair", label: "가장 많이 뭉친 플레이어", text: `${ids.map(nameOf).join("·")} 같은 팀 ${pair.n}회`, people: ids });
+    cards.push({
+      kind: "pair",
+      label: "가장 많이 뭉친 플레이어",
+      text: `${ids.map(nameOf).join("·")}${othersText(closest, "쌍")} 같은 팀 ${pair.n}회`,
+      people: [...new Set([...ids, ...closest.flatMap((p) => [p.a, p.b])])],
+    });
   }
 
-  const attend = topBy(input.attendance.people.values(), (p) => p.days, (p) => nameOf(p.participantId));
-  if (attend && attend.days > 0) {
-    cards.push({ kind: "attendance", label: "최다 출전", text: `${nameOf(attend.participantId)} ${attend.days}일 출전`, people: [attend.participantId] });
+  // 하루뿐인 범위에서는 나온 사람이 모두 1일이라 순위가 되지 않는다.
+  if (input.attendance.days.length > 1) {
+    const regulars = topTied(
+      [...input.attendance.people.values()],
+      (p) => p.days,
+      (p) => nameOf(p.participantId),
+      (p) => p.participantId === picked,
+    );
+    const attend = regulars[0];
+    if (attend && attend.days > 0) {
+      cards.push({
+        kind: "attendance",
+        label: "최다 출전",
+        text: `${nameOf(attend.participantId)}${othersText(regulars, "명")} ${attend.days}일 출전`,
+        people: regulars.map((p) => p.participantId),
+      });
+    }
   }
 
   const countedIds = new Set(counted.map((m) => m.id));
@@ -439,9 +476,10 @@ export function storyCards(input: StoryInput): StoryCard[] {
     for (const point of person.history) if (countedIds.has(point.matchId)) gain += point.after - point.before;
     gains.push({ id: person.participantId, gain: Math.round(gain) });
   }
-  const gain = topBy(gains, (g) => g.gain, (g) => nameOf(g.id));
+  const risers = topTied(gains, (g) => g.gain, (g) => nameOf(g.id), (g) => g.id === picked);
+  const gain = risers[0];
   if (gain && gain.gain > 0) {
-    cards.push({ kind: "rating", label: "MMR 최고 상승", text: `${nameOf(gain.id)} +${gain.gain}`, people: [gain.id] });
+    cards.push({ kind: "rating", label: "MMR 최고 상승", text: `${nameOf(gain.id)}${othersText(risers, "명")} +${gain.gain}`, people: risers.map((g) => g.id) });
   }
 
   if (picked) {

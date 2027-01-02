@@ -663,7 +663,7 @@ export function MatchDetail(props: {
                     <li key={r.participantId}>
                       <button
                         type="button"
-                        className={picked.includes(r.participantId) ? "list-row selected" : "list-row"}
+                        className={picked.includes(r.participantId) ? "list-row pick-row selected" : "list-row pick-row"}
                         aria-pressed={picked.includes(r.participantId)}
                         onClick={() =>
                           setPicked(

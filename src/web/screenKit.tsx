@@ -6,7 +6,7 @@
 // 껍데기도 쓰는 대화 상자·오류 문구·복사 버튼·키보드 감지는 ui.tsx에 있다.
 import { canGoBack } from "./nav";
 import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
-import { isCounted, personRecords, ratePercent, sideTotals } from "../shared/stats";
+import { isCounted, personRecords, ratePercent, SIDE_FEW_GAMES, sideTotals } from "../shared/stats";
 import { type MatchView, type Snapshot } from "../shared/types";
 import { teamBoxClass, teamMark, teamName, teamRoster, teamsBlueFirst } from "./format";
 import { PosLabel } from "./roleIcon";
@@ -17,8 +17,10 @@ import { rise } from "./motionParts";
 import "./styles/17-motion.css";
 import "./styles/23-lane-rows.css";
 
-/** 진영을 아는 경기가 이보다 적으면 진영 승률에 "자료 적음"을 붙인다. 모임 전체 값이라 한 사람 승률(SMALL_SAMPLE)보다 높게 둔다. */
-const SIDE_FEW_GAMES = 10;
+/** 진영 승률이 적은 경기에서 나왔으면 "자료 적음"(기록·분석·시즌 요약·개인 통계가 같이 쓴다). 경기가 없으면 승률도 없으므로 그리지 않는다. */
+export function SideFewTag({ games }: { games: number }) {
+  return games > 0 && games < SIDE_FEW_GAMES ? <span className="tag">자료 적음</span> : null;
+}
 
 /**
  * 누적 경기 수, 진영별 승률, 참가자 수를 한 줄로 보여준다. 확정된 경기가 없으면 그리지 않는다.
@@ -58,7 +60,7 @@ export function KpiStrip(props: { snapshot: Snapshot; hideGames?: boolean }) {
       {sides.known > 0 && (sides.known < games || sides.known < SIDE_FEW_GAMES) && (
         <span>
           {sides.known < games && `진영을 아는 ${sides.known}경기 기준 `}
-          {sides.known < SIDE_FEW_GAMES && <span className="tag">자료 적음</span>}
+          <SideFewTag games={sides.known} />
         </span>
       )}
       <span>

@@ -34,7 +34,8 @@ const FAIR_SEG_LABEL_MIN = 0.12;
  */
 const FAIR_GAP_FULL = 191;
 
-export function FairnessSection({ fairness }: { fairness: ReturnType<typeof fairnessReport> }) {
+/** shortage: 판정할 수 있는 경기가 모자랄 때의 안내(groupCommentary.ts fairnessShortageText). */
+export function FairnessSection({ fairness, shortage }: { fairness: ReturnType<typeof fairnessReport>; shortage: string }) {
   const verdict = fairnessVerdict(fairness);
   return (
     <section className="graph-summary" aria-label="섞기 공정성(모임 전체)">
@@ -48,7 +49,7 @@ export function FairnessSection({ fairness }: { fairness: ReturnType<typeof fair
         </InfoTip>
       </h2>
       {fairness.games < FAIRNESS_MIN_GAMES ? (
-        <p className="hint">경기가 더 쌓이면 보여요(판정할 수 있는 경기 {fairness.games}/{FAIRNESS_MIN_GAMES}).</p>
+        <p className="hint">{shortage}</p>
       ) : (
         <>
           {/* 머리: 큰 숫자(균형 경기 비율) + 한 줄 판정(fairnessVerdict good·ok·poor의 글). */}

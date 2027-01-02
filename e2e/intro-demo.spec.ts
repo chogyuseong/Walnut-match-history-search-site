@@ -139,6 +139,11 @@ test.describe("처음 온 방문자 (390px)", () => {
     await page.reload();
     await expect(page.getByRole("banner").getByRole("button", { name: "로그인", exact: true })).toBeVisible();
     await expect(intro(page)).toHaveCount(0);
+    // 로그인 전에는 기록이 없다고 하지 않는다. 팀 짜기는 그대로 바로 된다.
+    const now = page.getByRole("region", { name: "지금 할 일" });
+    await expect(now).toContainText("로그인하면 모임 기록이 보여요");
+    await expect(now.getByRole("button", { name: "이름 넣고 팀 짜기" })).toBeVisible();
+    await expect(page.getByText("아직 경기가 없어요.")).toHaveCount(0);
   });
 });
 

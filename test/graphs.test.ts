@@ -221,13 +221,35 @@ describe("storyCards", () => {
     expect(storyCards(input(range(4, (i) => match(i))))).toEqual([]);
   });
 
+  const nextDay = (no: number) => new Date(Date.UTC(2026, 9, 2) + no * 3600_000).toISOString();
+
   it("연승·뭉친 플레이어·출전·MMR 상승, 최대 4개", () => {
-    const cards = storyCards(input(range(6, (i) => match(i))));
+    // 이튿날 경기에는 사람00만 남고 아홉 명이 바뀌어, 연승·출전·상승 모두 사람00 혼자 1위다.
+    const second = match(7, { teamA: [0, 11, 12, 13, 14], teamB: [15, 16, 17, 18, 19], at: nextDay(7) });
+    const cards = storyCards(input([...range(6, (i) => match(i)), second]));
     expect(cards.map((c) => c.kind)).toEqual(["streak", "pair", "attendance", "rating"]);
-    expect(cards[0]!.text).toBe("사람00 6연승");
-    expect(cards[1]!.text).toBe("사람00·사람01 같은 팀 6회");
-    expect(cards[2]!.text).toBe("사람00 1일 출전");
+    expect(cards[0]!.text).toBe("사람00 7연승");
+    expect(cards[2]!.text).toBe("사람00 2일 출전");
     expect(cards[3]!.text).toMatch(/^사람00 \+\d+$/);
+  });
+
+  it("공동이면 외 몇 명·몇 쌍인지 적고, 하루뿐인 범위에는 최다 출전이 없다", () => {
+    const cards = storyCards(input(range(6, (i) => match(i))));
+    expect(cards.map((c) => c.kind)).toEqual(["streak", "pair", "rating"]);
+    expect(cards[0]!.text).toBe("사람00 외 4명 6연승");
+    // 한 팀 다섯 명이면 10쌍, 두 팀이 그대로라 20쌍이 공동이다.
+    expect(cards[1]!.text).toBe("사람00·사람01 외 19쌍 같은 팀 6회");
+    expect(cards[2]!.text).toMatch(/^사람00 외 4명 \+\d+$/);
+  });
+
+  it("고른 사람이 공동에 들면 그 사람을 먼저 쓴다", () => {
+    const matches = [...range(6, (i) => match(i)), match(7, { at: nextDay(7) })];
+    const cards = storyCards(input(matches, "p3"));
+    const text = (kind: string) => cards.find((c) => c.kind === kind)?.text;
+    expect(text("streak")).toBe("사람03 외 4명 7연승");
+    expect(text("pair")).toBe("사람03·사람00 외 19쌍 같은 팀 7회");
+    expect(text("attendance")).toBe("사람03 외 9명 2일 출전");
+    expect(cards.every((c) => c.people[0] === "p3")).toBe(true);
   });
 
   it("최대 이변: 이긴 팀 이름 두 명 + 외 n명, 팀 평균 MMR 열세", () => {

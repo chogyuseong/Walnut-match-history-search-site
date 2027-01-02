@@ -371,7 +371,7 @@ label:has(> select) {
   gap: var(--space-1);
   color: var(--story, var(--ih-text-secondary));
 }
-.story-card[class*="kind-"] .tile-label::before {
+.story-card:not(.kind-rating) .tile-label::before {
   content: "";
   flex: none;
   width: 8px;

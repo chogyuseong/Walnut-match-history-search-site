@@ -460,7 +460,7 @@ export function Compare(props: {
                 />
               </div>
             </div>
-            <p className="hint">경기 수가 적으면 우연일 수 있어요.</p>
+            {against.games < SMALL_SAMPLE && <p className="hint">경기 수가 적어 우연일 수 있어요.</p>}
           </>
         )}
       </section>

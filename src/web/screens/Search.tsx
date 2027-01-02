@@ -338,7 +338,13 @@ export function Search(props: {
         ) : found.length === 0 ? (
           // 날짜로 경기를 찾을 때는 이름이 없다는 안내가 군더더기라 뺀다.
           date ? null : (
-            <p className="hint">일치하는 이름이 없어요. 초성(ㄱㅅ)으로도 찾을 수 있어요.</p>
+            <p className="hint">
+              일치하는 이름이 없어요. 초성(ㄱㅅ)으로도 찾을 수 있어요.
+              {props.openMatch &&
+                !comparing &&
+                matchHits.length === 0 &&
+                " 경기는 날짜(11/7)나 메모 글자로 찾아요. 경기 번호와 챔피언으로는 찾지 않아요."}
+            </p>
           )
         ) : (
           <section aria-label="검색 결과">

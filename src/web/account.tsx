@@ -188,7 +188,7 @@ export function AccountControl() {
                 .logout()
                 .then(() => {
                   setMenuOpen(false);
-                  app.setNotice("로그아웃했어요. 작성 중인 편성은 이 기기에 남아 있어요.");
+                  app.setNotice(app.draft ? "로그아웃했어요. 작성 중인 편성은 이 기기에 남아 있어요." : "로그아웃했어요.");
                   // 로그인해야 쓰는 화면에 있었다면 첫 화면으로 간다.
                   if (page in LOGIN_ONLY) go("/");
                 })

@@ -125,6 +125,16 @@ export function latestDay(snapshot: Snapshot, nowMs: number = Date.now()): Lates
   };
 }
 
+/** 이미 끝나서 경기가 더 늘지 않는 범위인지: 지난 모임, 끝난 시즌, 지난 해. "경기가 더 쌓이면" 같은 안내를 쓸지 정한다. */
+export function scopeEnded(snapshot: Snapshot, scope: Scope, nowMs: number = Date.now()): boolean {
+  if (scope.kind === "all") return false;
+  if (scope.kind === "today") return latestDay(snapshot, nowMs)?.isToday === false;
+  const today = localDate(new Date(nowMs).toISOString(), snapshot.group.timezone);
+  if (scope.kind === "year") return scope.year < Number(today.slice(0, 4));
+  const season = snapshot.seasons.find((s) => s.id === scope.seasonId);
+  return season !== undefined && season.endsOn < today;
+}
+
 /** "오늘" 범위의 경기 목록 제목. 기록 화면과 오늘 화면이 같이 쓴다. */
 export function todayResultsTitle(snapshot: Snapshot, nowMs?: number): string {
   const day = latestDay(snapshot, nowMs);
@@ -297,6 +307,8 @@ export function matchesInScope(snapshot: Snapshot, scope: Scope): MatchView[] {
 
 /** 적은 표본 기준. 이보다 적으면 승률 옆에 "자료 적음"을 붙인다. */
 export const SMALL_SAMPLE = 5;
+/** 진영 승률에 "자료 적음"을 붙이는 기준(경기 수). 진영은 우연에 더 흔들려 SMALL_SAMPLE보다 높게 둔다. 표시는 screenKit.tsx SideFewTag. */
+export const SIDE_FEW_GAMES = 10;
 
 /**
  * 정수 num/den의 scale배를 반올림한 정수(0.5는 0에서 먼 쪽으로). den은 양의 정수.

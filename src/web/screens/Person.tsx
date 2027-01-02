@@ -9,6 +9,7 @@ import {
   recentResults,
   resultsOf,
   streakOf,
+  streakText,
 } from "../../shared/insights";
 import {
   matchesInScope,
@@ -39,7 +40,7 @@ import { SectionJump, type JumpTarget } from "../sectionJump";
 import "../styles/21-section-jump.css";
 import "../styles/26-person-wide.css";
 import { useSeriesBadges } from "../seriesPanel";
-import { BackLink, Help, ScreenHead, FilterBar } from "../screenKit";
+import { BackLink, Help, ScreenHead, FilterBar, SideFewTag } from "../screenKit";
 import { FormDots, Meter, RateBar, RateRing, WinLossBar } from "../rateMeters";
 import { PosLabel } from "../roleIcon";
 import { ComboBadge, RivalBadge, TitleBadge } from "../rankBadges";
@@ -322,12 +323,7 @@ export function Person(props: {
     );
   };
 
-  const streak =
-    detail.currentStreak > 0
-      ? `${detail.currentStreak}연승 중`
-      : detail.currentStreak < 0
-        ? `${-detail.currentStreak}연패 중`
-        : "기록 없음";
+  const streak = streakText(detail.currentStreak) || "기록 없음";
 
   const pairTile = (pair: PairTally | null, sub: string, pool: PairTally[], badge: ReactNode = null) =>
     !cmp.ready ? (
@@ -642,12 +638,18 @@ export function Person(props: {
         <h2>진영별</h2>
         <ul className="list list-card">
           <li className="list-row static has-bar">
-            <span>블루</span>
+            <span>
+              블루
+              <SideFewTag games={detail.bySide.blue.games} />
+            </span>
             <span className="stat">{line(detail.bySide.blue)}</span>
             <RateBar wins={detail.bySide.blue.wins} games={detail.bySide.blue.games} tone="blue" />
           </li>
           <li className="list-row static has-bar">
-            <span>레드</span>
+            <span>
+              레드
+              <SideFewTag games={detail.bySide.red.games} />
+            </span>
             <span className="stat">{line(detail.bySide.red)}</span>
             <RateBar wins={detail.bySide.red.wins} games={detail.bySide.red.games} tone="red" />
           </li>

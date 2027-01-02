@@ -174,7 +174,7 @@ function ShuffleRules(props: { ctx: RotationContext; edit: PrepEditing; support?
         섞기 기준{" "}
         <InfoTip label="섞기 기준">
           팀은 MMR이 아니라 티어로 나눠요. 같은 티어끼리 양 팀에 갈라지고, 균형 팀 추천은 티어 점수 합이 가장 비슷한
-          편성을 골라요. 티어 미정인 사람은 정한 사람들의 중간 티어로 쳐요. MMR은 예상 승률에만 써요.
+          편성을 골라요. 티어 미지정인 사람은 정한 사람들의 중간 티어로 쳐요. MMR은 예상 승률에만 써요.
         </InfoTip>
       </h3>
       <div className="button-row">

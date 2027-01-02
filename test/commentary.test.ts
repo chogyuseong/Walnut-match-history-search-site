@@ -63,10 +63,19 @@ function player(matches: MatchView[], id: string, scoped: MatchView[] = matches)
   });
 }
 
-function group(matches: MatchView[]) {
+interface GroupOptions {
+  /** 모임 전체 경기. 없으면 범위와 같다. */
+  all?: MatchView[];
+  ended?: boolean;
+  diversityOn?: boolean;
+}
+
+function group(scoped: MatchView[], { all: matches = scoped, ended = false, diversityOn = false }: GroupOptions = {}) {
   return groupCommentary({
     allMatches: matches,
-    scoped: matches,
+    scoped,
+    ended,
+    diversityOn,
     nameOf,
     ratings: computeRatings(matches),
     expectations: matchExpectations(matches),
@@ -205,12 +214,34 @@ describe("groupCommentary", () => {
     for (const t of [c.summary, ...texts(c)]) expect(t).not.toMatch(/공정해요|공정한 섞기|실력을 잘 반영|안정된 MMR|자리 잡는/);
   });
 
-  it("모임 코칭 한 줄: 판정 경기가 적으면 결과 입력 안내, 고르게 섞였으면 유지", () => {
-    expect(group(range(3, (i) => match(i))).coaching?.map((t) => t.text)).toEqual([expect.stringContaining("결과를 빠짐없이 입력")]);
+  it("모임 코칭 한 줄: 판정 경기가 적으면 몇 경기부터인지, 고르게 섞였으면 유지", () => {
+    expect(group(range(3, (i) => match(i))).coaching?.map((t) => t.text)).toEqual([
+      expect.stringMatching(/^판정할 수 있는 경기가 10개가 되면 섞기 분석을 시작해요\(지금 \d개\)\.$/),
+    ]);
     const c = group(range(30, (i) => match(i, { winner: i % 2 ? "A" : "B", side: i % 4 < 2 ? "blue" : "red" })));
     expect(c.coaching!.length).toBeGreaterThanOrEqual(1);
     expect(c.coaching!.length).toBeLessThanOrEqual(COACHING_MAX);
     expect(c.coaching!.every((t) => t.basis)).toBe(true);
+  });
+
+  it("끝난 모임은 경기를 더 쌓으라고 하지 않고, 전체에서 나올 때만 전체를 권한다", () => {
+    const before = range(30, (i) => match(i, { winner: i % 2 ? "A" : "B" }));
+    const last = range(5, (i) => match(100 + i, { winner: i % 2 ? "A" : "B" }));
+    const c = group(last, { all: [...before, ...last], ended: true });
+    expect(c.coaching?.map((t) => t.text)).toEqual([
+      "이 범위는 판정할 수 있는 경기가 5개라 섞기 판단을 하지 않아요(10개부터). 범위를 전체로 바꾸면 나와요.",
+    ]);
+    expect(c.summary).toBe("섞기 판단을 하기에는 경기가 적어요");
+    const alone = group(last, { ended: true }).coaching![0]!.text;
+    expect(alone).toContain("섞기 판단을 하지 않아요");
+    expect(alone).not.toContain("전체로");
+  });
+
+  it("결과가 빈 경기가 있을 때만 결과를 넣으라고 한다", () => {
+    const last = range(5, (i) => match(i));
+    const unfinished: MatchView = { ...match(6), state: "awaiting_result", winnerTeam: null, confirmedAt: null };
+    expect(group([...last, unfinished], { ended: true }).coaching![0]!.text).toContain("결과를 넣지 않은 경기가 1개 있어요");
+    expect(group(last, { ended: true }).coaching![0]!.text).not.toContain("결과를 넣지");
   });
 
   it("모임 새 규칙: 서폿 쏠림·연승 행진·챔피언 기록률", () => {
@@ -235,6 +266,10 @@ describe("groupCommentary", () => {
     const pair = stuck.remarks.find((r) => r.text.includes("자주 같은 팀"));
     expect(pair?.tone).toBe("warn");
     expect(pair?.text).toContain("최근 조합 피하기");
+    // 이미 켜 둔 설정은 켜라고 권하지 않는다.
+    const already = group(range(12, (i) => match(i, { winner: i % 2 ? "A" : "B" })), { diversityOn: true });
+    const stillPair = already.remarks.find((r) => r.text.includes("자주 같은 팀"));
+    expect(stillPair?.text).toMatch(/\(함께 나온 12경기 중 12회, 100%\)\.$/);
 
     // p0과 p5가 같은 팀인 경기가 절반(우연 수준 44%와 비슷) → 다른 쌍은 고정이라 p0·p5 문장은 없다.
     const mixed = group(

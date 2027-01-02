@@ -444,7 +444,7 @@ function PrepEditor(props: { app: AppValue; draft: NightDraft }) {
         )}
       </StickyAction>
 
-      {edit.candidates && <RecommendDialog draft={draft} candidates={edit.candidates} edit={edit} />}
+      {edit.candidates && <RecommendDialog draft={draft} candidates={edit.candidates} tierCount={groupWeights.length} edit={edit} />}
       {edit.replacing && edit.selectedKey && (
         <ReplaceDialog selectedKey={edit.selectedKey} others={others} edit={edit} />
       )}

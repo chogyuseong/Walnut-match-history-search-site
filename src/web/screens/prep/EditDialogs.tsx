@@ -6,30 +6,12 @@ import { matchesName } from "../../../shared/search";
 import type { Team } from "../../../shared/types";
 import { TEAM_MARK } from "../../format";
 import { Dialog, useSearchJump } from "../../ui";
+import { candidateChips } from "./candidateChips";
 import { prepTeamName } from "./common";
 import type { PrepEditing } from "./usePrepEditing";
 
 // 팀 추천 창(2026-11-09 구조 수정): 후보마다 "머리글 + 적용 버튼 → 요약 칩 → 블루·레드 두 열 명단(이름 옆 티어)" 순서. 글줄로 나열하던 이전 구조는
 // 어느 팀에 누가 있고 왜 균형인지 한눈에 안 들어와서 바꿨다. 티어는 운영자만 보는 값이라 priorityMap이 주는 대로만 쓴다.
-
-interface Chip {
-  label: string;
-  value: string;
-  tone?: "good";
-}
-
-/** 양 팀 모두 0인 칸(0:0)은 칩을 만들지 않는다. */
-function candidateChips(candidate: TeamCandidate): Chip[] {
-  const { sumDiff, topCount, bottomCount, unassignedCount, repeatPairs } = candidate;
-  const versus = ([a, b]: readonly [number, number]) => `${a}:${b}`;
-  const chips: Chip[] = [{ label: "티어 차", value: sumDiff === 0 ? "균형" : String(sumDiff), tone: sumDiff === 0 ? "good" : undefined }];
-  if (topCount[0] + topCount[1] > 0) chips.push({ label: "1티어", value: versus(topCount) });
-  if (bottomCount[0] + bottomCount[1] > 0) chips.push({ label: "5티어", value: versus(bottomCount) });
-  if (unassignedCount[0] + unassignedCount[1] > 0) chips.push({ label: "미지정", value: versus(unassignedCount) });
-  if (repeatPairs !== undefined)
-    chips.push({ label: "최근 같은 팀 반복", value: `${repeatPairs}번`, tone: repeatPairs === 0 ? "good" : undefined });
-  return chips;
-}
 
 /** 한 팀 명단: 티어 오름차순(1티어 먼저, 미지정 맨 뒤) → 이름순. 이름 옆에 "n티어" 알약(높을수록 밝은 색, 미지정은 점선). */
 function TeamColumn(props: { team: Team; keys: readonly string[]; nameOf: (key: string) => string; tierOf: (key: string) => Priority }) {
@@ -56,8 +38,8 @@ function TeamColumn(props: { team: Team; keys: readonly string[]; nameOf: (key: 
 }
 
 /** 팀 추천 창: 미리보기 후보 3개(조건이 충돌하면 충돌 조건 목록). 적용을 눌러야 편성이 바뀐다. */
-export function RecommendDialog(props: { draft: Draft; candidates: TeamCandidate[]; edit: PrepEditing }) {
-  const { draft, candidates, edit } = props;
+export function RecommendDialog(props: { draft: Draft; candidates: TeamCandidate[]; tierCount: number; edit: PrepEditing }) {
+  const { draft, candidates, tierCount, edit } = props;
   const { nameOf } = edit;
   // 티어는 창을 열 때 한 번만 읽는다(창 안에서 바뀌지 않는다).
   const priorities = edit.priorityMap();
@@ -99,7 +81,7 @@ export function RecommendDialog(props: { draft: Draft; candidates: TeamCandidate
             </button>
           </div>
           <ul className="cand-chips" aria-label="균형 요약">
-            {candidateChips(candidate).map((chip) => (
+            {candidateChips(candidate, tierCount).map((chip) => (
               <li key={chip.label} className={chip.tone ? `chip-${chip.tone}` : undefined}>
                 <span className="chip-label">{chip.label}</span>
                 <strong>{chip.value}</strong>

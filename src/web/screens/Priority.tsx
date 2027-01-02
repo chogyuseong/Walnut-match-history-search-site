@@ -304,8 +304,8 @@ function PriorityPanel({ app, snapshot, people, inDraft, back }: PanelProps) {
   const classes = priorityClasses(tierCount);
   const valueOf = (id: string, saved: number | null | undefined): Priority =>
     id in pending ? pending[id]! : normalizePriority(saved, tierCount);
-  const buttonsText = `${classes.filter((c) => c !== null).join("·")}·미정`;
-  // 버튼이 6칸(5티어 + 미정)을 넘으면 넓은 화면은 칸을 56px로 좁혀 줄 폭을 늘리고, 좁은 화면은 두 줄로 꺾는다(CSS .tier-many).
+  const buttonsText = `${classes.filter((c) => c !== null).join("·")}·${priorityLabel(null)}`;
+  // 버튼이 6칸(5티어 + 미지정)을 넘으면 넓은 화면은 칸을 56px로 좁혀 줄 폭을 늘리고, 좁은 화면은 두 줄로 꺾는다(CSS .tier-many).
   const manyTiers = classes.length > TIER_BUTTONS_ONE_ROW;
   const buttonsWidth = manyTiers
     ? ({ "--priority-buttons-width": `${classes.length * TIER_BUTTON_NARROW_PX}px` } as CSSProperties)
@@ -364,7 +364,7 @@ function PriorityPanel({ app, snapshot, people, inDraft, back }: PanelProps) {
                               save(p.id, value, `${p.name}: ${priorityLabel(value)}`);
                             }}
                           >
-                            {value === null ? "미정" : value}
+                            {value ?? priorityLabel(null)}
                           </button>
                         ))}
                       </span>
